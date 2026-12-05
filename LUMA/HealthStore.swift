@@ -388,7 +388,14 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep history", generation: queryGeneration) }
+                    // Record the failure before resuming the awaiting refresh.
+                    // This removes the race where an empty result was interpreted
+                    // before the MainActor diagnostic task had executed.
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("sleep history", generation: queryGeneration)
+                        continuation.resume(returning: [])
+                    }
+                    return
                 }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
@@ -430,7 +437,14 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep regularity", generation: queryGeneration) }
+                    // Record the failure before resuming the awaiting refresh.
+                    // This removes the race where an empty result was interpreted
+                    // before the MainActor diagnostic task had executed.
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("sleep regularity", generation: queryGeneration)
+                        continuation.resume(returning: ("—", "—", "Sleep timing could not be retrieved from HealthKit."))
+                    }
+                    return
                 }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
@@ -511,7 +525,14 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest sleep", generation: queryGeneration) }
+                    // Record the failure before resuming the awaiting refresh.
+                    // This removes the race where an empty result was interpreted
+                    // before the MainActor diagnostic task had executed.
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("latest sleep", generation: queryGeneration)
+                        continuation.resume(returning: nil)
+                    }
+                    return
                 }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
@@ -571,7 +592,14 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep stages", generation: queryGeneration) }
+                    // Record the failure before resuming the awaiting refresh.
+                    // This removes the race where an empty result was interpreted
+                    // before the MainActor diagnostic task had executed.
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("sleep stages", generation: queryGeneration)
+                        continuation.resume(returning: [])
+                    }
+                    return
                 }
                 let stageNames: [Int: String] = [
                     HKCategoryValueSleepAnalysis.asleepCore.rawValue: "Core",
@@ -617,7 +645,14 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("recovery history", generation: queryGeneration) }
+                    // Record the failure before resuming the awaiting refresh.
+                    // This removes the race where an empty result was interpreted
+                    // before the MainActor diagnostic task had executed.
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("recovery history", generation: queryGeneration)
+                        continuation.resume(returning: [])
+                    }
+                    return
                 }
                 let sourceSamples = (samples as? [HKQuantitySample] ?? []).map { sample in
                     SourceRecoveryHistoryPoint(
@@ -695,7 +730,14 @@ final class HealthStore: ObservableObject {
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest recovery reading", generation: queryGeneration) }
+                    // Record the failure before resuming the awaiting refresh.
+                    // This removes the race where an empty result was interpreted
+                    // before the MainActor diagnostic task had executed.
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("latest recovery reading", generation: queryGeneration)
+                        continuation.resume(returning: nil)
+                    }
+                    return
                 }
                 let sample = (samples as? [HKQuantitySample])?.first
                 let value = sample?.quantity.doubleValue(for: unit)
