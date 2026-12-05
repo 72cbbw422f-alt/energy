@@ -188,6 +188,39 @@ struct BodyBatteryModelChecks {
             "Matching negative deviations are described neutrally",
             bothBelow.signalRelationship == .bothBelowPersonalMedian
         )
+
+        let risingTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: history,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Two-week trend detects a higher recent median",
+            risingTrend.direction == .increased &&
+            risingTrend.earlierDays == 7 && risingTrend.recentDays == 7 &&
+            (risingTrend.change ?? 0) > 0
+        )
+
+        let flatTrendHistory = history.map {
+            RecoveryHistoryPoint(date: $0.date, value: 60)
+        }
+        let flatTrend = BodyBatteryModelV1.assessTrend(
+            signal: .restingHeartRate, history: flatTrendHistory,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Equal period medians produce an unchanged trend",
+            flatTrend.direction == .unchanged && flatTrend.change == 0
+        )
+
+        let sparseTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: Array(history.prefix(3)),
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Trend is withheld when a period has fewer than four days",
+            sparseTrend.direction == .insufficientCoverage &&
+            sparseTrend.change == nil
+        )
     }
 
     private static func date(
