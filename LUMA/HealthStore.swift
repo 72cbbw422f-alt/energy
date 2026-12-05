@@ -160,6 +160,7 @@ final class HealthStore: ObservableObject {
     }
 
     private func configureHealthMonitoringIfNeeded() {
+        guard hasHealthAccessFlowCompleted else { return }
         let identifiers: [HKObjectType?] = [
             HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
