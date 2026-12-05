@@ -69,7 +69,7 @@ final class HealthStore: ObservableObject {
     private var backgroundDeliveryConfigured = Set<String>()
     private var backgroundDeliveryInFlight = Set<String>()
     @Published private(set) var healthUpdateMonitoringText = "Background Health updates not configured"
-    @Published private(set) var dataQueryStatusText = "Health data has not been queried"
+    @Published private(set) var dataQueryStatusText = "Hälsodata har inte hämtats ännu"
     private var failedHealthQueries = Set<String>()
     private var activeRefreshGeneration = UUID()
 
@@ -216,7 +216,7 @@ final class HealthStore: ObservableObject {
     private func performRefresh() async {
         activeRefreshGeneration = UUID()
         failedHealthQueries.removeAll()
-        dataQueryStatusText = "Updating Health data…"
+        dataQueryStatusText = "Hämtar hälsodata…"
 
         let sleepSession = await latestSleepSession()
         let stages = await latestSleepStages(for: sleepSession)
@@ -342,7 +342,7 @@ final class HealthStore: ObservableObject {
         bodyBattery = nil
         let updateTime = Date.now.formatted(date: .omitted, time: .shortened).uppercased()
         if failedHealthQueries.isEmpty {
-            dataQueryStatusText = "Health data updated"
+            dataQueryStatusText = "Hälsodata uppdaterad"
             lastUpdatedText = "UPDATED \(updateTime)"
         } else {
             lastUpdatedText = "PARTIAL · \(updateTime)"
