@@ -824,9 +824,13 @@ struct RecoveryHistoryBars: View {
             HStack {
                 Text(visibleDates.first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
                 Spacer()
+                Text(visibleDates.dropFirst(10).first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
+                Spacer()
+                Text(visibleDates.dropFirst(20).first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
+                Spacer()
                 Text("IDAG")
             }
-            .font(.system(size: 9, weight: .medium, design: .rounded))
+            .font(.system(size: 8, weight: .medium, design: .rounded))
             .foregroundStyle(LumaPalette.muted)
         }
         .padding(16)
