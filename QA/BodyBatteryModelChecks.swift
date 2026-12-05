@@ -748,7 +748,7 @@ struct BodyBatteryModelChecks {
                 SleepRecoverySleepDay(wakeDate: sleepDays[0].wakeDate.addingTimeInterval(3600), sleepDuration: 8 * 3600)
             ],
             recoveryHistory: recoveryDays + [
-                RecoveryHistoryPoint(date: sleepDays[0].wakeDate.addingTimeInterval(12 * 3600), value: 100)
+                RecoveryHistoryPoint(date: sleepDays[0].wakeDate.addingTimeInterval(8 * 3600), value: 100)
             ],
             now: now, calendar: calendar
         )
