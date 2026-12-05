@@ -650,6 +650,15 @@ extension BodyBatteryModelV1 {
             return ranks
         }
 
+        guard referenceDate.timeIntervalSince1970.isFinite,
+              now.timeIntervalSince1970.isFinite else {
+            return SleepRecoveryAssociation(
+                availability: .insufficientPairs(
+                    required: minimumSleepRecoveryPairs, actual: 0
+                ),
+                spearmanRho: nil, pairedNights: 0
+            )
+        }
         let endDay = calendar.startOfDay(for: referenceDate)
         let startDay = calendar.date(
             byAdding: .day, value: -referenceWindowDays, to: endDay
@@ -742,6 +751,7 @@ extension BodyBatteryModelV1 {
 
         let valid = history.filter {
             $0.value.isFinite && $0.value > 0 &&
+            $0.date.timeIntervalSince1970.isFinite &&
             $0.date >= earlierStart && $0.date < referenceDay && $0.date <= now
         }
         let daily = Dictionary(grouping: valid) {
