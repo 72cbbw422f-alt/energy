@@ -262,7 +262,7 @@ struct BodyBatteryModelChecks {
         )
 
         let reversedOverlapResolved = SleepStageSourceSelection.resolve(
-            overlappingStageRecords.reversed(),
+            Array(overlappingStageRecords.reversed()),
             within: SleepInterval(start: overlapAnchor, end: overlapAnchor.addingTimeInterval(4 * 3600))
         )
         check(
