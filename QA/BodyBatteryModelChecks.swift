@@ -222,6 +222,52 @@ struct BodyBatteryModelChecks {
             sparseTrend.change == nil
         )
 
+        let sleepDays = (0..<12).map { day in
+            SleepRecoverySleepDay(
+                wakeDate: calendar.date(byAdding: .day, value: day, to: anchor)!,
+                sleepDuration: Double(6 + day % 3) * 3600
+            )
+        }
+        let recoveryDays = (0..<12).compactMap { day -> RecoveryHistoryPoint? in
+            guard day != 4 else { return nil }
+            return RecoveryHistoryPoint(
+                date: calendar.date(byAdding: .day, value: day, to: anchor)!.addingTimeInterval(10 * 3600),
+                value: 40 + Double(day)
+            )
+        } + [
+            RecoveryHistoryPoint(
+                date: calendar.date(byAdding: .day, value: 12, to: anchor)!,
+                value: 999
+            )
+        ]
+        let sameDatePairs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
+            sleepDays: sleepDays, recoveryHistory: recoveryDays,
+            now: now, calendar: calendar
+        )
+        check(
+            "Sleep pairs only with recovery recorded on the exact same calendar date",
+            sameDatePairs.count == 11 &&
+            !sameDatePairs.contains { calendar.isDate($0.wakeDate, inSameDayAs: sleepDays[4].wakeDate) } &&
+            sameDatePairs.allSatisfy { pair in
+                recoveryDays.contains { calendar.isDate($0.date, inSameDayAs: pair.wakeDate) }
+            }
+        )
+
+        let duplicatePairInputs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
+            sleepDays: sleepDays + [
+                SleepRecoverySleepDay(wakeDate: sleepDays[0].wakeDate.addingTimeInterval(3600), sleepDuration: 8 * 3600)
+            ],
+            recoveryHistory: recoveryDays + [
+                RecoveryHistoryPoint(date: sleepDays[0].wakeDate.addingTimeInterval(12 * 3600), value: 100)
+            ],
+            now: now, calendar: calendar
+        )
+        check(
+            "Duplicate same-day sleep and recovery records collapse to daily medians",
+            duplicatePairInputs.first?.sleepDurationHours == 7 &&
+            duplicatePairInputs.first?.recoveryValue == 70
+        )
+
         let pairedObservations = (0..<12).map { day in
             SleepRecoveryObservation(
                 wakeDate: calendar.date(byAdding: .day, value: day, to: anchor)!,
