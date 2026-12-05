@@ -141,6 +141,24 @@ struct RecoveryTrendAssessment {
     let recentDays: Int
 }
 
+struct SleepRecoveryObservation {
+    let wakeDate: Date
+    let sleepDurationHours: Double
+    let recoveryValue: Double
+}
+
+enum SleepRecoveryAssociationAvailability: Equatable {
+    case available
+    case insufficientPairs(required: Int, actual: Int)
+    case noVariation
+}
+
+struct SleepRecoveryAssociation {
+    let availability: SleepRecoveryAssociationAvailability
+    let spearmanRho: Double?
+    let pairedNights: Int
+}
+
 enum RecoverySignalRelationship: Equatable {
     case noComparableSignals
     case hrvOnly
@@ -194,6 +212,97 @@ struct BodyBatteryInputAssessment {
 }
 
 extension BodyBatteryModelV1 {
+    static let minimumSleepRecoveryPairs = 10
+
+    /// Estimates rank-based co-variation between nightly sleep duration and a
+    /// same-wake-date recovery daily median. This is descriptive association,
+    /// not causation or a clinical interpretation.
+    static func assessSleepRecoveryAssociation(
+        observations: [SleepRecoveryObservation],
+        through referenceDate: Date,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> SleepRecoveryAssociation {
+        func median(_ values: [Double]) -> Double {
+            let sorted = values.sorted()
+            let middle = sorted.count / 2
+            return sorted.count.isMultiple(of: 2)
+                ? (sorted[middle - 1] + sorted[middle]) / 2
+                : sorted[middle]
+        }
+
+        func averageRanks(_ values: [Double]) -> [Double] {
+            let ordered = values.enumerated().sorted { $0.element < $1.element }
+            var ranks = Array(repeating: 0.0, count: values.count)
+            var start = 0
+            while start < ordered.count {
+                var end = start + 1
+                while end < ordered.count && ordered[end].element == ordered[start].element {
+                    end += 1
+                }
+                let averageRank = (Double(start + 1) + Double(end)) / 2
+                for index in start..<end {
+                    ranks[ordered[index].offset] = averageRank
+                }
+                start = end
+            }
+            return ranks
+        }
+
+        let endDay = calendar.startOfDay(for: referenceDate)
+        let startDay = calendar.date(
+            byAdding: .day, value: -referenceWindowDays, to: endDay
+        ) ?? endDay
+        let valid = observations.filter {
+            $0.sleepDurationHours.isFinite && $0.sleepDurationHours > 0 &&
+            $0.recoveryValue.isFinite && $0.recoveryValue > 0 &&
+            $0.wakeDate >= startDay && $0.wakeDate < endDay &&
+            $0.wakeDate <= now
+        }
+        let grouped = Dictionary(grouping: valid) {
+            calendar.startOfDay(for: $0.wakeDate)
+        }
+        let paired = grouped.keys.sorted().compactMap { day -> (Double, Double)? in
+            guard let entries = grouped[day], !entries.isEmpty else { return nil }
+            return (
+                median(entries.map(\\.sleepDurationHours)),
+                median(entries.map(\\.recoveryValue))
+            )
+        }
+
+        guard paired.count >= minimumSleepRecoveryPairs else {
+            return SleepRecoveryAssociation(
+                availability: .insufficientPairs(
+                    required: minimumSleepRecoveryPairs, actual: paired.count
+                ),
+                spearmanRho: nil, pairedNights: paired.count
+            )
+        }
+
+        let sleepRanks = averageRanks(paired.map(\\.0))
+        let recoveryRanks = averageRanks(paired.map(\\.1))
+        let sleepMean = sleepRanks.reduce(0, +) / Double(sleepRanks.count)
+        let recoveryMean = recoveryRanks.reduce(0, +) / Double(recoveryRanks.count)
+        let covariance = zip(sleepRanks, recoveryRanks).reduce(0.0) {
+            $0 + ($1.0 - sleepMean) * ($1.1 - recoveryMean)
+        }
+        let sleepVariance = sleepRanks.reduce(0.0) { $0 + pow($1 - sleepMean, 2) }
+        let recoveryVariance = recoveryRanks.reduce(0.0) { $0 + pow($1 - recoveryMean, 2) }
+        guard sleepVariance > 0, recoveryVariance > 0 else {
+            return SleepRecoveryAssociation(
+                availability: .noVariation, spearmanRho: nil,
+                pairedNights: paired.count
+            )
+        }
+
+        let rho = covariance / sqrt(sleepVariance * recoveryVariance)
+        return SleepRecoveryAssociation(
+            availability: .available,
+            spearmanRho: min(1, max(-1, rho)),
+            pairedNights: paired.count
+        )
+    }
+
     /// Compares daily medians in two adjacent seven-calendar-day windows.
     /// Requires four observed days in each window and reports arithmetic
     /// direction only; it is not a good/bad or clinical interpretation.
