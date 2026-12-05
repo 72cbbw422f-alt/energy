@@ -620,8 +620,8 @@ struct RecoveryView: View {
                 RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.amber)
             }
 
-            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal)
-            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber)
+            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal, unit: "ms")
+            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("DIN PERSONLIGA REFERENS")
@@ -711,8 +711,8 @@ struct TrendsView: View {
             .padding(18)
             .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
 
-            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal)
-            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber)
+            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal, unit: "ms")
+            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
 
             Text("Luckor i diagrammen betyder att det saknas registrerade mätvärden, inte att värdet varit noll.")
                 .font(.system(size: 11))
@@ -756,6 +756,7 @@ struct RecoveryHistoryBars: View {
     let title: String
     let points: [RecoveryHistoryPoint]
     let tint: Color
+    let unit: String
 
     private var visibleDates: [Date] {
         let calendar = Calendar.current
@@ -765,8 +766,24 @@ struct RecoveryHistoryBars: View {
         }
     }
 
-    private var validValues: [Double] {
-        points.map(\.value).filter { $0.isFinite && $0 > 0 }
+    // Only the exact 30 dates represented by the bars may influence coverage
+    // or the local vertical scale. The HealthKit query intentionally fetches
+    // one extra boundary day, which must not leak into this display window.
+    private var visiblePoints: [(date: Date, value: Double)] {
+        let calendar = Calendar.current
+        return visibleDates.compactMap { date in
+            guard let point = points.first(where: {
+                calendar.isDate($0.date, inSameDayAs: date) &&
+                $0.value.isFinite && $0.value > 0
+            }) else { return nil }
+            return (date: date, value: point.value)
+        }
+    }
+
+    private var validValues: [Double] { visiblePoints.map(\.value) }
+
+    private func value(for date: Date) -> Double? {
+        visiblePoints.first { Calendar.current.isDate($0.date, inSameDayAs: date) }?.value
     }
 
     private var lowerBound: Double {
@@ -796,27 +813,24 @@ struct RecoveryHistoryBars: View {
 
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(visibleDates, id: \.self) { date in
-                    let point = points.first {
-                        Calendar.current.isDate($0.date, inSameDayAs: date) &&
-                        $0.value.isFinite && $0.value > 0
-                    }
+                    let reading = value(for: date)
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(point == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
+                        .fill(reading == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
                         .frame(maxWidth: .infinity)
-                        .frame(height: point.map {
-                            max(4, CGFloat(($0.value - lowerBound) / displayRange) * 54)
+                        .frame(height: reading.map {
+                            max(4, CGFloat(($0 - lowerBound) / displayRange) * 54)
                         } ?? 3)
-                        .accessibilityLabel(point.map {
-                            "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0.value.rounded()))"
+                        .accessibilityLabel(reading.map {
+                            "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0.rounded())) \(unit)"
                         } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen mätning")
                 }
             }
             .frame(height: 56, alignment: .bottom)
 
             HStack {
-                Text(validValues.min().map { Int($0.rounded()).formatted() } ?? "—")
+                Text(validValues.min().map { "\(Int($0.rounded()).formatted()) \(unit)" } ?? "—")
                 Spacer()
-                Text(validValues.max().map { Int($0.rounded()).formatted() } ?? "—")
+                Text(validValues.max().map { "\(Int($0.rounded()).formatted()) \(unit)" } ?? "—")
             }
             .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
             .foregroundStyle(LumaPalette.muted)
