@@ -70,3 +70,8 @@ The 30-day HRV and resting-heart-rate coverage line now distinguishes a successf
 ## Recovery baseline and chart window separation
 
 The recovery history query now fetches 31 inclusive local calendar dates: the 30 completed dates before today plus today. The 30-day chart properties are filtered to today and the preceding 29 dates, so their coverage remains aligned with the visible chart window. Provisional baseline summaries and observed ranges use only the 30 completed dates before today; the incomplete current date is not allowed to shift the reference median or range. Same-wake-date sleep/recovery pairing can still use the full 31-date query. This corrects the prior one-day-short baseline input without expanding the chart to 31 dates. Source-reviewed only; no Xcode build, simulator, signed IPA, or physical-device validation has been performed.
+
+
+## Recovery coverage timestamp hardening
+
+Completed-day coverage now explicitly rejects non-finite historical timestamps before calendar-day grouping, matching the validation already applied by normalization and trend calculations. A source-level QA case verifies that a malformed timestamp cannot inflate the number of completed history days. The standalone validation harness now contains 64 named checks; these have not been executed in this environment.
