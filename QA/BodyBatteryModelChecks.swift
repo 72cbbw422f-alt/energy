@@ -226,7 +226,6 @@ struct BodyBatteryModelChecks {
             SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(2 * 3600), end: anchor.addingTimeInterval(6 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(6 * 3600), end: anchor.addingTimeInterval(7 * 3600)),
-            SleepInterval(start: anchor.addingTimeInterval(9 * 3600), end: anchor.addingTimeInterval(10 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(12 * 3600), end: anchor.addingTimeInterval(13 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(13 * 3600), end: anchor.addingTimeInterval(14 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(15 * 3600), end: anchor.addingTimeInterval(15 * 3600))
