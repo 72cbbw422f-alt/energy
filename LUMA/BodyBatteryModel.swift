@@ -42,6 +42,39 @@ enum SleepIntervalProcessing {
     }
 }
 
+
+struct SleepWakeDayTotal {
+    let date: Date
+    let duration: TimeInterval
+}
+
+enum SleepHistoryAggregation {
+    /// Assigns each deduplicated session to the local calendar day on which
+    /// it ends. Separate sessions ending on the same day are added together.
+    static func totals(
+        for sessions: [[SleepInterval]],
+        calendar: Calendar,
+        firstVisibleDay: Date
+    ) -> [SleepWakeDayTotal] {
+        var totals: [Date: TimeInterval] = [:]
+        for session in sessions {
+            guard let finalInterval = session.last else { continue }
+            let wakeDate = calendar.startOfDay(for: finalInterval.end)
+            guard wakeDate >= firstVisibleDay else { continue }
+            let duration = session.reduce(0.0) { partial, interval in
+                let value = interval.end.timeIntervalSince(interval.start)
+                return partial + (value.isFinite && value > 0 ? value : 0)
+            }
+            guard duration.isFinite, duration > 0 else { continue }
+            totals[wakeDate, default: 0] += duration
+        }
+        return totals.keys.sorted().compactMap { day in
+            guard let duration = totals[day], duration.isFinite, duration > 0 else { return nil }
+            return SleepWakeDayTotal(date: day, duration: duration)
+        }
+    }
+}
+
 struct SleepStageRecord {
     let stage: String
     let start: Date
