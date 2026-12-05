@@ -825,6 +825,7 @@ extension BodyBatteryModelV1 {
         ) ?? referenceDay
         let completedDays = Set(history.compactMap { point -> Date? in
             guard point.value.isFinite, point.value > 0,
+                  point.date.timeIntervalSince1970.isFinite,
                   point.date >= windowStart, point.date <= now else { return nil }
             let day = calendar.startOfDay(for: point.date)
             guard day < referenceDay else { return nil }
