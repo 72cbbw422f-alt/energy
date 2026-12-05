@@ -780,7 +780,7 @@ struct RecoveryHistoryBars: View {
         }
     }
 
-    private var validValues: [Double] { visiblePoints.map(\.value) }
+    private var validValues: [Double] { visiblePoints.map { $0.value } }
 
     private func value(for date: Date) -> Double? {
         visiblePoints.first { Calendar.current.isDate($0.date, inSameDayAs: date) }?.value
