@@ -241,7 +241,7 @@ extension BodyBatteryModelV1 {
                 return nil
             }
             let sleepValues = sleepEntries.map { $0.sleepDuration / 3600 }.sorted()
-            let recoveryValues = recoveryEntries.map(\\.value).sorted()
+            let recoveryValues = recoveryEntries.map(\.value).sorted()
             func median(_ values: [Double]) -> Double {
                 let middle = values.count / 2
                 return values.count.isMultiple(of: 2)
