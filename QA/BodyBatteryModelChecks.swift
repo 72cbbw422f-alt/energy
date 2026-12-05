@@ -355,7 +355,7 @@ struct BodyBatteryModelChecks {
         )
 
 
-        let napMorning = anchor.addingTimeInterval(8 * 3600)
+        let napMorning = anchor.addingTimeInterval(10 * 3600)
         let mainNight = [
             SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(5 * 3600), end: anchor.addingTimeInterval(8 * 3600))
