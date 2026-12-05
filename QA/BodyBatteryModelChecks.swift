@@ -457,9 +457,11 @@ struct BodyBatteryModelChecks {
         check(
             "Sleep intervals merge overlaps, preserve contiguous transitions and split gaps over 90 minutes",
             processedSleep.count == 2 &&
-            processedSleep[0].count == 1 &&
+            processedSleep[0].count == 2 &&
             processedSleep[0][0].start == anchor &&
-            processedSleep[0][0].end == anchor.addingTimeInterval(7 * 3600) &&
+            processedSleep[0][0].end == anchor.addingTimeInterval(6 * 3600) &&
+            processedSleep[0][1].start == anchor.addingTimeInterval(6 * 3600) &&
+            processedSleep[0][1].end == anchor.addingTimeInterval(7 * 3600) &&
             processedSleep[1].count == 2
         )
 
