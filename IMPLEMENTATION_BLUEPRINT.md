@@ -33,3 +33,8 @@ Recovery normalization now rejects non-finite reference times, sample timestamps
 ## Latest recovery reading freshness and timestamp validation
 
 The latest HRV and resting-heart-rate queries use a captured query-time boundary and validate each returned sample before exposing it: the start and end timestamps must be finite, the end must not precede the start, the end must not be in the future, and the converted value must be finite and positive. The UI retains valid historical readings for transparency but labels readings older than 48 hours as outdated; invalid or future timestamps receive explicit diagnostic freshness labels. This 48-hour display threshold matches the recovery model's latest-sample freshness limit. It does not imply that HealthKit read authorization is granted, that background delivery is guaranteed, or that the app has been tested on a signed build or physical device.
+
+
+## Expanded pure-model QA coverage
+
+The standalone `QA/BodyBatteryModelChecks.swift` validation harness now contains 56 named checks. Six additional checks cover non-finite reference and history timestamps in recovery normalization, invalid sleep-session merge gaps, invalid sleep-stage analysis windows, and non-finite timestamps in source-balanced recovery aggregation. The checks are committed as source-level QA coverage; they have not been executed in this environment, and this update does not claim an Xcode build, simulator run, signed IPA, or physical-device validation.
