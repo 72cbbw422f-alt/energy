@@ -575,7 +575,10 @@ struct BodyBatteryModelChecks {
         )
         check(
             "A non-finite source timestamp cannot contaminate daily recovery medians",
-            nonFiniteSourceBalanced == sourceBalanced
+            nonFiniteSourceBalanced.count == sourceBalanced.count &&
+            zip(nonFiniteSourceBalanced, sourceBalanced).allSatisfy {
+                $0.date == $1.date && $0.value == $1.value
+            }
         )
 
         let sleepDays = (0..<12).map { day in
