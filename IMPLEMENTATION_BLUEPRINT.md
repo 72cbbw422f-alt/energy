@@ -19,7 +19,8 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - No fabricated stage estimates when samples are unavailable.
 
 ### Recovery
-- HRV and resting heart rate with personal-baseline context.
+- HRV and resting heart rate with a rolling 30-day sample mean; label sample count and do not imply a validated clinical baseline.
+- Require at least seven valid samples before showing a provisional mean; this is a minimum sample count, not seven distinct days.
 - Additional signals only when supported by device data and permissions.
 - Explain deviations without diagnosing illness.
 - Distinguish a missing reading from a concerning reading.
