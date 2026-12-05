@@ -87,7 +87,7 @@ enum SleepSessionSelection {
     }
 }
 
-
+extension SleepSessionSelection {
     /// Returns at most one principal sleep session per local wake date.
     /// The longest qualifying asleep duration wins; ties prefer the later
     /// end time, then the earlier start time for deterministic selection.
@@ -118,6 +118,7 @@ enum SleepSessionSelection {
             }
         }
     }
+}
 
 struct SleepWakeDayTotal {
     let date: Date
