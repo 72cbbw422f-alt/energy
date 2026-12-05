@@ -163,18 +163,20 @@ final class HealthStore: ObservableObject {
                     .map { (start: $0.startDate, end: $0.endDate) }
                     .filter { $0.end > first.0 && $0.start < last.1 }
                 let timeInBed: TimeInterval? = bedIntervals.isEmpty ? nil : {
-                    let clipped = bedIntervals.map { (max($0.start, first.0), min($0.end, last.1)) }.sorted { $0.0 < $1.0 }
+                    // Preserve the full in-bed intervals: clipping to the first/last asleep
+                    // sample would silently discard the time spent falling asleep or awake in bed.
+                    let sortedBed = bedIntervals.sorted { $0.start < $1.start }
                     var total: TimeInterval = 0
-                    var current = clipped[0]
-                    for item in clipped.dropFirst() {
-                        if item.0 <= current.1 {
-                            current.1 = max(current.1, item.1)
+                    var current = sortedBed[0]
+                    for item in sortedBed.dropFirst() {
+                        if item.start <= current.end {
+                            current.end = max(current.end, item.end)
                         } else {
-                            total += current.1.timeIntervalSince(current.0)
+                            total += current.end.timeIntervalSince(current.start)
                             current = item
                         }
                     }
-                    total += current.1.timeIntervalSince(current.0)
+                    total += current.end.timeIntervalSince(current.start)
                     return total > 0 ? total : nil
                 }()
                 continuation.resume(returning: SleepSession(start: first.0, end: last.1, asleepDuration: asleepDuration, timeInBed: timeInBed))
