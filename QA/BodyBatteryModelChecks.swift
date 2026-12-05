@@ -123,7 +123,7 @@ struct BodyBatteryModelChecks {
     private static func check(_ name: String, _ passed: Bool) {
         print("\(passed ? "PASS" : "FAIL"): \(name)")
         if !passed {
-            exit(EXIT_FAILURE)
+            fatalError("Validation failed: \\(name)")
         }
     }
 }
