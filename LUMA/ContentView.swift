@@ -759,7 +759,7 @@ struct MoreView: View {
     var body: some View {
         DetailScaffold(title: "Mer", subtitle: "LUMA, inställningar och dina dagliga rutiner.", symbol: "slider.horizontal.3") {
             VStack(alignment: .leading, spacing: 12) {
-                Text("APPLE HEALTH")
+                Text("APPLE HÄLSA")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.6)
                     .foregroundStyle(LumaPalette.gold)
@@ -771,7 +771,7 @@ struct MoreView: View {
                     .font(.system(size: 10, weight: .medium, design: .rounded))
                     .foregroundStyle(LumaPalette.muted)
                 Divider().overlay(.white.opacity(0.08))
-                Text("BAKGRUNDSUPPDATERING")
+                Text("UPPDATERING I BAKGRUNDEN")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.4)
                     .foregroundStyle(LumaPalette.gold)
