@@ -22,8 +22,6 @@ struct SleepDaySummary: Identifiable {
     var id: Date { date }
 }
 
-/// Inputs and diagnostics for the future Body Battery calculation.
-/// This layer deliberately does not produce an energy score.
 @MainActor
 final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
