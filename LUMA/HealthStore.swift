@@ -324,19 +324,20 @@ final class HealthStore: ObservableObject {
         // resuming its continuation, so no scheduling yield is needed here.
 
         if failedHealthQueries.contains("latest sleep") {
-            sleepSessionText = "Sleep data unavailable"
+            sleepSessionText = "Sömndata kunde inte hämtas"
             sleepDurationText = "—"
             timeInBedText = "—"
-            sleepMessage = "HealthKit could not retrieve the latest sleep samples. This is a query error, not evidence that no sleep was recorded."
+            sleepMessage = "Apple Hälsa kunde inte lämna den senaste sömndatan. Det är ett hämtningsfel, inte ett tecken på att sömn saknas."
+            sleepStageSummary = "Sömnstadier kunde inte bedömas eftersom den senaste sömnsessionen inte kunde hämtas."
         } else if failedHealthQueries.contains("sleep history") {
-            sleepMessage += " Sleep history could not be refreshed because a HealthKit query failed."
+            sleepMessage += " Sömnhistoriken kunde inte uppdateras eftersom en HealthKit-fråga misslyckades."
         }
 
         if failedHealthQueries.contains("sleep stages") {
             sleepStageSummary = "Sömnstadier kunde inte hämtas från Apple Hälsa. Det är ett hämtningsfel, inte bevis på att registrering saknas."
         }
         if failedHealthQueries.contains("sleep regularity") {
-            sleepRegularityDetail = "Sleep timing could not be calculated because the HealthKit query failed."
+            sleepRegularityDetail = "Sömnrytmen kunde inte beräknas eftersom en HealthKit-fråga misslyckades."
         }
 
         let recoveryQueryFailed = failedHealthQueries.contains("recovery history") ||
