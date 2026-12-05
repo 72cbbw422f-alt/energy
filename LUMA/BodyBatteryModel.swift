@@ -18,6 +18,7 @@ enum RecoverySignal: String, CaseIterable {
 
 enum SignalAvailability: Equatable {
     case available
+    case missingMeasurement
     case insufficientHistory(requiredDays: Int, actualDays: Int)
     case staleMeasurement(ageHours: Double)
     case invalidMeasurement
@@ -107,6 +108,86 @@ enum BodyBatteryModelV1 {
             signal: signal, latestValue: latest.value, latestDate: latest.date,
             personalMedian: center, robustScale: scale, normalizedDeviation: z,
             availability: .available
+        )
+    }
+}
+
+struct RecoverySignalAssessment {
+    let signal: RecoverySignal
+    let availability: SignalAvailability
+    let latestDate: Date?
+    let normalizedDeviation: Double?
+    let completedHistoryDays: Int
+}
+
+struct BodyBatteryInputAssessment {
+    let hrv: RecoverySignalAssessment
+    let restingHeartRate: RecoverySignalAssessment
+
+    var availableSignalCount: Int {
+        [hrv, restingHeartRate].filter { $0.availability == .available }.count
+    }
+
+    var hasBothRecoverySignals: Bool {
+        availableSignalCount == RecoverySignal.allCases.count
+    }
+}
+
+extension BodyBatteryModelV1 {
+    /// Assesses both recovery signals independently. Missing one signal never
+    /// makes the other appear unavailable or changes its reference statistics.
+    static func assess(
+        hrvHistory: [RecoveryHistoryPoint],
+        hrvLatest: LatestQuantityReading?,
+        restingHeartRateHistory: [RecoveryHistoryPoint],
+        restingHeartRateLatest: LatestQuantityReading?,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> BodyBatteryInputAssessment {
+        BodyBatteryInputAssessment(
+            hrv: assessSignal(
+                .hrvSDNN, history: hrvHistory, latest: hrvLatest,
+                now: now, calendar: calendar
+            ),
+            restingHeartRate: assessSignal(
+                .restingHeartRate, history: restingHeartRateHistory,
+                latest: restingHeartRateLatest, now: now, calendar: calendar
+            )
+        )
+    }
+
+    private static func assessSignal(
+        _ signal: RecoverySignal,
+        history: [RecoveryHistoryPoint],
+        latest: LatestQuantityReading?,
+        now: Date,
+        calendar: Calendar
+    ) -> RecoverySignalAssessment {
+        let latestDay = latest.map { calendar.startOfDay(for: $0.date) }
+        let completedDays = Set(history.compactMap { point -> Date? in
+            guard point.value.isFinite, point.value > 0, point.date <= now else { return nil }
+            let day = calendar.startOfDay(for: point.date)
+            guard latestDay.map({ day < $0 }) ?? true else { return nil }
+            return day
+        }).count
+
+        guard let latest else {
+            return RecoverySignalAssessment(
+                signal: signal, availability: .missingMeasurement,
+                latestDate: nil, normalizedDeviation: nil,
+                completedHistoryDays: completedDays
+            )
+        }
+
+        let result = normalize(
+            signal: signal, history: history, latest: latest,
+            now: now, calendar: calendar
+        )
+        return RecoverySignalAssessment(
+            signal: signal, availability: result.availability,
+            latestDate: result.latestDate,
+            normalizedDeviation: result.normalizedDeviation,
+            completedHistoryDays: completedDays
         )
     }
 }
