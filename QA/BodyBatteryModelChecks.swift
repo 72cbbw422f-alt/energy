@@ -221,6 +221,83 @@ struct BodyBatteryModelChecks {
             sparseTrend.direction == .insufficientCoverage &&
             sparseTrend.change == nil
         )
+
+        let pairedObservations = (0..<12).map { day in
+            SleepRecoveryObservation(
+                wakeDate: calendar.date(byAdding: .day, value: day, to: anchor)!,
+                sleepDurationHours: 5 + Double(day) * 0.25,
+                recoveryValue: 40 + Double(day) * 2
+            )
+        }
+        let positiveAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: pairedObservations,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Sleep/recovery association detects matching ranks",
+            positiveAssociation.availability == .available &&
+            positiveAssociation.pairedNights == 12 &&
+            (positiveAssociation.spearmanRho ?? 0) > 0.99
+        )
+
+        let inverseObservations = pairedObservations.map {
+            SleepRecoveryObservation(
+                wakeDate: $0.wakeDate,
+                sleepDurationHours: $0.sleepDurationHours,
+                recoveryValue: 100 - $0.recoveryValue
+            )
+        }
+        let inverseAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: inverseObservations,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Inverse sleep/recovery ranks produce a negative association",
+            (inverseAssociation.spearmanRho ?? 0) < -0.99
+        )
+
+        let duplicateWakeDate = pairedObservations + [
+            SleepRecoveryObservation(
+                wakeDate: pairedObservations[0].wakeDate,
+                sleepDurationHours: 10,
+                recoveryValue: 100
+            )
+        ]
+        let deduplicatedAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: duplicateWakeDate,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Multiple records for one wake date count as one paired night",
+            deduplicatedAssociation.pairedNights == 12
+        )
+
+        let sparseAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: Array(pairedObservations.prefix(9)),
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Sleep/recovery association requires ten paired nights",
+            sparseAssociation.availability == .insufficientPairs(required: 10, actual: 9) &&
+            sparseAssociation.spearmanRho == nil
+        )
+
+        let noVariationObservations = pairedObservations.map {
+            SleepRecoveryObservation(
+                wakeDate: $0.wakeDate,
+                sleepDurationHours: 7,
+                recoveryValue: $0.recoveryValue
+            )
+        }
+        let noVariationAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: noVariationObservations,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Constant sleep duration does not produce a misleading coefficient",
+            noVariationAssociation.availability == .noVariation &&
+            noVariationAssociation.spearmanRho == nil
+        )
     }
 
     private static func date(
