@@ -226,8 +226,8 @@ final class HealthStore: ObservableObject {
         let regularity = await sleepRegularity(days: 30)
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli))
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
-        async let hrvHistory = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 30)
-        async let restingHistory = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 30)
+        async let hrvHistory = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 31)
+        async let restingHistory = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 31)
         let results = await (hrv, resting, hrvHistory, restingHistory)
 
         if let session = sleepSession {
@@ -271,8 +271,16 @@ final class HealthStore: ObservableObject {
         hrvFreshnessText = results.0.map { sampleAgeText($0.date) } ?? "Ingen aktuell mätning"
         restingHeartRateFreshnessText = results.1.map { sampleAgeText($0.date) } ?? "Ingen aktuell mätning"
 
-        hrvHistory = results.2
-        restingHeartRateHistory = results.3
+        // Keep 31 dates for analysis: 30 completed dates before today plus
+        // today for same-date sleep pairing. The visible charts remain 30 dates.
+        let recoveryCalendar = Calendar.current
+        let recoveryToday = recoveryCalendar.startOfDay(for: .now)
+        let chartStart = recoveryCalendar.date(byAdding: .day, value: -29, to: recoveryToday) ?? recoveryToday
+        let baselineStart = recoveryCalendar.date(byAdding: .day, value: -30, to: recoveryToday) ?? chartStart
+        let hrvBaselineHistory = results.2.filter { $0.date >= baselineStart && $0.date < recoveryToday }
+        let restingBaselineHistory = results.3.filter { $0.date >= baselineStart && $0.date < recoveryToday }
+        hrvHistory = results.2.filter { $0.date >= chartStart }
+        restingHeartRateHistory = results.3.filter { $0.date >= chartStart }
 
         let sleepPairInputs = history.compactMap { day -> SleepRecoverySleepDay? in
             guard let duration = day.asleepDuration else { return nil }
@@ -309,8 +317,8 @@ final class HealthStore: ObservableObject {
         recoveryCoverageText = "\(hrvHistoryCoverage) · \(restingHistoryCoverage)"
 
         let hasRecovery = results.0 != nil || results.1 != nil || !results.2.isEmpty || !results.3.isEmpty
-        let hasAnyPersonalBaseline = results.2.count >= 7 || results.3.count >= 7
-        let hasBothPersonalBaselines = results.2.count >= 7 && results.3.count >= 7
+        let hasAnyPersonalBaseline = hrvBaselineHistory.count >= 7 || restingBaselineHistory.count >= 7
+        let hasBothPersonalBaselines = hrvBaselineHistory.count >= 7 && restingBaselineHistory.count >= 7
         recoveryText = hasAnyPersonalBaseline
             ? (hasBothPersonalBaselines ? "Personal baselines available" : "Partial baseline available")
             : hasRecovery ? "Building personal baseline" : "Awaiting data"
