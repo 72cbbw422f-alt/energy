@@ -90,3 +90,8 @@ The Trends tab now distinguishes a failed shared recovery-history query from a s
 ## Visual system alignment across detail screens
 
 The sleep, recovery, trends and More screens now share the same detail-header treatment with a restrained amber icon tile. Recovery's measured-HRV hero and signal cards use warmer gradients and subtle gold borders; trends and Apple Health status cards use the same low-contrast surface treatment. No metric semantics or HealthKit calculations were changed in this visual pass. Source-reviewed only; no Xcode build, simulator, signed IPA, or physical-device validation has been performed.
+
+
+## Swedish interface and HealthKit permission copy
+
+The HealthStore's initial states, recovery summaries, baseline/coverage labels, pairing diagnostics, sleep-timing status and background-monitoring states have been localized to Swedish. The More screen's status mapping now uses the same localized monitoring values, and the HealthKit read-permission explanation in Info.plist is Swedish. This is a presentation/localization pass; HealthKit permissions, data access behavior and calculations were not changed. Source-reviewed only; no Xcode build or device validation has been performed.
