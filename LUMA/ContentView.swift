@@ -11,7 +11,7 @@ struct ContentView: View {
             LumaPalette.background.ignoresSafeArea()
 
             TabView(selection: $selectedTab) {
-                HomeView(health: health)
+                HomeView(health: health, showingSettings: $showingSettings)
                     .tabItem { Label("Today", systemImage: "sparkle") }
                     .tag(0)
                 SleepView(health: health)
@@ -38,6 +38,7 @@ enum LumaPalette {
 
 struct HomeView: View {
     @ObservedObject var health: HealthStore
+    @Binding var showingSettings: Bool
 
     var body: some View {
         ScrollView(showsIndicators: false) {
