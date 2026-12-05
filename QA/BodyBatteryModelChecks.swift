@@ -345,7 +345,7 @@ struct BodyBatteryModelChecks {
             deduplicatedSources[0].count == 1 &&
             deduplicatedDuration == 5 * 3600
         )
-        let reversedDeduplicatedSources = SleepIntervalProcessing.sessions(from: duplicateSourceIntervals.reversed())
+        let reversedDeduplicatedSources = SleepIntervalProcessing.sessions(from: Array(duplicateSourceIntervals.reversed()))
         let reversedDeduplicatedDuration = reversedDeduplicatedSources.flatMap { $0 }.reduce(0.0) {
             $0 + $1.end.timeIntervalSince($1.start)
         }
