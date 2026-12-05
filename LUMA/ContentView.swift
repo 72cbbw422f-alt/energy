@@ -738,8 +738,6 @@ struct MoreView: View {
             return "Vissa bakgrundsuppdateringar behöver försökas igen. Hämtning när appen används är fortfarande aktiv."
         case "Health updates monitored · iOS controls delivery timing":
             return "HealthKit-bevakning är registrerad. iOS bestämmer när bakgrundsuppdateringar levereras."
-        case "No Health data types available to monitor":
-            return "Inga HealthKit-datakällor kunde bevakas."
         default:
             return health.healthUpdateMonitoringText
         }
