@@ -156,6 +156,48 @@ enum SleepHistoryAggregation {
     }
 }
 
+
+struct SleepAverageSummary {
+    let averageDuration: TimeInterval
+    let recordedWakeDates: Int
+}
+
+enum SleepAverageAggregation {
+    /// Averages recorded principal-sleep dates within an inclusive calendar-day
+    /// window. Missing dates are omitted, future dates and invalid durations
+    /// are rejected, and duplicate entries cannot inflate the night count.
+    static func summary(
+        from totals: [SleepWakeDayTotal],
+        days: Int,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> SleepAverageSummary? {
+        guard days > 0 else { return nil }
+        let today = calendar.startOfDay(for: now)
+        guard let firstDay = calendar.date(byAdding: .day, value: -(days - 1), to: today) else {
+            return nil
+        }
+        let valid = totals.filter {
+            $0.duration.isFinite && $0.duration > 0 &&
+            calendar.startOfDay(for: $0.date) >= firstDay &&
+            calendar.startOfDay(for: $0.date) <= today
+        }
+        let byWakeDate = Dictionary(grouping: valid) {
+            calendar.startOfDay(for: $0.date)
+        }
+        let dailyDurations = byWakeDate.values.compactMap { entries in
+            entries.map(\\.duration).max()
+        }
+        guard !dailyDurations.isEmpty else { return nil }
+        let total = dailyDurations.reduce(0, +)
+        guard total.isFinite else { return nil }
+        return SleepAverageSummary(
+            averageDuration: total / Double(dailyDurations.count),
+            recordedWakeDates: dailyDurations.count
+        )
+    }
+}
+
 struct SleepStageRecord {
     let stage: String
     let start: Date
