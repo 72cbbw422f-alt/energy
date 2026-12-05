@@ -25,7 +25,7 @@ struct ContentView: View {
                 TrendsView(health: health)
                     .tabItem { Label("Trender", systemImage: "chart.bar.xaxis") }
                     .tag(3)
-                MoreView(showingSettings: $showingSettings)
+                MoreView(health: health, showingSettings: $showingSettings)
                     .tabItem { Label("Mer", systemImage: "square.grid.2x2") }
                     .tag(4)
             }
@@ -723,10 +723,67 @@ struct TrendsView: View {
 }
 
 struct MoreView: View {
+    @ObservedObject var health: HealthStore
     @Binding var showingSettings: Bool
+
+    private var monitoringDescription: String {
+        switch health.healthUpdateMonitoringText {
+        case "Background Health updates not configured":
+            return "Bakgrundsuppdatering är inte konfigurerad."
+        case "No Health data types available to monitor":
+            return "Inga HealthKit-datakällor kunde bevakas."
+        case "Health update monitoring needs attention":
+            return "Bakgrundsbevakningen behöver kontrolleras."
+        case "Some background updates need retry · foreground refresh remains active":
+            return "Vissa bakgrundsuppdateringar behöver försökas igen. Hämtning när appen används är fortfarande aktiv."
+        case "Health updates monitored · iOS controls delivery timing":
+            return "HealthKit-bevakning är registrerad. iOS bestämmer när bakgrundsuppdateringar levereras."
+        default:
+            return health.healthUpdateMonitoringText
+        }
+    }
 
     var body: some View {
         DetailScaffold(title: "Mer", subtitle: "LUMA, inställningar och dina dagliga rutiner.") {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("APPLE HEALTH")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.6)
+                    .foregroundStyle(LumaPalette.gold)
+                Text(health.dataQueryStatusText)
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(health.dataQueryStatusText.contains("misslyckades") ? LumaPalette.amber : .white)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Senaste hämtning: \(health.lastUpdatedText)")
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(LumaPalette.muted)
+                Divider().overlay(.white.opacity(0.08))
+                Text("BAKGRUNDSUPPDATERING")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.4)
+                    .foregroundStyle(LumaPalette.gold)
+                Text(monitoringDescription)
+                    .font(.system(size: 11))
+                    .foregroundStyle(LumaPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Bakgrundsleverans styrs av iOS och kan inte garanteras vid en viss tidpunkt.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    Task { await health.refresh() }
+                } label: {
+                    Label("Uppdatera hälsodata", systemImage: "arrow.clockwise")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(LumaPalette.gold)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.08), lineWidth: 1))
+
             Button { showingSettings = true } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "slider.horizontal.3")
