@@ -143,6 +143,7 @@ A first isolated preprocessing primitive now exists in `LUMA/BodyBatteryModel.sw
 - Excludes the latest measurement's calendar day from its own reference history, preventing same-day data leakage and keeping the comparison anchored to completed prior days.
 - Rejects invalid/non-positive values and future-dated history.
 - Requires 14 distinct completed history days and a latest measurement no older than 48 hours before exposing a normalized deviation.
+- Restricts the reference sample to the 30 calendar days immediately preceding the latest measurement day; older history cannot satisfy the 14-day coverage gate.
 - Accepts an injected calendar in the calculation helper so date-boundary behavior can be tested deterministically.
 - Returns explicit availability diagnostics; a flat/near-flat history is marked invalid rather than dividing by zero.
 
