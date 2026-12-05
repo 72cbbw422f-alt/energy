@@ -118,7 +118,7 @@ final class HealthStore: ObservableObject {
         restingHeartRateBaselineText = baselineDescription(samples: results.3, unit: "bpm")
         hrvDeviationText = deviationDescription(latest: results.0, baselineSamples: results.2, unit: "ms")
         restingHeartRateDeviationText = deviationDescription(latest: results.1, baselineSamples: results.3, unit: "bpm")
-        recoveryCoverageText = "HRV \\(results.2.count)/30 days · Resting HR \\(results.3.count)/30 days"
+        recoveryCoverageText = "HRV \(results.2.count)/30 days · Resting HR \(results.3.count)/30 days"
 
         let hasRecovery = results.0 != nil || results.1 != nil
         let hasBaseline = results.2.count >= 7 && results.3.count >= 7
@@ -478,7 +478,7 @@ final class HealthStore: ObservableObject {
         guard baseline > 0 else { return "Not enough history" }
         let difference = ((latest - baseline) / baseline) * 100
         let sign = difference > 0 ? "+" : ""
-        return "\\(sign)\\(Int(difference.rounded()))% vs baseline"
+        return "\(sign)\(Int(difference.rounded()))% vs baseline"
     }
 
     private func baselineDescription(samples: [Double], unit: String) -> String {
