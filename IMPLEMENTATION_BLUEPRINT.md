@@ -110,3 +110,19 @@ A source review found that `representativeSessionsPerWakeDate` had been declared
 ## Automated build and model QA workflow
 
 A GitHub Actions workflow has been added at `.github/workflows/ios-build.yml`. On pushes and pull requests targeting `main`, and on manual dispatch, it runs the standalone model-check harness with the Swift 5 language mode and builds the LUMA target for the generic iOS Simulator destination with code signing disabled. This provides a reproducible macOS/Xcode build path without requiring an Apple Developer signing identity. The workflow file is committed, but no workflow run result has been observed yet; the build and all 65 model checks remain unverified until the first successful run.
+
+
+## First verified macOS QA and iOS Simulator build
+
+GitHub Actions run #10 completed successfully for commit `3daae99f7a0d7f2494228b09ea85e772ca244f24` (2026-12-05). The workflow compiled and ran all 65 standalone BodyBattery model checks successfully, then built the full `LUMA` Xcode scheme for the generic iOS Simulator destination with code signing disabled. Xcode reported `BUILD SUCCEEDED`.
+
+The build-preparation pass also corrected the following findings:
+- Moved `representativeSessionsPerWakeDate` into an extension of `SleepSessionSelection` so its declaration is valid Swift.
+- Corrected two QA fixtures whose date arithmetic accidentally placed data inside the tested rolling window / on the next local calendar day.
+- Aligned the trend duplicate-sample test with the model's daily-median input contract.
+- Preserved contiguous sleep interval boundaries while still merging genuinely overlapping intervals; updated the corresponding test expectations to match wake-date grouping.
+- Renamed local asynchronous history tasks in `HealthStore.performRefresh()` to avoid shadowing the published `hrvHistory` property.
+- Removed deprecated `HKCategoryValueSleepAnalysis.asleep` references, retaining `asleepUnspecified`.
+- Qualified the system time-zone notification as `Notification.Name.NSSystemTimeZoneDidChange`.
+
+The successful run proves source compilation for the iOS Simulator and the 65 model checks. It does not create a signed device IPA, execute the app on a physical iPhone, or validate live HealthKit authorization/data on hardware. Remaining warnings were Xcode's legacy headermap-style warning and the expected App Intents metadata extraction notice because the app has no AppIntents framework dependency.
