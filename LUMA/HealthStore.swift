@@ -55,6 +55,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var hrvBaselineText = "Building baseline"
     @Published private(set) var restingHeartRateBaselineText = "Building baseline"
+    @Published private(set) var hrvObservedRangeText = "Building observed range"
+    @Published private(set) var restingHeartRateObservedRangeText = "Building observed range"
     @Published private(set) var hrvDeviationText = "Not enough history"
     @Published private(set) var restingHeartRateDeviationText = "Not enough history"
     @Published private(set) var recoveryCoverageText = "0/30 days with readings"
@@ -137,6 +139,8 @@ final class HealthStore: ObservableObject {
         let restingDailyValues = results.3.map(\.value)
         hrvBaselineText = baselineDescription(samples: hrvDailyValues, unit: "ms")
         restingHeartRateBaselineText = baselineDescription(samples: restingDailyValues, unit: "bpm")
+        hrvObservedRangeText = observedRangeDescription(samples: hrvDailyValues, unit: "ms")
+        restingHeartRateObservedRangeText = observedRangeDescription(samples: restingDailyValues, unit: "bpm")
         hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues, unit: "ms")
         restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues, unit: "bpm")
         recoveryCoverageText = "HRV \(results.2.count)/30 days · Resting HR \(results.3.count)/30 days"
@@ -508,6 +512,24 @@ final class HealthStore: ObservableObject {
         }
         let dailyMedianMean = samples.reduce(0, +) / Double(samples.count)
         return "\(samples.count)/30 days · daily median avg \(Int(dailyMedianMean.rounded())) \(unit)"
+    }
+
+    /// Describes the central 80% of observed daily medians; this is not a clinical reference range.
+    private func observedRangeDescription(samples: [Double], unit: String) -> String {
+        guard samples.count >= 14 else {
+            return "\(samples.count)/14 days · building observed range"
+        }
+        let sorted = samples.sorted()
+        func percentile(_ fraction: Double) -> Double {
+            let position = Double(sorted.count - 1) * fraction
+            let lower = Int(position.rounded(.down))
+            let upper = Int(position.rounded(.up))
+            let weight = position - Double(lower)
+            return sorted[lower] * (1 - weight) + sorted[upper] * weight
+        }
+        let lower = Int(percentile(0.10).rounded())
+        let upper = Int(percentile(0.90).rounded())
+        return "Central observed 80% · \(lower)–\(upper) \(unit)"
     }
 
     private func sampleAgeText(_ date: Date) -> String {
