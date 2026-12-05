@@ -100,3 +100,8 @@ The HealthStore's initial states, recovery summaries, baseline/coverage labels, 
 ## Final Swedish status-copy pass
 
 Remaining visible English section labels in the HealthKit status panels and the initial health-data timestamp have been localized. The dynamic update timestamp already uses Swedish wording for both complete and partial refreshes. This does not change data retrieval, authorization, or scheduling behavior. Source review only; the project has not been compiled or run on device.
+
+
+## Sleep session selection scope correction
+
+A source review found that `representativeSessionsPerWakeDate` had been declared with `static` at file scope rather than inside a type, which is invalid Swift. The function is now enclosed in an `extension SleepSessionSelection`, matching its existing call site in `SleepHistoryAggregation`. The correction is committed on `main`. The standalone model-check harness still contains 65 named checks. This is a source-level correction only: no Xcode build, simulator run, signed IPA, or physical-device validation has been performed.
