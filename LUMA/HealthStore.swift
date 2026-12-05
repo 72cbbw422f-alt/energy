@@ -38,8 +38,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
     @Published private(set) var hrvText = "—"
     @Published private(set) var restingHeartRateText = "—"
-    @Published private(set) var hrvFreshnessText = "No recent sample"
-    @Published private(set) var restingHeartRateFreshnessText = "No recent sample"
+    @Published private(set) var hrvFreshnessText = "Ingen aktuell mätning"
+    @Published private(set) var restingHeartRateFreshnessText = "Ingen aktuell mätning"
     @Published private(set) var hrvHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var hrvBaselineText = "Building baseline"
@@ -268,8 +268,8 @@ final class HealthStore: ObservableObject {
 
         hrvText = results.0.map { "\(Int($0.value.rounded())) ms" } ?? "—"
         restingHeartRateText = results.1.map { "\(Int($0.value.rounded())) bpm" } ?? "—"
-        hrvFreshnessText = results.0.map { sampleAgeText($0.date) } ?? "No recent sample"
-        restingHeartRateFreshnessText = results.1.map { sampleAgeText($0.date) } ?? "No recent sample"
+        hrvFreshnessText = results.0.map { sampleAgeText($0.date) } ?? "Ingen aktuell mätning"
+        restingHeartRateFreshnessText = results.1.map { sampleAgeText($0.date) } ?? "Ingen aktuell mätning"
 
         hrvHistory = results.2
         restingHeartRateHistory = results.3
@@ -406,7 +406,7 @@ final class HealthStore: ObservableObject {
         guard let summary = SleepAverageAggregation.summary(
             from: totals, days: days, now: .now, calendar: .current
         ) else { return "—" }
-        return "\(durationText(summary.averageDuration)) · \(summary.recordedWakeDates) nights"
+        return "\(durationText(summary.averageDuration)) · \(summary.recordedWakeDates) nätter"
     }
 
     /// Groups deduplicated asleep intervals into nights, assigning each complete
