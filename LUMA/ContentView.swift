@@ -714,6 +714,17 @@ struct TrendsView: View {
             RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms")
             RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
 
+            VStack(alignment: .leading, spacing: 12) {
+                sectionEyebrow("KORTSIKTIG UTVECKLING · 14 DAGAR")
+                baselineLine(title: "HRV", value: health.hrvTrendText)
+                baselineLine(title: "VILOPULS", value: health.restingHeartRateTrendText)
+                Text("Jämför två sjudagarsperioder. Minst fyra registrerade dagar krävs i varje period. Riktningen är beskrivande och inte en medicinsk bedömning.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(LumaPalette.muted)
+            }
+            .padding(18)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+
             Text("Luckor i diagrammen betyder att det saknas registrerade mätvärden, inte att värdet varit noll.")
                 .font(.system(size: 11))
                 .foregroundStyle(LumaPalette.muted)
