@@ -607,8 +607,13 @@ final class HealthStore: ObservableObject {
     private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [RecoveryHistoryPoint] {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
-        let start = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let calendar = Calendar.current
+        // Use calendar-day boundaries, matching the 30 dates shown in the UI.
+        // A rolling now-minus-30-days timestamp can span 31 local dates and
+        // incorrectly inflate the baseline/coverage count.
+        let today = calendar.startOfDay(for: .now)
+        let firstVisibleDay = calendar.date(byAdding: .day, value: -(days - 1), to: today) ?? today
+        let predicate = HKQuery.predicateForSamples(withStart: firstVisibleDay, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
