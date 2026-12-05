@@ -721,19 +721,34 @@ final class HealthStore: ObservableObject {
     }
 
     private func sampleAgeText(_ date: Date) -> String {
-        let elapsed = max(0, Int(Date.now.timeIntervalSince(date) / 60))
-        if elapsed < 60 { return "Measured \(elapsed) min ago" }
-        let hours = elapsed / 60
-        if hours < 24 { return "Measured \(hours) h ago" }
-        let days = hours / 24
-        return "Measured \(days) d ago"
+        let now = Date.now
+        let timestamp = date.timeIntervalSince1970
+        guard timestamp.isFinite else { return "Invalid sample time" }
+        guard date <= now else { return "Future-dated sample" }
+
+        let elapsed = Int(now.timeIntervalSince(date) / 60)
+        let ageDescription: String
+        if elapsed < 60 {
+            ageDescription = "measured \(elapsed) min ago"
+        } else if elapsed / 60 < 24 {
+            ageDescription = "measured \(elapsed / 60) h ago"
+        } else {
+            ageDescription = "measured \(elapsed / 1440) d ago"
+        }
+
+        // Keep older readings visible for transparency, but never present them
+        // as fresh recovery signals. The model's own freshness limit is 48 h.
+        return now.timeIntervalSince(date) > 48 * 60 * 60
+            ? "Outdated · \(ageDescription)"
+            : "Measured · \(ageDescription)"
     }
 
     private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> LatestQuantityReading? {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return nil }
-        let start = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let queryNow = Date.now
+        let start = Calendar.current.date(byAdding: .day, value: -7, to: queryNow) ?? queryNow
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: queryNow)
         return await withCheckedContinuation { continuation in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { [weak self] _, samples, error in
@@ -750,7 +765,13 @@ final class HealthStore: ObservableObject {
                 let sample = (samples as? [HKQuantitySample])?.first
                 let value = sample?.quantity.doubleValue(for: unit)
                 let reading = sample.flatMap { sample -> LatestQuantityReading? in
-                    guard let value, value.isFinite, value > 0 else { return nil }
+                    let startTimestamp = sample.startDate.timeIntervalSince1970
+                    let endTimestamp = sample.endDate.timeIntervalSince1970
+                    guard let value,
+                          value.isFinite, value > 0,
+                          startTimestamp.isFinite, endTimestamp.isFinite,
+                          sample.endDate >= sample.startDate,
+                          sample.endDate <= queryNow else { return nil }
                     return LatestQuantityReading(value: value, date: sample.endDate)
                 }
                 continuation.resume(returning: reading)
