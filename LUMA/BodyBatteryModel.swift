@@ -37,6 +37,7 @@ struct NormalizedRecoverySignal {
 enum BodyBatteryModelV1 {
     static let version = "0.1.0-precalibration"
     static let minimumHistoryDays = 14
+    static let referenceWindowDays = 30
     static let maximumMeasurementAge: TimeInterval = 48 * 60 * 60
 
     /// Builds a reference from completed calendar days before the latest
@@ -74,9 +75,12 @@ enum BodyBatteryModelV1 {
         }
 
         let latestDay = calendar.startOfDay(for: latest.date)
+        let windowStart = calendar.date(
+            byAdding: .day, value: -referenceWindowDays, to: latestDay
+        ) ?? latestDay
         let grouped = Dictionary(grouping: history.filter {
             $0.value.isFinite && $0.value > 0 &&
-            $0.date < latestDay && $0.date <= now
+            $0.date >= windowStart && $0.date < latestDay && $0.date <= now
         }) { calendar.startOfDay(for: $0.date) }
 
         let values = grouped.values
@@ -202,11 +206,16 @@ extension BodyBatteryModelV1 {
         now: Date,
         calendar: Calendar
     ) -> RecoverySignalAssessment {
-        let latestDay = latest.map { calendar.startOfDay(for: $0.date) }
+        let referenceDay = latest.map { calendar.startOfDay(for: $0.date) }
+            ?? calendar.startOfDay(for: now)
+        let windowStart = calendar.date(
+            byAdding: .day, value: -referenceWindowDays, to: referenceDay
+        ) ?? referenceDay
         let completedDays = Set(history.compactMap { point -> Date? in
-            guard point.value.isFinite, point.value > 0, point.date <= now else { return nil }
+            guard point.value.isFinite, point.value > 0,
+                  point.date >= windowStart, point.date <= now else { return nil }
             let day = calendar.startOfDay(for: point.date)
-            guard latestDay.map({ day < $0 }) ?? true else { return nil }
+            guard day < referenceDay else { return nil }
             return day
         }).count
 
