@@ -348,20 +348,14 @@ final class HealthStore: ObservableObject {
                         )
                     }
                 let groups = SleepIntervalProcessing.sessions(from: asleep)
-                guard let latest = groups.max(by: {
-                    ($0.last?.end ?? .distantPast) < ($1.last?.end ?? .distantPast)
-                }), let first = latest.first, let last = latest.last else {
+                guard let latest = SleepSessionSelection.latestMainSession(from: groups) else {
                     continuation.resume(returning: nil)
                     return
-                }
-
-                let asleepDuration = latest.reduce(0.0) {
-                    $0 + $1.end.timeIntervalSince($1.start)
                 }
                 let bedValue = HKCategoryValueSleepAnalysis.inBed.rawValue
                 let bedIntervals = categories.filter { $0.value == bedValue }
                     .map { (start: $0.startDate, end: $0.endDate) }
-                    .filter { $0.end > first.start && $0.start < last.end }
+                    .filter { $0.end > latest.start && $0.start < latest.end }
                 let timeInBed: TimeInterval? = bedIntervals.isEmpty ? nil : {
                     // Preserve the full in-bed intervals: clipping to the first/last asleep
                     // sample would silently discard the time spent falling asleep or awake in bed.
@@ -379,7 +373,7 @@ final class HealthStore: ObservableObject {
                     total += current.end.timeIntervalSince(current.start)
                     return total > 0 ? total : nil
                 }()
-                continuation.resume(returning: SleepSession(start: first.start, end: last.end, asleepDuration: asleepDuration, timeInBed: timeInBed))
+                continuation.resume(returning: SleepSession(start: latest.start, end: latest.end, asleepDuration: latest.asleepDuration, timeInBed: timeInBed))
             }
             store.execute(query)
         }
