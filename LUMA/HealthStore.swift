@@ -9,6 +9,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepStageSummary = "Sleep stages will appear when Health provides them."
     @Published private(set) var hrvText = "—"
     @Published private(set) var restingHeartRateText = "—"
+    @Published private(set) var hrvBaselineText = "Building baseline"
+    @Published private(set) var restingHeartRateBaselineText = "Building baseline"
     @Published private(set) var recoveryText = "Awaiting data"
     @Published private(set) var insight = "Connect Apple Health to begin building your personal picture of sleep, recovery and daily energy."
     @Published private(set) var sleepMessage = "Your sleep story will appear here when LUMA has access to your Apple Health sleep analysis."
@@ -46,7 +48,9 @@ final class HealthStore: ObservableObject {
         async let stages = latestSleepStages()
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli))
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
-        let results = await (sleep, stages, hrv, resting)
+        async let hrvHistory = quantityHistory(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 30)
+        async let restingHistory = quantityHistory(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 30)
+        let results = await (sleep, stages, hrv, resting, hrvHistory, restingHistory)
 
         if let seconds = results.0 {
             let hours = Int(seconds) / 3600
@@ -65,8 +69,12 @@ final class HealthStore: ObservableObject {
         hrvText = results.2.map { "\(Int($0.rounded())) ms" } ?? "—"
         restingHeartRateText = results.3.map { "\(Int($0.rounded())) bpm" } ?? "—"
 
+        hrvBaselineText = baselineDescription(samples: results.4, unit: "ms")
+        restingHeartRateBaselineText = baselineDescription(samples: results.5, unit: "bpm")
+
         let hasRecovery = results.2 != nil || results.3 != nil
-        recoveryText = hasRecovery ? "Signals found" : "Awaiting data"
+        let hasBaseline = results.4.count >= 7 && results.5.count >= 7
+        recoveryText = hasBaseline ? "Baseline forming" : hasRecovery ? "Signals found" : "Awaiting data"
         recoveryMessage = hasRecovery
             ? "These are your latest available readings. LUMA will establish a personal baseline before presenting a recovery score."
             : "No recent HRV or resting-heart-rate samples were found. LUMA will not invent values when data is missing."
@@ -164,6 +172,31 @@ final class HealthStore: ObservableObject {
             }
             store.execute(query)
         }
+    }
+
+
+    private func quantityHistory(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [Double] {
+        guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
+        let start = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
+        return await withCheckedContinuation { continuation in
+            let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+                let values = (samples as? [HKQuantitySample] ?? []).map {
+                    $0.quantity.doubleValue(for: unit)
+                }.filter { $0.isFinite && $0 > 0 }
+                continuation.resume(returning: values)
+            }
+            store.execute(query)
+        }
+    }
+
+    private func baselineDescription(samples: [Double], unit: String) -> String {
+        guard samples.count >= 7 else {
+            return "\(samples.count)/7 readings · building"
+        }
+        let mean = samples.reduce(0, +) / Double(samples.count)
+        return "30-day mean · \(Int(mean.rounded())) \(unit)"
     }
 
     private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> Double? {
