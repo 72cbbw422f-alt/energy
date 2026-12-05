@@ -275,7 +275,7 @@ struct SleepView: View {
     @ObservedObject var health: HealthStore
 
     var body: some View {
-        DetailScaffold(title: "Sömn", subtitle: "Nattens rytm, återgiven med omsorg.") {
+        DetailScaffold(title: "Sömn", subtitle: "Nattens rytm, återgiven med omsorg.", symbol: "bed.double.fill") {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 5) {
@@ -314,8 +314,8 @@ struct SleepView: View {
             .padding(18)
             .background(
                 LinearGradient(colors: [
-                    Color(red: 0.12, green: 0.13, blue: 0.19),
-                    LumaPalette.amber.opacity(0.13),
+                    Color(red: 0.10, green: 0.105, blue: 0.13),
+                    LumaPalette.amber.opacity(0.19),
                     LumaPalette.surface
                 ], startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 24)
@@ -341,8 +341,8 @@ struct SleepView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 14) {
                 sectionEyebrow("SÖMNHISTORIK")
@@ -938,13 +938,25 @@ private func baselineLine(title: String, value: String) -> some View {
 struct DetailScaffold<Content: View>: View {
     let title: String
     let subtitle: String
+    var symbol: String? = nil
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(title).font(.system(size: 34, weight: .regular, design: .serif))
-                    Text(subtitle).font(.system(size: 14)).foregroundStyle(LumaPalette.muted)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(title).font(.system(size: 34, weight: .regular, design: .serif))
+                        Text(subtitle).font(.system(size: 14)).foregroundStyle(LumaPalette.muted)
+                    }
+                    Spacer(minLength: 0)
+                    if let symbol {
+                        Image(systemName: symbol)
+                            .font(.system(size: 22, weight: .medium))
+                            .foregroundStyle(LumaPalette.gold)
+                            .frame(width: 48, height: 48)
+                            .background(LumaPalette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(LumaPalette.gold.opacity(0.16), lineWidth: 1))
+                    }
                 }
                 content
             }
