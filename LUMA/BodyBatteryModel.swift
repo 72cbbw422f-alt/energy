@@ -43,6 +43,33 @@ enum SleepIntervalProcessing {
 }
 
 
+
+struct DetectedSleepSession {
+    let start: Date
+    let end: Date
+    let asleepDuration: TimeInterval
+}
+
+enum SleepSessionSelection {
+    /// Selects the most recently ended session meeting the minimum asleep duration.
+    /// Shorter sessions remain available to history aggregation but are not
+    /// promoted to the latest principal-sleep summary.
+    static func latestMainSession(
+        from sessions: [[SleepInterval]],
+        minimumAsleepDuration: TimeInterval = 3 * 60 * 60
+    ) -> DetectedSleepSession? {
+        guard minimumAsleepDuration.isFinite, minimumAsleepDuration >= 0 else { return nil }
+        return sessions.compactMap { session -> DetectedSleepSession? in
+            guard let first = session.first, let last = session.last else { return nil }
+            let duration = session.reduce(0.0) { partial, interval in
+                partial + interval.end.timeIntervalSince(interval.start)
+            }
+            guard duration.isFinite, duration >= minimumAsleepDuration else { return nil }
+            return DetectedSleepSession(start: first.start, end: last.end, asleepDuration: duration)
+        }.max { $0.end < $1.end }
+    }
+}
+
 struct SleepWakeDayTotal {
     let date: Date
     let duration: TimeInterval
