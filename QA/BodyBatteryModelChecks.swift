@@ -330,6 +330,29 @@ struct BodyBatteryModelChecks {
             napOnlyTotals.isEmpty
         )
 
+        let averageWindowNow = date(2026, 1, 8, 12, calendar: wakeCalendar)
+        let averageInputs = [
+            SleepWakeDayTotal(date: date(2026, 1, 2, 0, calendar: wakeCalendar), duration: 6 * 3600),
+            SleepWakeDayTotal(date: date(2026, 1, 4, 0, calendar: wakeCalendar), duration: 8 * 3600),
+            SleepWakeDayTotal(date: date(2026, 1, 4, 0, calendar: wakeCalendar), duration: 10 * 3600),
+            SleepWakeDayTotal(date: date(2026, 1, 9, 0, calendar: wakeCalendar), duration: 12 * 3600),
+            SleepWakeDayTotal(date: date(2026, 1, 5, 0, calendar: wakeCalendar), duration: 0)
+        ]
+        let averageSummary = SleepAverageAggregation.summary(
+            from: averageInputs, days: 7, now: averageWindowNow, calendar: wakeCalendar
+        )
+        check(
+            "Sleep averages omit missing dates, reject invalid/future values and count each wake date once",
+            averageSummary?.recordedWakeDates == 2 &&
+            averageSummary?.averageDuration == 8 * 3600
+        )
+        check(
+            "Sleep average rejects an empty or invalid calendar window",
+            SleepAverageAggregation.summary(
+                from: averageInputs, days: 0, now: averageWindowNow, calendar: wakeCalendar
+            ) == nil
+        )
+
         let midnightBoundarySession = [[
             SleepInterval(start: date(2026, 1, 1, 23, calendar: wakeCalendar),
                           end: date(2026, 1, 2, 0, calendar: wakeCalendar))
