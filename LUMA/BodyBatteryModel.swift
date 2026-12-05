@@ -1,5 +1,47 @@
 import Foundation
 
+struct SleepInterval {
+    let start: Date
+    let end: Date
+}
+
+enum SleepIntervalProcessing {
+    /// Merges overlapping intervals across sources, then groups sessions.
+    /// Gaps up to 90 minutes remain within a session.
+    static func sessions(
+        from intervals: [SleepInterval],
+        maximumGap: TimeInterval = 90 * 60
+    ) -> [[SleepInterval]] {
+        let valid = intervals
+            .filter { $0.start.timeIntervalSince1970.isFinite &&
+                      $0.end.timeIntervalSince1970.isFinite &&
+                      $0.end > $0.start }
+            .sorted { $0.start < $1.start }
+
+        var merged: [SleepInterval] = []
+        for interval in valid {
+            if let last = merged.last, interval.start <= last.end {
+                merged[merged.count - 1] = SleepInterval(
+                    start: last.start, end: max(last.end, interval.end)
+                )
+            } else {
+                merged.append(interval)
+            }
+        }
+
+        var result: [[SleepInterval]] = []
+        for interval in merged {
+            if let last = result.last?.last,
+               interval.start.timeIntervalSince(last.end) <= maximumGap {
+                result[result.count - 1].append(interval)
+            } else {
+                result.append([interval])
+            }
+        }
+        return result
+    }
+}
+
 struct LatestQuantityReading {
     let value: Double
     let date: Date
