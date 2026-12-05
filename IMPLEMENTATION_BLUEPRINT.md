@@ -60,3 +60,8 @@ The standalone model-check harness now contains 63 named checks. Two additional 
 The recovery overview no longer uses a decorative partial circular arc that could be mistaken for a quantified recovery score. The central value remains the measured HRV reading, and the UI explicitly states that no combined recovery score is available yet. HRV chart accents use the warm gold palette.
 
 Latest HRV and resting-heart-rate query failures are tracked independently. A failed HRV query no longer automatically marks a missing resting-heart-rate reading as a query failure, and vice versa. Both failure types are included in the recovery diagnostic state and localized labels. These changes are source-reviewed only; they have not been built or executed in Xcode and have not been validated on a physical device.
+
+
+## Recovery history coverage diagnostics
+
+The 30-day HRV and resting-heart-rate coverage line now distinguishes a successful query with zero recorded days from a failed history query. When the shared recovery-history query fails, both history coverage labels explicitly report a retrieval failure instead of displaying a misleading 0/30 count. A failure of only the latest HRV or resting-heart-rate reading does not erase successfully retrieved historical coverage. Source-level change only; no Xcode build or device test has been performed.
