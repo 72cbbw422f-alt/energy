@@ -130,6 +130,49 @@ struct BodyBatteryModelChecks {
             independent.hrv.completedHistoryDays == 14 &&
             independent.restingHeartRate.completedHistoryDays == 0
         )
+        check(
+            "A single available signal is described without inventing a comparison",
+            independent.signalRelationship == .hrvOnly
+        )
+
+        let opposing = BodyBatteryModelV1.assess(
+            hrvHistory: history,
+            hrvLatest: LatestQuantityReading(value: 58, date: latestDate),
+            restingHeartRateHistory: history,
+            restingHeartRateLatest: LatestQuantityReading(value: 52, date: latestDate),
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "Opposing normalized directions are explicitly identified",
+            opposing.signalRelationship == .opposingDirections
+        )
+
+        let bothAbove = BodyBatteryModelV1.assess(
+            hrvHistory: history,
+            hrvLatest: LatestQuantityReading(value: 58, date: latestDate),
+            restingHeartRateHistory: history,
+            restingHeartRateLatest: LatestQuantityReading(value: 58, date: latestDate),
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "Matching positive deviations are described neutrally",
+            bothAbove.signalRelationship == .bothAbovePersonalMedian
+        )
+
+        let bothBelow = BodyBatteryModelV1.assess(
+            hrvHistory: history,
+            hrvLatest: LatestQuantityReading(value: 52, date: latestDate),
+            restingHeartRateHistory: history,
+            restingHeartRateLatest: LatestQuantityReading(value: 52, date: latestDate),
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "Matching negative deviations are described neutrally",
+            bothBelow.signalRelationship == .bothBelowPersonalMedian
+        )
     }
 
     private static func date(
