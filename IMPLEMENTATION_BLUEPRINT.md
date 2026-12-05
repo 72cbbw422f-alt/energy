@@ -187,3 +187,6 @@ Requirements:
 ## 7. Build constraints
 
 The project should remain compatible with the current iPhone-first sideloading workflow. Keep the first milestone independent of a paid Apple Developer account where technically possible. HealthKit entitlements, signing and device deployment constraints must be verified early; do not claim HealthKit works in a build until it has been tested on-device.
+
+
+The input assessment now also exposes a neutral relationship diagnostic for the two normalized signals: both above their own medians, both below, opposing directions, one signal exactly at its median, only one comparable signal, or no comparable signals. These labels describe arithmetic direction only; they do not classify a pattern as good, bad, healthy or unhealthy, and they do not create a composite score. The standalone checks include synthetic opposing-direction and matching-direction cases.
