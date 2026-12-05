@@ -254,7 +254,7 @@ final class HealthStore: ObservableObject {
                 }.filter { $0.1 >= queryStart }
 
                 guard mainSessions.count >= 3 else {
-                    continuation.resume(returning: ("—", "—", "\\(mainSessions.count)/3 nights · building pattern"))
+                    continuation.resume(returning: ("—", "—", "\(mainSessions.count)/3 nights · building pattern"))
                     return
                 }
 
@@ -290,7 +290,7 @@ final class HealthStore: ObservableObject {
                 continuation.resume(returning: (
                     clockText(median(bedMinutes)),
                     clockText(median(wakeMinutes)),
-                    "Median timing from \\(mainSessions.count) recorded nights · last \\(days) days"
+                    "Median timing from \(mainSessions.count) recorded nights · last \(days) days"
                 ))
             }
             store.execute(query)
