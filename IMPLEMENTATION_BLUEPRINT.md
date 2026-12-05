@@ -38,3 +38,8 @@ The latest HRV and resting-heart-rate queries use a captured query-time boundary
 ## Expanded pure-model QA coverage
 
 The standalone `QA/BodyBatteryModelChecks.swift` validation harness now contains 56 named checks. Six additional checks cover non-finite reference and history timestamps in recovery normalization, invalid sleep-session merge gaps, invalid sleep-stage analysis windows, and non-finite timestamps in source-balanced recovery aggregation. The checks are committed as source-level QA coverage; they have not been executed in this environment, and this update does not claim an Xcode build, simulator run, signed IPA, or physical-device validation.
+
+
+## Pairing and trend edge-case QA
+
+The standalone model-check harness now contains 59 named checks. Three additional checks verify that non-finite and future-dated sleep/recovery inputs cannot contaminate same-date pairing, and that non-finite reference timestamps suppress trend and sleep/recovery association results rather than producing a coefficient. These are committed QA cases, not execution results; they still require running in a Swift-capable validation environment.
