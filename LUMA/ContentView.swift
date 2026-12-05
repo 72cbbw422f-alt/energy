@@ -435,35 +435,63 @@ struct SleepHistoryBars: View {
         }
     }
 
+    private func duration(for date: Date) -> TimeInterval? {
+        days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.asleepDuration
+    }
+
     private var maximum: TimeInterval {
-        max(days.compactMap(\.asleepDuration).max() ?? 1, 1)
+        max(visibleDates.compactMap { duration(for: $0) }.max() ?? 1, 1)
+    }
+
+    private var recordedCount: Int {
+        visibleDates.filter { duration(for: $0) != nil }.count
     }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            ForEach(visibleDates, id: \.self) { date in
-                let duration = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.asleepDuration
-                VStack(spacing: 5) {
-                    Group {
-                        if let duration {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(LumaPalette.amber.opacity(0.9))
-                                .frame(height: max(4, CGFloat(duration / maximum) * 52))
-                        } else {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(.white.opacity(0.07))
-                                .frame(height: 4)
-                        }
-                    }
-                    Text(date.formatted(.dateTime.weekday(.narrow)))
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundStyle(LumaPalette.muted)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .accessibilityLabel(duration.map {
-                    "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0 / 60)) minutes"
-                } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): no sleep record")
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("SÖMN PER NATT")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.4)
+                    .foregroundStyle(LumaPalette.muted)
+                Spacer()
+                Text("\(recordedCount)/7 NÄTTER")
+                    .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
+                    .foregroundStyle(LumaPalette.muted)
             }
+
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(visibleDates, id: \.self) { date in
+                    let value = duration(for: date)
+                    VStack(spacing: 5) {
+                        if let value {
+                            Text("\(Int((value / 3600).rounded(.down)))h")
+                                .font(.system(size: 8, weight: .medium, design: .rounded).monospacedDigit())
+                                .foregroundStyle(LumaPalette.gold)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        } else {
+                            Text("—")
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundStyle(LumaPalette.muted)
+                        }
+
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(value == nil ? Color.white.opacity(0.07) : LumaPalette.amber.opacity(0.9))
+                            .frame(height: value.map { max(4, CGFloat($0 / maximum) * 48) } ?? 3)
+
+                        Text(date.formatted(.dateTime.weekday(.narrow)))
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundStyle(LumaPalette.muted)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(value.map {
+                        "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0 / 60)) minuter sömn"
+                    } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen registrering")
+                }
+            }
+            .frame(height: 76)
         }
     }
 }
