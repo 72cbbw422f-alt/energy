@@ -6,6 +6,22 @@ struct SleepInterval {
 }
 
 enum SleepIntervalProcessing {
+    /// Keeps only intervals that have fully ended by the supplied instant.
+    /// In-progress samples are never converted into completed sleep by clipping
+    /// their end time to the current clock.
+    static func completedIntervals(
+        from intervals: [SleepInterval],
+        through cutoff: Date
+    ) -> [SleepInterval] {
+        guard cutoff.timeIntervalSince1970.isFinite else { return [] }
+        return intervals.filter {
+            $0.start.timeIntervalSince1970.isFinite &&
+            $0.end.timeIntervalSince1970.isFinite &&
+            $0.end > $0.start &&
+            $0.end <= cutoff
+        }
+    }
+
     /// Merges overlapping intervals across sources, then groups sessions.
     /// Gaps up to 90 minutes remain within a session.
     static func sessions(
