@@ -86,19 +86,55 @@ Potential inputs, subject to availability:
 
 Important: availability varies by device, source, permissions and OS version. The UI must gracefully handle unavailable types.
 
-## 4. Body Battery model — initial proposal
+## 4. Body Battery model — specification before implementation
 
-The first model should be a transparent estimate, not a black box.
+Body Battery remains intentionally disabled in the app until the model has been calibrated and tested against real device histories. This section defines the engineering contract; it does not authorize displaying a provisional or synthetic score.
 
-- Establish a rolling personal baseline after enough valid history exists.
-- Normalize each input against that person's baseline rather than population thresholds.
-- Use sleep/recovery signals for recharge and activity/strain signals for drain.
-- Cap the score at 0 and 100.
-- Reduce confidence when key inputs are missing or stale.
-- Show a provisional state until enough history exists.
-- Version the algorithm so changes can be compared during QA.
+### 4.1 Inputs and roles
 
-Do not ship arbitrary medical thresholds. Initial weights must be calibrated against real device data and clearly documented.
+- Sleep duration: primary overnight recharge context, calculated from deduplicated asleep intervals. Time in bed must never substitute for asleep duration.
+- HRV (SDNN): personal recovery signal. Compare only with the user's own sufficiently populated history and preserve measurement recency.
+- Resting heart rate: complementary personal recovery signal. Interpret direction and magnitude relative to the user's own baseline; do not apply population cut-offs.
+- Activity/workouts: future strain inputs. They are not yet implemented as a validated load series and must not be inferred from step count or a single workout record.
+- Heart rate: contextual signal only until a defensible workload/strain method exists. A raw heart-rate sample is not, by itself, a measure of energy drain.
+- Sleep stages, bedtime regularity and time in bed: contextual descriptors. Do not assign arbitrary stage multipliers or treat regularity as a direct physiological recharge quantity.
+
+### 4.2 Processing pipeline
+
+1. Validate units, timestamps, source identity and sample interval before accepting a measurement.
+2. Deduplicate overlapping HealthKit records before calculating durations or daily summaries.
+3. Aggregate dense quantity samples to daily robust summaries so one device's sampling frequency cannot dominate.
+4. Calculate each signal's personal reference distribution from dated history. Keep HRV and resting-heart-rate coverage independent.
+5. Normalize deviations against that person's observed variability, not population norms. Use robust dispersion estimates and guard against zero/near-zero dispersion.
+6. Apply signal-specific freshness and coverage checks. A stale or absent signal is marked unavailable; it is never silently replaced with zero or carried forward as if measured now.
+7. Combine only valid contributions using a versioned, documented model. Missing inputs reduce confidence and coverage; they do not get redistributed into larger weights without an explicitly tested rule.
+8. Bound the final estimate to 0–100 and smooth only the display trajectory. Preserve the unsmoothed calculation and source timestamps for debugging.
+
+### 4.3 Model output contract
+
+The calculation layer must return a structured result rather than an integer alone:
+
+- Optional score (nil until all release gates pass).
+- Confidence/coverage descriptor with the contributing signals listed.
+- Model version.
+- Calculation timestamp and latest contributing measurement timestamp per signal.
+- Explicit unavailable reasons, such as insufficient personal history, stale measurement, unsupported data or incomplete permissions.
+- A trace of normalized signal contributions so QA can explain why a score changed.
+
+The UI must distinguish “not enough history” from “no recent reading” and from “signal unavailable on this device”. No score should be rendered as 0 when the model cannot calculate it.
+
+### 4.4 Calibration and release gates
+
+- Do not select fixed weights by intuition. Candidate weights must be calibrated against representative, consented Apple Watch histories and reviewed for stability across users and device/source combinations.
+- Evaluate whether the score responds plausibly to sleep restriction, recovery trends and recorded activity without overreacting to isolated noisy samples.
+- Run retrospective replay on dated histories; the same input data and model version must always produce the same result.
+- Test missing-data cases independently: HRV only, resting heart rate only, sleep only, activity only, stale readings, conflicting sources and days with no samples.
+- Verify that a model update does not create unexplained score jumps; version every behavior-changing revision.
+- Document limitations and avoid medical, diagnostic or readiness claims. This is a wellness estimate, not a clinical measurement.
+
+### 4.5 Current implementation boundary
+
+The current app collects sleep, HRV, resting heart rate and heart rate. It does not yet collect a validated activity-load series, and no Body Battery score is calculated. The existing seven-day threshold is only for provisional display of individual recovery baselines; it is not sufficient evidence to enable the combined energy score. No arbitrary weights, population thresholds or synthetic values may be added to bridge missing data.
 
 ## 5. Notifications
 
