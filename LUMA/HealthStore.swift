@@ -57,7 +57,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var insight = "Anslut Apple Hälsa för att börja bygga din personliga bild av sömn, återhämtning och energi."
     @Published private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
     @Published private(set) var recoveryMessage = "Återhämtningsbilden blir tydligare när LUMA har byggt upp din personliga baslinje."
-    @Published private(set) var lastUpdatedText = "NO DATA YET"
+    @Published private(set) var lastUpdatedText = "INGEN DATA ÄNNU"
     @Published private(set) var hasHealthAccessFlowCompleted = false
 
     private let store = HKHealthStore()
