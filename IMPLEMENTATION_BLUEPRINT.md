@@ -20,7 +20,9 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - Sleep history groups deduplicated asleep intervals into sessions using a 90-minute gap threshold and assigns each complete session to its wake date.
 - 7-day and 30-day average sleep duration are calculated from recorded nights only; missing nights are omitted, not treated as zero.
 - The 7-day trend always reserves seven calendar positions. Missing records appear as gaps rather than disappearing or becoming zero-height data bars.
-- Sleep regularity and bedtime/wake-time consistency remain planned follow-up work.
+- Sleep regularity estimates typical bedtime and wake time from the median timing of deduplicated main sleep sessions over the rolling 30-day window.
+- Sessions shorter than three hours are excluded from regularity estimates to reduce nap contamination; at least three qualifying nights are required before clock-time estimates appear.
+- Bedtime clock values are normalized across midnight before calculating the median. These are descriptive patterns, not sleep-health targets.
 - No fabricated stage estimates when samples are unavailable.
 
 ### Recovery
