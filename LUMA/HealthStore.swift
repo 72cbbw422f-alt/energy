@@ -7,6 +7,12 @@ struct LatestQuantityReading {
     let date: Date
 }
 
+struct RecoveryHistoryPoint: Identifiable {
+    let date: Date
+    let value: Double
+    var id: Date { date }
+}
+
 struct SleepStageSegment: Identifiable {
     let id: String
     let start: Date
@@ -45,6 +51,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var restingHeartRateText = "—"
     @Published private(set) var hrvFreshnessText = "No recent sample"
     @Published private(set) var restingHeartRateFreshnessText = "No recent sample"
+    @Published private(set) var hrvHistory: [RecoveryHistoryPoint] = []
+    @Published private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var hrvBaselineText = "Building baseline"
     @Published private(set) var restingHeartRateBaselineText = "Building baseline"
     @Published private(set) var hrvDeviationText = "Not enough history"
@@ -123,10 +131,14 @@ final class HealthStore: ObservableObject {
         hrvFreshnessText = results.0.map { sampleAgeText($0.date) } ?? "No recent sample"
         restingHeartRateFreshnessText = results.1.map { sampleAgeText($0.date) } ?? "No recent sample"
 
-        hrvBaselineText = baselineDescription(samples: results.2, unit: "ms")
-        restingHeartRateBaselineText = baselineDescription(samples: results.3, unit: "bpm")
-        hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: results.2, unit: "ms")
-        restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: results.3, unit: "bpm")
+        hrvHistory = results.2
+        restingHeartRateHistory = results.3
+        let hrvDailyValues = results.2.map(\.value)
+        let restingDailyValues = results.3.map(\.value)
+        hrvBaselineText = baselineDescription(samples: hrvDailyValues, unit: "ms")
+        restingHeartRateBaselineText = baselineDescription(samples: restingDailyValues, unit: "bpm")
+        hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues, unit: "ms")
+        restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues, unit: "bpm")
         recoveryCoverageText = "HRV \(results.2.count)/30 days · Resting HR \(results.3.count)/30 days"
 
         let hasRecovery = results.0 != nil || results.1 != nil
@@ -446,7 +458,7 @@ final class HealthStore: ObservableObject {
 
     /// Returns one median per calendar day, preventing days with many samples
     /// from carrying more weight in the provisional baseline than sparse days.
-    private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [Double] {
+    private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [RecoveryHistoryPoint] {
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
         let start = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
@@ -459,16 +471,16 @@ final class HealthStore: ObservableObject {
                     return (calendar.startOfDay(for: sample.endDate), value)
                 }, by: { $0.0 })
 
-                let medians = grouped.values.compactMap { daySamples -> Double? in
+                let medians = grouped.compactMap { date, daySamples -> RecoveryHistoryPoint? in
                     let sorted = daySamples.map { $0.1 }.sorted()
                     guard !sorted.isEmpty else { return nil }
                     let middle = sorted.count / 2
-                    if sorted.count.isMultiple(of: 2) {
-                        return (sorted[middle - 1] + sorted[middle]) / 2
-                    }
-                    return sorted[middle]
-                }
-                continuation.resume(returning: medians.sorted())
+                    let median = sorted.count.isMultiple(of: 2)
+                        ? (sorted[middle - 1] + sorted[middle]) / 2
+                        : sorted[middle]
+                    return RecoveryHistoryPoint(date: date, value: median)
+                }.sorted { $0.date < $1.date }
+                continuation.resume(returning: medians)
             }
             store.execute(query)
         }
