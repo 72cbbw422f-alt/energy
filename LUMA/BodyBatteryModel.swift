@@ -186,7 +186,7 @@ enum SleepAverageAggregation {
             calendar.startOfDay(for: $0.date)
         }
         let dailyDurations = byWakeDate.values.compactMap { entries in
-            entries.map(\\.duration).max()
+            entries.map(\.duration).max()
         }
         guard !dailyDurations.isEmpty else { return nil }
         let total = dailyDurations.reduce(0, +)
