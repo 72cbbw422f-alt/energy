@@ -18,7 +18,7 @@ struct SleepSession {
 
 struct SleepDaySummary: Identifiable {
     let date: Date
-    let asleepDuration: TimeInterval
+    let asleepDuration: TimeInterval?
     var id: Date { date }
 }
 
@@ -125,18 +125,22 @@ final class HealthStore: ObservableObject {
 
     private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
         let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
-        let values = history.filter { $0.date >= cutoff }.map(\.asleepDuration)
+        let values = history.filter { $0.date >= cutoff }.compactMap(\.asleepDuration)
         guard !values.isEmpty else { return "—" }
         let average = values.reduce(0, +) / Double(values.count)
         return "\(durationText(average)) · \(values.count) nights"
     }
 
-    /// Builds daily totals from the union of asleep intervals. Overlapping records
-    /// from multiple Health sources are merged before being split at midnight.
+    /// Groups deduplicated asleep intervals into nights, assigning each complete
+    /// session to the calendar date on which it ended (the wake date).
     private func sleepHistoryDays(days: Int) async -> [SleepDaySummary] {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
-        let windowStart = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
+        let calendar = Calendar.current
+        let firstVisibleDay = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -(days - 1), to: .now) ?? .now)
+        // Include an extra day so a sleep session that began before the visible
+        // window can still be counted in full when it ends inside the window.
+        let queryStart = calendar.date(byAdding: .day, value: -1, to: firstVisibleDay) ?? firstVisibleDay
+        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
                 let asleepValues: Set<Int> = [
@@ -148,41 +152,44 @@ final class HealthStore: ObservableObject {
                 ]
                 let intervals = (samples as? [HKCategorySample] ?? [])
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
-                    .map { (start: max($0.startDate, windowStart), end: min($0.endDate, Date.now)) }
+                    .map { (start: $0.startDate, end: min($0.endDate, Date.now)) }
                     .filter { $0.end > $0.start }
                     .sorted { $0.start < $1.start }
 
-                let calendar = Calendar.current
-                // Split intervals at midnight, then merge duplicates independently per day.
-                var mergedDaily: [Date: TimeInterval] = [:]
-                let groupedIntervals = Dictionary(grouping: intervals.flatMap { interval -> [(Date, Date, Date)] in
-                    var cursor = interval.start
-                    var slices: [(Date, Date, Date)] = []
-                    while cursor < interval.end, let day = calendar.dateInterval(of: .day, for: cursor) {
-                        let end = min(interval.end, day.end)
-                        slices.append((day.start, cursor, end))
-                        cursor = end
+                // First form the union of all intervals to remove duplicate records
+                // from multiple Health sources without losing stage transitions.
+                var merged: [(Date, Date)] = []
+                for interval in intervals {
+                    if let last = merged.last, interval.start <= last.1 {
+                        merged[merged.count - 1] = (last.0, max(last.1, interval.end))
+                    } else {
+                        merged.append((interval.start, interval.end))
                     }
-                    return slices
-                }, by: { $0.0 })
-                for (day, slices) in groupedIntervals {
-                    let sorted = slices.sorted { $0.1 < $1.1 }
-                    var total: TimeInterval = 0
-                    var currentStart: Date?
-                    var currentEnd: Date?
-                    for slice in sorted {
-                        if let end = currentEnd, slice.1 <= end {
-                            currentEnd = max(end, slice.2)
-                        } else {
-                            if let start = currentStart, let end = currentEnd { total += end.timeIntervalSince(start) }
-                            currentStart = slice.1
-                            currentEnd = slice.2
-                        }
-                    }
-                    if let start = currentStart, let end = currentEnd { total += end.timeIntervalSince(start) }
-                    mergedDaily[day] = total
                 }
-                let output = mergedDaily.keys.sorted().map { SleepDaySummary(date: $0, asleepDuration: mergedDaily[$0] ?? 0) }
+
+                // A gap longer than 90 minutes marks a new sleep session.
+                var sessions: [[(Date, Date)]] = []
+                for interval in merged {
+                    if let last = sessions.last?.last,
+                       interval.0.timeIntervalSince(last.1) <= 90 * 60 {
+                        sessions[sessions.count - 1].append(interval)
+                    } else {
+                        sessions.append([interval])
+                    }
+                }
+
+                var nightlyTotals: [Date: TimeInterval] = [:]
+                for session in sessions {
+                    guard let finalInterval = session.last else { continue }
+                    let wakeDate = calendar.startOfDay(for: finalInterval.1)
+                    guard wakeDate >= firstVisibleDay else { continue }
+                    let duration = session.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
+                    nightlyTotals[wakeDate, default: 0] += duration
+                }
+
+                let output = nightlyTotals.keys.sorted().map {
+                    SleepDaySummary(date: $0, asleepDuration: nightlyTotals[$0])
+                }
                 continuation.resume(returning: output)
             }
             store.execute(query)
