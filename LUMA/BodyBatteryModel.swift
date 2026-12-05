@@ -142,9 +142,12 @@ enum SleepStageSourceSelection {
         }
         guard let selectedSource, let selected = grouped[selectedSource] else { return [] }
 
+        // Earlier starts take precedence. For identical starts, retain the
+        // widest interval first; stage name is the final deterministic tie-break.
         let sorted = selected.sorted {
-            if $0.start == $1.start { return $0.end < $1.end }
-            return $0.start < $1.start
+            if $0.start != $1.start { return $0.start < $1.start }
+            if $0.end != $1.end { return $0.end > $1.end }
+            return $0.stage < $1.stage
         }
         var result: [ResolvedSleepStage] = []
         var occupiedUntil: Date?
