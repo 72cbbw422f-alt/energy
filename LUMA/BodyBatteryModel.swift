@@ -70,6 +70,38 @@ enum SleepSessionSelection {
     }
 }
 
+
+    /// Returns at most one principal sleep session per local wake date.
+    /// The longest qualifying asleep duration wins; ties prefer the later
+    /// end time, then the earlier start time for deterministic selection.
+    static func representativeSessionsPerWakeDate(
+        from sessions: [[SleepInterval]],
+        calendar: Calendar,
+        minimumAsleepDuration: TimeInterval = 3 * 60 * 60
+    ) -> [DetectedSleepSession] {
+        guard minimumAsleepDuration.isFinite, minimumAsleepDuration >= 0 else { return [] }
+        let candidates = sessions.compactMap { session -> DetectedSleepSession? in
+            guard let first = session.first, let last = session.last else { return nil }
+            let duration = session.reduce(0.0) { partial, interval in
+                partial + interval.end.timeIntervalSince(interval.start)
+            }
+            guard duration.isFinite, duration >= minimumAsleepDuration else { return nil }
+            return DetectedSleepSession(start: first.start, end: last.end, asleepDuration: duration)
+        }
+        let byWakeDate = Dictionary(grouping: candidates) {
+            calendar.startOfDay(for: $0.end)
+        }
+        return byWakeDate.keys.sorted().compactMap { day in
+            byWakeDate[day]?.max { lhs, rhs in
+                if lhs.asleepDuration != rhs.asleepDuration {
+                    return lhs.asleepDuration < rhs.asleepDuration
+                }
+                if lhs.end != rhs.end { return lhs.end < rhs.end }
+                return lhs.start > rhs.start
+            }
+        }
+    }
+
 struct SleepWakeDayTotal {
     let date: Date
     let duration: TimeInterval
