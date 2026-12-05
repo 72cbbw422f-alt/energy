@@ -48,8 +48,8 @@ final class HealthStore: ObservableObject {
         async let stages = latestSleepStages()
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli))
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
-        async let hrvHistory = quantityHistory(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 30)
-        async let restingHistory = quantityHistory(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 30)
+        async let hrvHistory = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 30)
+        async let restingHistory = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 30)
         let results = await (sleep, stages, hrv, resting, hrvHistory, restingHistory)
 
         if let seconds = results.0 {
@@ -175,17 +175,31 @@ final class HealthStore: ObservableObject {
     }
 
 
-    private func quantityHistory(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [Double] {
+    /// Returns one median per calendar day, preventing days with many samples
+    /// from carrying more weight in the provisional baseline than sparse days.
+    private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [Double] {
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
         let start = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
-            let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
-                let values = (samples as? [HKQuantitySample] ?? []).map {
-                    $0.quantity.doubleValue(for: unit)
-                }.filter { $0.isFinite && $0 > 0 }
-                continuation.resume(returning: values)
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                let calendar = Calendar.current
+                let grouped = Dictionary(grouping: (samples as? [HKQuantitySample] ?? []).compactMap { sample -> (Date, Double)? in
+                    let value = sample.quantity.doubleValue(for: unit)
+                    guard value.isFinite && value > 0 else { return nil }
+                    return (calendar.startOfDay(for: sample.endDate), value)
+                }, by: { $0.0 })
+
+                let medians = grouped.values.compactMap { daySamples -> Double? in
+                    let sorted = daySamples.map { $0.1 }.sorted()
+                    guard !sorted.isEmpty else { return nil }
+                    let middle = sorted.count / 2
+                    if sorted.count.isMultiple(of: 2) {
+                        return (sorted[middle - 1] + sorted[middle]) / 2
+                    }
+                    return sorted[middle]
+                }
+                continuation.resume(returning: medians.sorted())
             }
             store.execute(query)
         }
@@ -193,10 +207,10 @@ final class HealthStore: ObservableObject {
 
     private func baselineDescription(samples: [Double], unit: String) -> String {
         guard samples.count >= 7 else {
-            return "\(samples.count)/7 readings · building"
+            return "\(samples.count)/30 days recorded · building"
         }
-        let mean = samples.reduce(0, +) / Double(samples.count)
-        return "30-day mean · \(Int(mean.rounded())) \(unit)"
+        let dailyMedianMean = samples.reduce(0, +) / Double(samples.count)
+        return "\(samples.count)/30 days · daily median avg \(Int(dailyMedianMean.rounded())) \(unit)"
     }
 
     private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> Double? {
