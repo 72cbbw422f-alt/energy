@@ -2,6 +2,11 @@ import Foundation
 import Combine
 import HealthKit
 
+struct LatestQuantityReading {
+    let value: Double
+    let date: Date
+}
+
 struct SleepStageSegment: Identifiable {
     let id: String
     let start: Date
@@ -38,6 +43,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
     @Published private(set) var hrvText = "—"
     @Published private(set) var restingHeartRateText = "—"
+    @Published private(set) var hrvFreshnessText = "No recent sample"
+    @Published private(set) var restingHeartRateFreshnessText = "No recent sample"
     @Published private(set) var hrvBaselineText = "Building baseline"
     @Published private(set) var restingHeartRateBaselineText = "Building baseline"
     @Published private(set) var hrvDeviationText = "Not enough history"
@@ -111,13 +118,15 @@ final class HealthStore: ObservableObject {
             ? "Sleep stages are not available in the latest Health samples."
             : stageTotals.keys.sorted().map { "\($0): \(Int(((stageTotals[$0] ?? 0) / 60).rounded())) min" }.joined(separator: "  ·  ")
 
-        hrvText = results.0.map { "\(Int($0.rounded())) ms" } ?? "—"
-        restingHeartRateText = results.1.map { "\(Int($0.rounded())) bpm" } ?? "—"
+        hrvText = results.0.map { "\(Int($0.value.rounded())) ms" } ?? "—"
+        restingHeartRateText = results.1.map { "\(Int($0.value.rounded())) bpm" } ?? "—"
+        hrvFreshnessText = results.0.map { sampleAgeText($0.date) } ?? "No recent sample"
+        restingHeartRateFreshnessText = results.1.map { sampleAgeText($0.date) } ?? "No recent sample"
 
         hrvBaselineText = baselineDescription(samples: results.2, unit: "ms")
         restingHeartRateBaselineText = baselineDescription(samples: results.3, unit: "bpm")
-        hrvDeviationText = deviationDescription(latest: results.0, baselineSamples: results.2, unit: "ms")
-        restingHeartRateDeviationText = deviationDescription(latest: results.1, baselineSamples: results.3, unit: "bpm")
+        hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: results.2, unit: "ms")
+        restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: results.3, unit: "bpm")
         recoveryCoverageText = "HRV \(results.2.count)/30 days · Resting HR \(results.3.count)/30 days"
 
         let hasRecovery = results.0 != nil || results.1 != nil
@@ -489,15 +498,29 @@ final class HealthStore: ObservableObject {
         return "\(samples.count)/30 days · daily median avg \(Int(dailyMedianMean.rounded())) \(unit)"
     }
 
-    private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> Double? {
+    private func sampleAgeText(_ date: Date) -> String {
+        let elapsed = max(0, Int(Date.now.timeIntervalSince(date) / 60))
+        if elapsed < 60 { return "Measured \(elapsed) min ago" }
+        let hours = elapsed / 60
+        if hours < 24 { return "Measured \(hours) h ago" }
+        let days = hours / 24
+        return "Measured \(days) d ago"
+    }
+
+    private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> LatestQuantityReading? {
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return nil }
         let start = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
-                let value = (samples as? [HKQuantitySample])?.first?.quantity.doubleValue(for: unit)
-                continuation.resume(returning: value)
+                let sample = (samples as? [HKQuantitySample])?.first
+                let value = sample?.quantity.doubleValue(for: unit)
+                let reading = sample.flatMap { sample -> LatestQuantityReading? in
+                    guard let value, value.isFinite, value > 0 else { return nil }
+                    return LatestQuantityReading(value: value, date: sample.endDate)
+                }
+                continuation.resume(returning: reading)
             }
             store.execute(query)
         }
