@@ -153,19 +153,7 @@ final class HealthStore: ObservableObject {
                     .sorted { $0.start < $1.start }
 
                 let calendar = Calendar.current
-                var daily: [Date: TimeInterval] = [:]
-                for interval in intervals {
-                    var cursor = interval.start
-                    while cursor < interval.end {
-                        guard let dayInterval = calendar.dateInterval(of: .day, for: cursor) else { break }
-                        let sliceEnd = min(interval.end, dayInterval.end)
-                        daily[dayInterval.start, default: 0] += sliceEnd.timeIntervalSince(cursor)
-                        cursor = sliceEnd
-                    }
-                }
-
-                // Merge duplicates per day after splitting at midnight.
-                let keys = daily.keys.sorted()
+                // Split intervals at midnight, then merge duplicates independently per day.
                 var mergedDaily: [Date: TimeInterval] = [:]
                 let groupedIntervals = Dictionary(grouping: intervals.flatMap { interval -> [(Date, Date, Date)] in
                     var cursor = interval.start
