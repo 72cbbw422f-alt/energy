@@ -31,6 +31,9 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepHistory: [SleepDaySummary] = []
     @Published private(set) var sleepAverage7Text = "—"
     @Published private(set) var sleepAverage30Text = "—"
+    @Published private(set) var typicalBedtimeText = "—"
+    @Published private(set) var typicalWakeTimeText = "—"
+    @Published private(set) var sleepRegularityDetail = "Building a pattern from recorded nights."
     @Published private(set) var sleepStageSummary = "Sleep stages will appear when Health provides them."
     @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
     @Published private(set) var hrvText = "—"
@@ -73,6 +76,7 @@ final class HealthStore: ObservableObject {
         let sleepSession = await latestSleepSession()
         let stages = await latestSleepStages(for: sleepSession)
         let history = await sleepHistoryDays(days: 30)
+        let regularity = await sleepRegularity(days: 30)
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli))
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
         async let hrvHistory = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 30)
@@ -94,6 +98,9 @@ final class HealthStore: ObservableObject {
         sleepHistory = history
         sleepAverage7Text = averageSleepText(history: history, days: 7)
         sleepAverage30Text = averageSleepText(history: history, days: 30)
+        typicalBedtimeText = regularity.bedtime
+        typicalWakeTimeText = regularity.wakeTime
+        sleepRegularityDetail = regularity.detail
 
         sleepStageSegments = stages
         let stageTotals = Dictionary(grouping: stages, by: { $0.stage }).mapValues { $0.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } }
@@ -192,6 +199,99 @@ final class HealthStore: ObservableObject {
                     SleepDaySummary(date: $0, asleepDuration: nightlyTotals[$0])
                 }
                 continuation.resume(returning: output)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Estimates typical sleep timing from complete, deduplicated sleep sessions.
+    /// Bedtimes are normalized across midnight before taking the median.
+    private func sleepRegularity(days: Int) async -> (bedtime: String, wakeTime: String, detail: String) {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
+            return ("—", "—", "Sleep timing is unavailable.")
+        }
+        let calendar = Calendar.current
+        let queryStart = calendar.date(byAdding: .day, value: -days, to: .now) ?? .now
+        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: .now)
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                let asleepValues: Set<Int> = [
+                    HKCategoryValueSleepAnalysis.asleep.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepCore.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepREM.rawValue
+                ]
+                let intervals = (samples as? [HKCategorySample] ?? [])
+                    .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
+                    .map { (start: $0.startDate, end: min($0.endDate, Date.now)) }
+                    .filter { $0.end > $0.start }
+                    .sorted { $0.start < $1.start }
+
+                var merged: [(Date, Date)] = []
+                for interval in intervals {
+                    if let last = merged.last, interval.start <= last.1 {
+                        merged[merged.count - 1] = (last.0, max(last.1, interval.end))
+                    } else {
+                        merged.append((interval.start, interval.end))
+                    }
+                }
+
+                var sessions: [[(Date, Date)]] = []
+                for interval in merged {
+                    if let last = sessions.last?.last, interval.0.timeIntervalSince(last.1) <= 90 * 60 {
+                        sessions[sessions.count - 1].append(interval)
+                    } else {
+                        sessions.append([interval])
+                    }
+                }
+
+                // Exclude short naps; regularity describes the principal sleep period.
+                let mainSessions = sessions.compactMap { session -> (Date, Date)? in
+                    guard let first = session.first, let last = session.last else { return nil }
+                    let duration = session.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
+                    return duration >= 3 * 60 * 60 ? (first.0, last.1) : nil
+                }.filter { $0.1 >= queryStart }
+
+                guard mainSessions.count >= 3 else {
+                    continuation.resume(returning: ("—", "—", "\\(mainSessions.count)/3 nights · building pattern"))
+                    return
+                }
+
+                let bedMinutes = mainSessions.map { session -> Double in
+                    let parts = calendar.dateComponents([.hour, .minute], from: session.0)
+                    var minutes = Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+                    if minutes < 12 * 60 { minutes += 24 * 60 }
+                    return minutes
+                }.sorted()
+                let wakeMinutes = mainSessions.map { session -> Double in
+                    let parts = calendar.dateComponents([.hour, .minute], from: session.1)
+                    return Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+                }.sorted()
+
+                func median(_ values: [Double]) -> Double {
+                    let middle = values.count / 2
+                    return values.count.isMultiple(of: 2)
+                        ? (values[middle - 1] + values[middle]) / 2
+                        : values[middle]
+                }
+                func clockText(_ rawMinutes: Double) -> String {
+                    let minutes = (Int(rawMinutes.rounded()) % (24 * 60) + 24 * 60) % (24 * 60)
+                    var components = DateComponents()
+                    components.year = 2001
+                    components.month = 1
+                    components.day = 1
+                    components.hour = minutes / 60
+                    components.minute = minutes % 60
+                    guard let date = calendar.date(from: components) else { return "—" }
+                    return date.formatted(date: .omitted, time: .shortened)
+                }
+
+                continuation.resume(returning: (
+                    clockText(median(bedMinutes)),
+                    clockText(median(wakeMinutes)),
+                    "Median timing from \\(mainSessions.count) recorded nights · last \\(days) days"
+                ))
             }
             store.execute(query)
         }
