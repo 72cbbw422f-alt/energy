@@ -109,6 +109,27 @@ struct BodyBatteryModelChecks {
             now: now, calendar: calendar
         )
         check("Flat personal history does not divide by zero", flatResult.availability == .invalidMeasurement)
+
+        let independent = BodyBatteryModelV1.assess(
+            hrvHistory: history,
+            hrvLatest: latest,
+            restingHeartRateHistory: [],
+            restingHeartRateLatest: nil,
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "Available HRV remains usable when resting heart rate is missing",
+            independent.hrv.availability == .available &&
+            independent.restingHeartRate.availability == .missingMeasurement &&
+            independent.availableSignalCount == 1 &&
+            !independent.hasBothRecoverySignals
+        )
+        check(
+            "Signal coverage is reported independently",
+            independent.hrv.completedHistoryDays == 14 &&
+            independent.restingHeartRate.completedHistoryDays == 0
+        )
     }
 
     private static func date(
