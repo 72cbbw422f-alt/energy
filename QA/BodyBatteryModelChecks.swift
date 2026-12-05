@@ -167,6 +167,21 @@ struct BodyBatteryModelChecks {
             independent.hrv.completedHistoryDays == 14 &&
             independent.restingHeartRate.completedHistoryDays == 0
         )
+
+        let invalidTimestampCoverage = BodyBatteryModelV1.assess(
+            hrvHistory: history + [
+                RecoveryHistoryPoint(date: Date(timeIntervalSince1970: .nan), value: 900_000)
+            ],
+            hrvLatest: latest,
+            restingHeartRateHistory: [],
+            restingHeartRateLatest: nil,
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "Non-finite history timestamps cannot inflate completed-day coverage",
+            invalidTimestampCoverage.hrv.completedHistoryDays == 14
+        )
         check(
             "A single available signal is described without inventing a comparison",
             independent.signalRelationship == .hrvOnly
