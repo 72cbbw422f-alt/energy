@@ -120,6 +120,16 @@ struct RecoverySignalAssessment {
     let completedHistoryDays: Int
 }
 
+enum RecoverySignalRelationship: Equatable {
+    case noComparableSignals
+    case hrvOnly
+    case restingHeartRateOnly
+    case bothAbovePersonalMedian
+    case bothBelowPersonalMedian
+    case opposingDirections
+    case oneAtPersonalMedian
+}
+
 struct BodyBatteryInputAssessment {
     let hrv: RecoverySignalAssessment
     let restingHeartRate: RecoverySignalAssessment
@@ -130,6 +140,35 @@ struct BodyBatteryInputAssessment {
 
     var hasBothRecoverySignals: Bool {
         availableSignalCount == RecoverySignal.allCases.count
+    }
+
+    /// Describes only the direction of each valid deviation from its own median.
+    /// It deliberately makes no claim that either direction is good or bad.
+    var signalRelationship: RecoverySignalRelationship {
+        let hrvAvailable = hrv.availability == .available
+        let restingAvailable = restingHeartRate.availability == .available
+
+        guard hrvAvailable, restingAvailable else {
+            if hrvAvailable { return .hrvOnly }
+            if restingAvailable { return .restingHeartRateOnly }
+            return .noComparableSignals
+        }
+
+        guard let hrvDeviation = hrv.normalizedDeviation,
+              let restingDeviation = restingHeartRate.normalizedDeviation else {
+            return .noComparableSignals
+        }
+
+        if hrvDeviation == 0 || restingDeviation == 0 {
+            return .oneAtPersonalMedian
+        }
+        if hrvDeviation > 0 && restingDeviation > 0 {
+            return .bothAbovePersonalMedian
+        }
+        if hrvDeviation < 0 && restingDeviation < 0 {
+            return .bothBelowPersonalMedian
+        }
+        return .opposingDirections
     }
 }
 
