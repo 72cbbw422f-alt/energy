@@ -1,0 +1,129 @@
+import Foundation
+
+@main
+struct BodyBatteryModelChecks {
+    static func main() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        let anchor = date(2026, 1, 1, 12, calendar: calendar)
+        let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
+        let now = latestDate.addingTimeInterval(60 * 60)
+        let history = (0..<14).map { day in
+            RecoveryHistoryPoint(
+                date: calendar.date(byAdding: .day, value: day, to: anchor)!,
+                value: 50 + Double(day)
+            )
+        }
+        let latest = LatestQuantityReading(value: 58, date: latestDate)
+
+        check(
+            "14 completed days produce a normalized signal",
+            BodyBatteryModelV1.normalize(
+                signal: .hrvSDNN, history: history, latest: latest,
+                now: now, calendar: calendar
+            ).availability == .available
+        )
+
+        let thirteenDays = Array(history.prefix(13))
+        let shortHistory = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: thirteenDays, latest: latest,
+            now: now, calendar: calendar
+        )
+        check(
+            "13 completed days remain insufficient",
+            shortHistory.availability == .insufficientHistory(requiredDays: 14, actualDays: 13)
+        )
+
+        let duplicateHeavy = thirteenDays + (0..<20).map { _ in
+            RecoveryHistoryPoint(date: thirteenDays[0].date, value: 500)
+        }
+        let duplicateResult = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: duplicateHeavy, latest: latest,
+            now: now, calendar: calendar
+        )
+        check(
+            "Repeated records on one day do not inflate history coverage",
+            duplicateResult.availability == .insufficientHistory(requiredDays: 14, actualDays: 13)
+        )
+
+        let sameDayContamination = history + [
+            RecoveryHistoryPoint(date: latestDate.addingTimeInterval(30 * 60), value: 900)
+        ]
+        let clean = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: history, latest: latest,
+            now: now, calendar: calendar
+        )
+        let contaminated = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: sameDayContamination, latest: latest,
+            now: now, calendar: calendar
+        )
+        check(
+            "Latest calendar day cannot leak into its own reference",
+            clean.personalMedian == contaminated.personalMedian &&
+            clean.robustScale == contaminated.robustScale
+        )
+
+        var outlierHistory = (0..<14).map { day in
+            RecoveryHistoryPoint(
+                date: calendar.date(byAdding: .day, value: day, to: anchor)!,
+                value: 50 + Double(day)
+            )
+        }
+        outlierHistory[0] = RecoveryHistoryPoint(date: outlierHistory[0].date, value: 10_000)
+        let outlierResult = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: outlierHistory, latest: latest,
+            now: now, calendar: calendar
+        )
+        check(
+            "Median reference remains robust to one extreme historical day",
+            outlierResult.availability == .available && outlierResult.personalMedian < 100
+        )
+
+        let staleLatest = LatestQuantityReading(
+            value: 58, date: now.addingTimeInterval(-BodyBatteryModelV1.maximumMeasurementAge - 1)
+        )
+        let staleResult = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: history, latest: staleLatest,
+            now: now, calendar: calendar
+        )
+        if case .staleMeasurement = staleResult.availability {
+            check("Measurements older than 48 hours are marked stale", true)
+        } else {
+            check("Measurements older than 48 hours are marked stale", false)
+        }
+
+        let futureLatest = LatestQuantityReading(value: 58, date: now.addingTimeInterval(60))
+        let futureResult = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: history, latest: futureLatest,
+            now: now, calendar: calendar
+        )
+        check("Future-dated latest measurements are rejected", futureResult.availability == .invalidMeasurement)
+
+        let flatHistory = history.map {
+            RecoveryHistoryPoint(date: $0.date, value: 60)
+        }
+        let flatResult = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: flatHistory, latest: latest,
+            now: now, calendar: calendar
+        )
+        check("Flat personal history does not divide by zero", flatResult.availability == .invalidMeasurement)
+    }
+
+    private static func date(
+        _ year: Int, _ month: Int, _ day: Int, _ hour: Int,
+        calendar: Calendar
+    ) -> Date {
+        calendar.date(from: DateComponents(
+            year: year, month: month, day: day, hour: hour
+        ))!
+    }
+
+    private static func check(_ name: String, _ passed: Bool) {
+        print("\(passed ? "PASS" : "FAIL"): \(name)")
+        if !passed {
+            exit(EXIT_FAILURE)
+        }
+    }
+}
