@@ -326,6 +326,22 @@ struct RecoveryView: View {
                 RecoveryHistoryBars(title: "HRV · 30 DAYS", points: health.hrvHistory, tint: LumaPalette.amber)
                 RecoveryHistoryBars(title: "RESTING HEART RATE · 30 DAYS", points: health.restingHeartRateHistory, tint: LumaPalette.gold)
             }
+            VStack(alignment: .leading, spacing: 12) {
+                Text("SLEEP & RECOVERY · EXPERIMENTAL")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.8)
+                    .foregroundStyle(LumaPalette.muted)
+                baselineLine(title: "SLEEP ↔ HRV · SAME DATE", value: health.sleepHRVAssociationText)
+                baselineLine(title: "SLEEP ↔ RESTING HR · SAME DATE", value: health.sleepRestingHeartRateAssociationText)
+                Text("Descriptive association across matching calendar dates only. Daily recovery medians may include readings from any time of day; this does not show that sleep caused a recovery change.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+                    .lineSpacing(3)
+            }
+            .padding(18)
+            .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.06), lineWidth: 1))
+
             VStack(alignment: .leading, spacing: 16) {
                 Text("PERSONAL BASELINE")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
