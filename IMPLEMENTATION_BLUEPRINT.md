@@ -148,7 +148,9 @@ A first isolated preprocessing primitive now exists in `LUMA/BodyBatteryModel.sw
 
 These 14-day and 48-hour gates are conservative engineering defaults for this isolated prototype, not clinically validated thresholds. The helper is not connected to the UI, does not combine signals, does not assign weights, and cannot produce a Body Battery score. The normalization direction is intentionally neutral: positive and negative deviations are diagnostics, not good/bad labels.
 
-A standalone deterministic check runner lives at `QA/BodyBatteryModelChecks.swift`. It covers 13/14-day boundaries, duplicate-day coverage, same-day leakage, a single extreme historical outlier, stale and future readings, and flat history. Run it from the repository root with:
+A standalone deterministic check runner lives at `QA/BodyBatteryModelChecks.swift`. It covers 13/14-day boundaries, duplicate-day coverage, same-day leakage, a single extreme historical outlier, stale and future readings, flat history, and independent HRV/resting-heart-rate availability when one signal is missing.
+
+The model also exposes `BodyBatteryModelV1.assess(...)`, which reports each recovery signal independently, including its availability reason, latest timestamp, normalized deviation when valid, and count of completed history days. Missing HRV does not invalidate resting-heart-rate data, or vice versa. This is input-quality reporting only; it is not a combined score or a confidence percentage. Run it from the repository root with:
 
 ```sh
 swiftc LUMA/BodyBatteryModel.swift QA/BodyBatteryModelChecks.swift -o /tmp/luma-model-checks
