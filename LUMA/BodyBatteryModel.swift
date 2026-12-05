@@ -28,6 +28,7 @@ enum SleepIntervalProcessing {
         from intervals: [SleepInterval],
         maximumGap: TimeInterval = 90 * 60
     ) -> [[SleepInterval]] {
+        guard maximumGap.isFinite, maximumGap >= 0 else { return [] }
         let valid = intervals
             .filter { $0.start.timeIntervalSince1970.isFinite &&
                       $0.end.timeIntervalSince1970.isFinite &&
@@ -235,6 +236,10 @@ enum SleepStageSourceSelection {
         _ records: [SleepStageRecord],
         within window: SleepInterval
     ) -> [ResolvedSleepStage] {
+        guard window.start.timeIntervalSince1970.isFinite,
+              window.end.timeIntervalSince1970.isFinite,
+              window.end > window.start else { return [] }
+
         let valid = records.compactMap { record -> SleepStageRecord? in
             guard !record.sourceIdentifier.isEmpty,
                   !record.stage.isEmpty,
