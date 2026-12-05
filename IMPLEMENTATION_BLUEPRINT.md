@@ -80,3 +80,8 @@ Completed-day coverage now explicitly rejects non-finite historical timestamps b
 ## Recovery trend summaries surfaced in the Trends tab
 
 The existing adjacent-seven-day trend model is now connected to the HealthStore and displayed in the Trends tab for HRV and resting heart rate. Each comparison uses two adjacent seven-calendar-day windows, excludes the current incomplete date, and requires at least four distinct observed days in each window. The UI reports only increased, decreased, unchanged, or insufficient coverage, together with the observed-day counts. It does not label a direction as good or bad and does not present it as a clinical assessment. The underlying model QA already covers rising, falling, flat and sparse trend cases. The new UI wiring is source-reviewed only; no Xcode build, simulator, signed IPA, or physical-device validation has been performed.
+
+
+## Trend query-failure state and sparse-history QA
+
+The Trends tab now distinguishes a failed shared recovery-history query from a successful query with too few observations. On query failure, both trend labels explicitly say that trend data could not be retrieved from Apple Health; they no longer imply that the user simply has zero recorded days. A new source-level QA case verifies that duplicate samples, the incomplete reference day, and future-dated samples cannot distort the two-week trend's direction or day coverage. The standalone harness now contains 65 named checks; these are source-level checks and have not been executed.
