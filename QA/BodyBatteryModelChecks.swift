@@ -312,6 +312,24 @@ struct BodyBatteryModelChecks {
             sameDayTotals.count == 1 && sameDayTotals[0].duration == 6 * 3600
         )
 
+        let principalSameDayTotals = SleepHistoryAggregation.principalTotals(
+            for: sameWakeDateSessions, calendar: wakeCalendar, firstVisibleDay: midnight
+        )
+        check(
+            "Night history keeps the longest qualifying session and excludes a shorter same-day nap",
+            principalSameDayTotals.count == 1 &&
+            principalSameDayTotals[0].duration == 4 * 3600
+        )
+        let napOnlyTotals = SleepHistoryAggregation.principalTotals(
+            for: [[SleepInterval(start: date(2026, 1, 2, 10, calendar: wakeCalendar),
+                                 end: date(2026, 1, 2, 12, calendar: wakeCalendar))]],
+            calendar: wakeCalendar, firstVisibleDay: midnight
+        )
+        check(
+            "Nap-only dates do not become recorded principal-sleep nights",
+            napOnlyTotals.isEmpty
+        )
+
         let midnightBoundarySession = [[
             SleepInterval(start: date(2026, 1, 1, 23, calendar: wakeCalendar),
                           end: date(2026, 1, 2, 0, calendar: wakeCalendar))
