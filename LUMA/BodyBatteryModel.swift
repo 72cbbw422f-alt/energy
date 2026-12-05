@@ -110,6 +110,28 @@ struct SleepWakeDayTotal {
 enum SleepHistoryAggregation {
     /// Assigns each deduplicated session to the local calendar day on which
     /// it ends. Separate sessions ending on the same day are added together.
+    /// Builds one principal-sleep value per wake date for night averages and
+    /// sleep/recovery comparisons. Shorter naps are excluded; if multiple
+    /// qualifying sessions end on one date, the longest is retained.
+    static func principalTotals(
+        for sessions: [[SleepInterval]],
+        calendar: Calendar,
+        firstVisibleDay: Date,
+        minimumAsleepDuration: TimeInterval = 3 * 60 * 60
+    ) -> [SleepWakeDayTotal] {
+        SleepSessionSelection.representativeSessionsPerWakeDate(
+            from: sessions,
+            calendar: calendar,
+            minimumAsleepDuration: minimumAsleepDuration
+        ).compactMap { session in
+            let wakeDate = calendar.startOfDay(for: session.end)
+            guard wakeDate >= firstVisibleDay,
+                  session.asleepDuration.isFinite,
+                  session.asleepDuration > 0 else { return nil }
+            return SleepWakeDayTotal(date: wakeDate, duration: session.asleepDuration)
+        }
+    }
+
     static func totals(
         for sessions: [[SleepInterval]],
         calendar: Calendar,
