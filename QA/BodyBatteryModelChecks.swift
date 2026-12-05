@@ -116,6 +116,28 @@ struct BodyBatteryModelChecks {
         )
         check("Future-dated latest measurements are rejected", futureResult.availability == .invalidMeasurement)
 
+        let nonFiniteNowResult = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: history, latest: latest,
+            now: Date(timeIntervalSince1970: .nan), calendar: calendar
+        )
+        check(
+            "A non-finite reference time cannot produce a normalized signal",
+            nonFiniteNowResult.availability == .invalidMeasurement
+        )
+
+        let nonFiniteHistory = history + [
+            RecoveryHistoryPoint(date: Date(timeIntervalSince1970: .nan), value: 99_999)
+        ]
+        let nonFiniteHistoryResult = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: nonFiniteHistory, latest: latest,
+            now: now, calendar: calendar
+        )
+        check(
+            "A non-finite historical timestamp cannot alter the personal baseline",
+            nonFiniteHistoryResult.personalMedian == clean.personalMedian &&
+            nonFiniteHistoryResult.robustScale == clean.robustScale
+        )
+
         let flatHistory = history.map {
             RecoveryHistoryPoint(date: $0.date, value: 60)
         }
@@ -233,6 +255,13 @@ struct BodyBatteryModelChecks {
         ]
         let selectedStages = SleepStageSourceSelection.resolve(stageRecords, within: stageWindow)
         check(
+            "A non-finite sleep-stage analysis window is rejected",
+            SleepStageSourceSelection.resolve(
+                stageRecords,
+                within: SleepInterval(start: Date(timeIntervalSince1970: .nan), end: stageWindow.end)
+            ).isEmpty
+        )
+        check(
             "Sleep-stage source selection uses union coverage rather than duplicated overlap duration",
             selectedStages.count == 4 &&
             selectedStages.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } == 8 * 3600 &&
@@ -281,6 +310,14 @@ struct BodyBatteryModelChecks {
             SleepInterval(start: anchor.addingTimeInterval(15 * 3600), end: anchor.addingTimeInterval(15 * 3600))
         ]
         let processedSleep = SleepIntervalProcessing.sessions(from: sleepIntervals)
+        check(
+            "A non-finite sleep-session merge gap is rejected",
+            SleepIntervalProcessing.sessions(from: sleepIntervals, maximumGap: .nan).isEmpty
+        )
+        check(
+            "A negative sleep-session merge gap is rejected",
+            SleepIntervalProcessing.sessions(from: sleepIntervals, maximumGap: -1).isEmpty
+        )
         let sleepCutoff = anchor.addingTimeInterval(8 * 3600)
         let completeAndOngoing = [
             SleepInterval(start: anchor, end: anchor.addingTimeInterval(7 * 3600)),
@@ -524,6 +561,21 @@ struct BodyBatteryModelChecks {
         check(
             "Daily recovery median gives each source one vote and rejects invalid source records",
             sourceBalanced.count == 1 && sourceBalanced[0].value == 70.5
+        )
+
+        let nonFiniteSourceSamples = sourceSamples + [
+            SourceRecoveryHistoryPoint(
+                date: Date(timeIntervalSince1970: .nan),
+                value: 1_000_000,
+                sourceIdentifier: "invalid-time"
+            )
+        ]
+        let nonFiniteSourceBalanced = BodyBatteryModelV1.aggregateSourceBalancedDailyMedians(
+            nonFiniteSourceSamples, now: now, calendar: calendar
+        )
+        check(
+            "A non-finite source timestamp cannot contaminate daily recovery medians",
+            nonFiniteSourceBalanced == sourceBalanced
         )
 
         let sleepDays = (0..<12).map { day in
