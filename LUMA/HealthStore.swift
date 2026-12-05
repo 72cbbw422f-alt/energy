@@ -230,7 +230,7 @@ final class HealthStore: ObservableObject {
                     }
                 let sessions = SleepIntervalProcessing.sessions(from: intervals)
 
-                let dailyTotals = SleepHistoryAggregation.totals(
+                let dailyTotals = SleepHistoryAggregation.principalTotals(
                     for: sessions, calendar: calendar, firstVisibleDay: firstVisibleDay
                 )
                 let output = dailyTotals.map {
