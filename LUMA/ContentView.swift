@@ -113,7 +113,24 @@ struct SleepView: View {
     var body: some View {
         DetailScaffold(title: "Sleep", subtitle: "Your night, in a new light.") {
             EnergyOrb(score: health.bodyBattery, compact: true).frame(height: 230)
-            LumaMetric(title: "TIME ASLEEP", value: health.sleepDurationText, detail: "Latest sleep analysis", symbol: "moon.stars")
+            LumaMetric(title: "TIME ASLEEP", value: health.sleepDurationText, detail: "Recorded asleep time · last 36 hours", symbol: "moon.stars")
+            VStack(alignment: .leading, spacing: 12) {
+                Text("SLEEP STAGES")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.8)
+                    .foregroundStyle(LumaPalette.muted)
+                Text(health.sleepStageSummary)
+                    .font(.system(size: 15, weight: .regular, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .lineSpacing(5)
+                Text("Stage totals are shown only when recorded by a compatible source.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(LumaPalette.muted)
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
             Text(health.sleepMessage)
                 .font(.system(size: 16, design: .serif))
                 .foregroundStyle(.white.opacity(0.8))
