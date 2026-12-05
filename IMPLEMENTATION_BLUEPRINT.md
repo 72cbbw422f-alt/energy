@@ -14,6 +14,7 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 ### Sleep
 - Total sleep and time in bed, kept distinct.
 - Sleep-stage timeline when the source provides stage samples.
+- Merge overlapping asleep intervals from multiple HealthKit sources before calculating duration; never sum duplicate time ranges.
 - Sleep regularity and rolling 7-/30-day trends.
 - No fabricated stage estimates when samples are unavailable.
 
