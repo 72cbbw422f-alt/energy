@@ -284,7 +284,15 @@ final class HealthStore: ObservableObject {
 
         // Deliberately unavailable until the baseline and energy model are validated.
         bodyBattery = nil
+        if failedHealthQueries.isEmpty {
+            dataQueryStatusText = "Health data updated"
+        }
         lastUpdatedText = "UPDATED \(Date.now.formatted(date: .omitted, time: .shortened).uppercased())"
+    }
+
+    private func recordHealthQueryFailure(_ label: String) {
+        failedHealthQueries.insert(label)
+        dataQueryStatusText = "HealthKit query failed · \\(failedHealthQueries.sorted().joined(separator: ", "))"
     }
 
     private func associationDescription(_ result: SleepRecoveryAssociation) -> String {
