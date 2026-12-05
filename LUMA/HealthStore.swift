@@ -59,6 +59,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var hasHealthAccessFlowCompleted = false
 
     private let store = HKHealthStore()
+    private var accessRequestInProgress = false
     private var refreshInProgress = false
     private var refreshAgainRequested = false
     private var healthObservers: [HKObserverQuery] = []
@@ -79,6 +80,11 @@ final class HealthStore: ObservableObject {
             insight = "Apple Health data is not available on this device."
             return
         }
+        // Prevent rapid repeated taps from starting overlapping authorization
+        // requests while the system permission sheet is being handled.
+        guard !accessRequestInProgress else { return }
+        accessRequestInProgress = true
+        defer { accessRequestInProgress = false }
         let identifiers: [HKObjectType?] = [
             HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
