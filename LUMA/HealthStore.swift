@@ -196,12 +196,14 @@ final class HealthStore: ObservableObject {
     }
 
     private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
-        let calendar = Calendar.current
-        let cutoff = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -(days - 1), to: .now) ?? .now)
-        let values = history.filter { $0.date >= cutoff }.compactMap(\.asleepDuration)
-        guard !values.isEmpty else { return "—" }
-        let average = values.reduce(0, +) / Double(values.count)
-        return "\(durationText(average)) · \(values.count) nights"
+        let totals = history.compactMap { day -> SleepWakeDayTotal? in
+            guard let duration = day.asleepDuration else { return nil }
+            return SleepWakeDayTotal(date: day.date, duration: duration)
+        }
+        guard let summary = SleepAverageAggregation.summary(
+            from: totals, days: days, now: .now, calendar: .current
+        ) else { return "—" }
+        return "\(durationText(summary.averageDuration)) · \(summary.recordedWakeDates) nights"
     }
 
     /// Groups deduplicated asleep intervals into nights, assigning each complete
