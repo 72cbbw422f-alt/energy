@@ -36,7 +36,7 @@ struct ContentView: View {
             guard phase == .active else { return }
             Task { await health.refresh() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSSystemTimeZoneDidChange)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSSystemTimeZoneDidChange)) { _ in
             Task { await health.refresh() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
