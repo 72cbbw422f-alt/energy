@@ -42,6 +42,89 @@ enum SleepIntervalProcessing {
     }
 }
 
+struct SleepStageRecord {
+    let stage: String
+    let start: Date
+    let end: Date
+    let sourceIdentifier: String
+}
+
+struct ResolvedSleepStage {
+    let stage: String
+    let start: Date
+    let end: Date
+}
+
+enum SleepStageSourceSelection {
+    /// Selects one source by union coverage, then classified-stage coverage,
+    /// avoiding inflated scores from overlapping duplicate records.
+    /// Ties are resolved by source identifier for deterministic output.
+    static func resolve(
+        _ records: [SleepStageRecord],
+        within window: SleepInterval
+    ) -> [ResolvedSleepStage] {
+        let valid = records.compactMap { record -> SleepStageRecord? in
+            guard !record.sourceIdentifier.isEmpty,
+                  !record.stage.isEmpty,
+                  record.start.timeIntervalSince1970.isFinite,
+                  record.end.timeIntervalSince1970.isFinite,
+                  record.end > record.start else { return nil }
+            let start = max(record.start, window.start)
+            let end = min(record.end, window.end)
+            guard end > start else { return nil }
+            return SleepStageRecord(
+                stage: record.stage, start: start, end: end,
+                sourceIdentifier: record.sourceIdentifier
+            )
+        }
+        let grouped = Dictionary(grouping: valid, by: \.sourceIdentifier)
+        func unionDuration(_ values: [SleepStageRecord]) -> TimeInterval {
+            let sorted = values.sorted { $0.start < $1.start }
+            guard var first = sorted.first else { return 0 }
+            var total: TimeInterval = 0
+            for item in sorted.dropFirst() {
+                if item.start <= first.end {
+                    first = SleepStageRecord(
+                        stage: first.stage, start: first.start,
+                        end: max(first.end, item.end),
+                        sourceIdentifier: first.sourceIdentifier
+                    )
+                } else {
+                    total += first.end.timeIntervalSince(first.start)
+                    first = item
+                }
+            }
+            return total + first.end.timeIntervalSince(first.start)
+        }
+        let selectedSource = grouped.keys.sorted().max { lhs, rhs in
+            let left = grouped[lhs] ?? []
+            let right = grouped[rhs] ?? []
+            let leftCoverage = unionDuration(left)
+            let rightCoverage = unionDuration(right)
+            if leftCoverage != rightCoverage { return leftCoverage < rightCoverage }
+            let leftClassified = unionDuration(left.filter { $0.stage != "Unspecified" })
+            let rightClassified = unionDuration(right.filter { $0.stage != "Unspecified" })
+            if leftClassified != rightClassified { return leftClassified < rightClassified }
+            return lhs > rhs
+        }
+        guard let selectedSource, let selected = grouped[selectedSource] else { return [] }
+
+        let sorted = selected.sorted {
+            if $0.start == $1.start { return $0.end < $1.end }
+            return $0.start < $1.start
+        }
+        var result: [ResolvedSleepStage] = []
+        var occupiedUntil: Date?
+        for item in sorted {
+            let start = max(item.start, occupiedUntil ?? item.start)
+            guard item.end > start else { continue }
+            result.append(ResolvedSleepStage(stage: item.stage, start: start, end: item.end))
+            occupiedUntil = item.end
+        }
+        return result
+    }
+}
+
 struct LatestQuantityReading {
     let value: Double
     let date: Date
