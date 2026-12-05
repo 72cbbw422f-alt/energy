@@ -222,6 +222,25 @@ struct BodyBatteryModelChecks {
             sparseTrend.change == nil
         )
 
+        let sleepIntervals = [
+            SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(2 * 3600), end: anchor.addingTimeInterval(6 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(6 * 3600), end: anchor.addingTimeInterval(7 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(9 * 3600), end: anchor.addingTimeInterval(10 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(12 * 3600), end: anchor.addingTimeInterval(13 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(13 * 3600), end: anchor.addingTimeInterval(14 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(15 * 3600), end: anchor.addingTimeInterval(15 * 3600))
+        ]
+        let processedSleep = SleepIntervalProcessing.sessions(from: sleepIntervals)
+        check(
+            "Sleep intervals merge overlaps, preserve contiguous transitions and split gaps over 90 minutes",
+            processedSleep.count == 2 &&
+            processedSleep[0].count == 1 &&
+            processedSleep[0][0].start == anchor &&
+            processedSleep[0][0].end == anchor.addingTimeInterval(7 * 3600) &&
+            processedSleep[1].count == 2
+        )
+
         let sourceSamples = [
             SourceRecoveryHistoryPoint(date: anchor, value: 40, sourceIdentifier: "watch"),
             SourceRecoveryHistoryPoint(date: anchor, value: 42, sourceIdentifier: "watch"),
