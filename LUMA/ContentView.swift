@@ -203,12 +203,12 @@ struct SleepHistoryBars: View {
     }
 
     private var maximum: TimeInterval {
-        max(days.compactMap(\\.asleepDuration).max() ?? 1, 1)
+        max(days.compactMap(\.asleepDuration).max() ?? 1, 1)
     }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            ForEach(visibleDates, id: \\.self) { date in
+            ForEach(visibleDates, id: \.self) { date in
                 let duration = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.asleepDuration
                 VStack(spacing: 5) {
                     Group {
@@ -228,8 +228,8 @@ struct SleepHistoryBars: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .accessibilityLabel(duration.map {
-                    "\\(date.formatted(date: .abbreviated, time: .omitted)): \\(Int($0 / 60)) minutes"
-                } ?? "\\(date.formatted(date: .abbreviated, time: .omitted)): no sleep record")
+                    "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0 / 60)) minutes"
+                } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): no sleep record")
             }
         }
     }
