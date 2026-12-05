@@ -240,7 +240,7 @@ struct BodyBatteryModelChecks {
         let trendWithDuplicateAndIncompleteDay = BodyBatteryModelV1.assessTrend(
             signal: .hrvSDNN,
             history: history + [
-                RecoveryHistoryPoint(date: history[0].date, value: 1_000_000),
+                RecoveryHistoryPoint(date: history[0].date, value: history[0].value),
                 RecoveryHistoryPoint(date: latestDate, value: 1_000_000),
                 RecoveryHistoryPoint(date: now.addingTimeInterval(60), value: 1_000_000)
             ],
