@@ -118,6 +118,30 @@ struct SleepView: View {
                 LumaMetric(title: "TIME IN BED", value: health.timeInBedText, detail: "Only when recorded", symbol: "bed.double")
                 LumaMetric(title: "SLEEP WINDOW", value: health.sleepSessionText, detail: "Start – end", symbol: "clock")
             }
+            VStack(alignment: .leading, spacing: 14) {
+                Text("SLEEP HISTORY")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.8)
+                    .foregroundStyle(LumaPalette.muted)
+                HStack(spacing: 12) {
+                    historyAverage(title: "7-DAY AVG", value: health.sleepAverage7Text)
+                    historyAverage(title: "30-DAY AVG", value: health.sleepAverage30Text)
+                }
+                if !health.sleepHistory.isEmpty {
+                    SleepHistoryBars(days: Array(health.sleepHistory.suffix(7)))
+                        .frame(height: 76)
+                    Text("Daily totals are deduplicated across Health sources. Days without sleep records are omitted, not counted as zero.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(LumaPalette.muted)
+                } else {
+                    Text("Sleep history will appear when Health provides recorded sleep samples.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(LumaPalette.muted)
+                }
+            }
+            .padding(18)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
             VStack(alignment: .leading, spacing: 12) {
                 Text("SLEEP STAGES")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -149,6 +173,46 @@ struct SleepView: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+        }
+    }
+}
+
+private func historyAverage(title: String, value: String) -> some View {
+    VStack(alignment: .leading, spacing: 5) {
+        Text(title)
+            .font(.system(size: 9, weight: .semibold, design: .rounded))
+            .tracking(1.1)
+            .foregroundStyle(LumaPalette.muted)
+        Text(value)
+            .font(.system(size: 13, weight: .medium, design: .rounded))
+            .foregroundStyle(LumaPalette.gold)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+}
+
+struct SleepHistoryBars: View {
+    let days: [SleepDaySummary]
+
+    private var maximum: TimeInterval {
+        max(days.map(\\.asleepDuration).max() ?? 1, 1)
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(days) { day in
+                VStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(LumaPalette.amber.opacity(0.9))
+                        .frame(height: max(4, CGFloat(day.asleepDuration / maximum) * 52))
+                    Text(day.date.formatted(.dateTime.weekday(.narrow)))
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundStyle(LumaPalette.muted)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .accessibilityLabel("\\(day.date.formatted(date: .abbreviated, time: .omitted)): \\(Int(day.asleepDuration / 60)) minutes")
+            }
         }
     }
 }
