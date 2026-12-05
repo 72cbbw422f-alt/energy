@@ -51,6 +51,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var recoveryCoverageText = "0/30 days with readings"
     @Published private(set) var sleepHRVAssociationText = "Not enough paired days"
     @Published private(set) var sleepRestingHeartRateAssociationText = "Not enough paired days"
+    @Published private(set) var hrvTrendText = "Trend byggs upp från registrerade dagar."
+    @Published private(set) var restingHeartRateTrendText = "Trend byggs upp från registrerade dagar."
     @Published private(set) var recoveryText = "Awaiting data"
     @Published private(set) var insight = "Connect Apple Health to begin building your personal picture of sleep, recovery and daily energy."
     @Published private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
@@ -281,6 +283,17 @@ final class HealthStore: ObservableObject {
         let restingBaselineHistory = results.3.filter { $0.date >= baselineStart && $0.date < recoveryToday }
         hrvHistory = results.2.filter { $0.date >= chartStart }
         restingHeartRateHistory = results.3.filter { $0.date >= chartStart }
+
+        // Trend compares two adjacent seven-day windows and requires at least
+        // four observed days in each. It reports direction, not a score.
+        let hrvTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: results.2, through: .now
+        )
+        let restingTrend = BodyBatteryModelV1.assessTrend(
+            signal: .restingHeartRate, history: results.3, through: .now
+        )
+        hrvTrendText = trendDescription(hrvTrend)
+        restingHeartRateTrendText = trendDescription(restingTrend)
 
         let sleepPairInputs = history.compactMap { day -> SleepRecoverySleepDay? in
             guard let duration = day.asleepDuration else { return nil }
@@ -562,6 +575,19 @@ final class HealthStore: ObservableObject {
                 ))
             }
             store.execute(query)
+        }
+    }
+
+    private func trendDescription(_ assessment: RecoveryTrendAssessment) -> String {
+        switch assessment.direction {
+        case .increased:
+            return "Ökat · \(assessment.earlierDays)/7 till \(assessment.recentDays)/7 dagar"
+        case .decreased:
+            return "Minskat · \(assessment.earlierDays)/7 till \(assessment.recentDays)/7 dagar"
+        case .unchanged:
+            return "Oförändrat · \(assessment.earlierDays)/7 till \(assessment.recentDays)/7 dagar"
+        case .insufficientCoverage:
+            return "För få registrerade dagar · \(assessment.earlierDays)/7 och \(assessment.recentDays)/7"
         }
     }
 
