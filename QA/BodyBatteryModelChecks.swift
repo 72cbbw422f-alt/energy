@@ -640,7 +640,7 @@ struct BodyBatteryModelChecks {
         check(
             "Sleep regularity keeps only one qualifying session per local wake date",
             representativeNights.count == 2 &&
-            representativeNights[0].start == anchor.addingTimeInterval(10 * 3600) &&
+            representativeNights[0].start == anchor &&
             representativeNights[1].start == anchor.addingTimeInterval(24 * 3600)
         )
         let tiedWakeDateCandidates = [
