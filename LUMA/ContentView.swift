@@ -75,7 +75,7 @@ struct HomeView: View {
                     Image(systemName: "waveform.path.ecg")
                         .foregroundStyle(LumaPalette.gold)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(health.bodyBattery == nil ? "Återhämtningsbilden byggs upp" : "Dagens återhämtning")
+                        Text(health.bodyBattery == nil ? "Återhämtningsbilden byggs upp" : "Dagens återhämtningsbild")
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white)
                         Text(health.bodyBattery == nil
