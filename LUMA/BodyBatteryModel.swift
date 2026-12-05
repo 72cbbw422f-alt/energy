@@ -124,6 +124,23 @@ struct RecoverySignalAssessment {
     let completedHistoryDays: Int
 }
 
+enum RecoveryTrendDirection: Equatable {
+    case increased
+    case decreased
+    case unchanged
+    case insufficientCoverage
+}
+
+struct RecoveryTrendAssessment {
+    let signal: RecoverySignal
+    let direction: RecoveryTrendDirection
+    let earlierMedian: Double?
+    let recentMedian: Double?
+    let change: Double?
+    let earlierDays: Int
+    let recentDays: Int
+}
+
 enum RecoverySignalRelationship: Equatable {
     case noComparableSignals
     case hrvOnly
@@ -177,6 +194,67 @@ struct BodyBatteryInputAssessment {
 }
 
 extension BodyBatteryModelV1 {
+    /// Compares daily medians in two adjacent seven-calendar-day windows.
+    /// Requires four observed days in each window and reports arithmetic
+    /// direction only; it is not a good/bad or clinical interpretation.
+    static func assessTrend(
+        signal: RecoverySignal,
+        history: [RecoveryHistoryPoint],
+        through referenceDate: Date,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> RecoveryTrendAssessment {
+        func median(_ values: [Double]) -> Double {
+            let sorted = values.sorted()
+            let middle = sorted.count / 2
+            return sorted.count.isMultiple(of: 2)
+                ? (sorted[middle - 1] + sorted[middle]) / 2
+                : sorted[middle]
+        }
+
+        let referenceDay = calendar.startOfDay(for: referenceDate)
+        let recentStart = calendar.date(byAdding: .day, value: -7, to: referenceDay)!
+        let earlierStart = calendar.date(byAdding: .day, value: -14, to: referenceDay)!
+
+        let valid = history.filter {
+            $0.value.isFinite && $0.value > 0 &&
+            $0.date >= earlierStart && $0.date < referenceDay && $0.date <= now
+        }
+        let daily = Dictionary(grouping: valid) {
+            calendar.startOfDay(for: $0.date)
+        }.mapValues { median($0.map(\\.value)) }
+
+        let earlierValues = daily.compactMap { day, value in
+            day >= earlierStart && day < recentStart ? value : nil
+        }
+        let recentValues = daily.compactMap { day, value in
+            day >= recentStart && day < referenceDay ? value : nil
+        }
+
+        guard earlierValues.count >= 4, recentValues.count >= 4 else {
+            return RecoveryTrendAssessment(
+                signal: signal, direction: .insufficientCoverage,
+                earlierMedian: earlierValues.isEmpty ? nil : median(earlierValues),
+                recentMedian: recentValues.isEmpty ? nil : median(recentValues),
+                change: nil, earlierDays: earlierValues.count,
+                recentDays: recentValues.count
+            )
+        }
+
+        let earlierMedian = median(earlierValues)
+        let recentMedian = median(recentValues)
+        let change = recentMedian - earlierMedian
+        let direction: RecoveryTrendDirection = change > 0
+            ? .increased : (change < 0 ? .decreased : .unchanged)
+
+        return RecoveryTrendAssessment(
+            signal: signal, direction: direction,
+            earlierMedian: earlierMedian, recentMedian: recentMedian,
+            change: change, earlierDays: earlierValues.count,
+            recentDays: recentValues.count
+        )
+    }
+
     /// Assesses both recovery signals independently. Missing one signal never
     /// makes the other appear unavailable or changes its reference statistics.
     static func assess(
