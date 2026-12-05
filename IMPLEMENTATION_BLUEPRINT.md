@@ -29,6 +29,8 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - HRV and resting heart rate with a rolling 30-day mean of per-day medians; each calendar day contributes at most one value so high-frequency sampling does not dominate.
 - Show distinct days with valid readings out of the 30-day window.
 - Require at least seven distinct days before showing a provisional mean; do not imply a validated clinical baseline.
+- Show the latest HRV and resting-heart-rate values as neutral percentage deviations from their rolling 30-day mean of daily medians once at least seven days are available.
+- Display HRV and resting-heart-rate data coverage separately. A percentage deviation is descriptive only and must not be labeled as a recovery improvement or deterioration.
 - Additional signals only when supported by device data and permissions.
 - Explain deviations without diagnosing illness.
 - Distinguish a missing reading from a concerning reading.
