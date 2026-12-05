@@ -12,8 +12,9 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - Last synchronization time.
 
 ### Sleep
-- Total sleep and time in bed, kept distinct.
-- Sleep-stage timeline when the source provides stage samples; select one source for the timeline rather than mixing conflicting stage classifications.
+- Detect the latest sleep session by merging duplicate asleep intervals across sources and splitting sessions at gaps longer than 90 minutes.
+- Show latest-session asleep duration separately from recorded in-bed duration; never infer in-bed time when Health has not recorded it.
+- Sleep-stage timeline is scoped to the detected latest session; select one source rather than mixing conflicting stage classifications.
 - Merge overlapping asleep intervals from multiple HealthKit sources before calculating duration; never sum duplicate time ranges.
 - Resolve any residual overlaps in the selected timeline and disclose that source selection in the UI.
 - Sleep regularity and rolling 7-/30-day trends.
