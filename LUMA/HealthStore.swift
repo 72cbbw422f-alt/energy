@@ -87,10 +87,32 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue
                 ]
-                let total = (samples as? [HKCategorySample] ?? [])
-                    .filter { asleepValues.contains($0.value) }
-                    .reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
-                continuation.resume(returning: total > 0 ? total : nil)
+                // HealthKit can return overlapping sleep samples from multiple sources.
+                // Merge asleep intervals before summing so the same minute is never counted twice.
+                let intervals = (samples as? [HKCategorySample] ?? [])
+                    .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
+                    .map { (start: max($0.startDate, start), end: min($0.endDate, Date.now)) }
+                    .filter { $0.end > $0.start }
+                    .sorted { $0.start < $1.start }
+
+                var mergedDuration: TimeInterval = 0
+                var currentStart: Date?
+                var currentEnd: Date?
+                for interval in intervals {
+                    if let end = currentEnd, let beginning = currentStart, interval.start <= end {
+                        currentEnd = max(end, interval.end)
+                        _ = beginning
+                    } else {
+                        if let beginning = currentStart, let end = currentEnd {
+                            mergedDuration += end.timeIntervalSince(beginning)
+                        }
+                        currentStart = interval.start
+                        currentEnd = interval.end
+                    }
+                }
+                if let beginning = currentStart, let end = currentEnd {
+                    mergedDuration += end.timeIntervalSince(beginning)
+                }                continuation.resume(returning: mergedDuration > 0 ? mergedDuration : nil)
             }
             store.execute(query)
         }
