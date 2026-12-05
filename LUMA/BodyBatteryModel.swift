@@ -141,6 +141,11 @@ struct RecoveryTrendAssessment {
     let recentDays: Int
 }
 
+struct SleepRecoverySleepDay {
+    let wakeDate: Date
+    let sleepDuration: TimeInterval
+}
+
 struct SleepRecoveryObservation {
     let wakeDate: Date
     let sleepDurationHours: Double
@@ -212,6 +217,45 @@ struct BodyBatteryInputAssessment {
 }
 
 extension BodyBatteryModelV1 {
+    /// Joins sleep sessions to recovery daily medians only when their local
+    /// calendar-day keys match exactly. It does not shift readings to the
+    /// preceding night or infer an overnight measurement window.
+    static func pairSleepWithSameDateRecovery(
+        sleepDays: [SleepRecoverySleepDay],
+        recoveryHistory: [RecoveryHistoryPoint],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [SleepRecoveryObservation] {
+        let sleepByDay = Dictionary(grouping: sleepDays.filter {
+            $0.sleepDuration.isFinite && $0.sleepDuration > 0 &&
+            $0.wakeDate <= now
+        }) { calendar.startOfDay(for: $0.wakeDate) }
+        let recoveryByDay = Dictionary(grouping: recoveryHistory.filter {
+            $0.value.isFinite && $0.value > 0 && $0.date <= now
+        }) { calendar.startOfDay(for: $0.date) }
+
+        return sleepByDay.keys.sorted().compactMap { day in
+            guard let sleepEntries = sleepByDay[day],
+                  let recoveryEntries = recoveryByDay[day],
+                  !sleepEntries.isEmpty, !recoveryEntries.isEmpty else {
+                return nil
+            }
+            let sleepValues = sleepEntries.map { $0.sleepDuration / 3600 }.sorted()
+            let recoveryValues = recoveryEntries.map(\\.value).sorted()
+            func median(_ values: [Double]) -> Double {
+                let middle = values.count / 2
+                return values.count.isMultiple(of: 2)
+                    ? (values[middle - 1] + values[middle]) / 2
+                    : values[middle]
+            }
+            return SleepRecoveryObservation(
+                wakeDate: day,
+                sleepDurationHours: median(sleepValues),
+                recoveryValue: median(recoveryValues)
+            )
+        }
+    }
+
     static let minimumSleepRecoveryPairs = 10
 
     /// Estimates rank-based co-variation between nightly sleep duration and a
