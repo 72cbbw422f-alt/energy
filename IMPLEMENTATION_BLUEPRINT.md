@@ -13,3 +13,8 @@ The HRV and resting-heart-rate history query now starts at local midnight 29 cal
 ## HealthKit query failure ordering
 
 Each HealthKit sample-query callback now handles an error by scheduling one MainActor task that records the failed query and resumes that query's continuation with its type-appropriate empty result. The awaiting refresh therefore cannot proceed to interpret the failed query's empty result before the diagnostic has been recorded. Successful query processing is unchanged. This improves ordering for the six sleep/recovery query paths; it does not make HealthKit authorization introspectable, nor does it validate behavior on a signed iOS build or physical device.
+
+
+## Health authorization request serialization
+
+The HealthStore now ignores repeated authorization-flow invocations while a HealthKit authorization request is already in progress. This prevents rapid repeated UI actions from starting overlapping system permission requests. The guard is released with `defer` on both success and failure. It does not infer read authorization from HealthKit query results; HealthKit intentionally does not expose that state for read permissions.
