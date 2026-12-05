@@ -222,7 +222,7 @@ extension BodyBatteryModelV1 {
         }
         let daily = Dictionary(grouping: valid) {
             calendar.startOfDay(for: $0.date)
-        }.mapValues { median($0.map(\\.value)) }
+        }.mapValues { median($0.map(\.value)) }
 
         let earlierValues = daily.compactMap { day, value in
             day >= earlierStart && day < recentStart ? value : nil
