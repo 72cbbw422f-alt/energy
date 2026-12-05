@@ -125,10 +125,10 @@ final class HealthStore: ObservableObject {
 
     private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
         let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
-        let values = history.filter { $0.date >= cutoff }.map(\\.asleepDuration)
+        let values = history.filter { $0.date >= cutoff }.map(\.asleepDuration)
         guard !values.isEmpty else { return "—" }
         let average = values.reduce(0, +) / Double(values.count)
-        return "\\(durationText(average)) · \\(values.count) nights"
+        return "\(durationText(average)) · \(values.count) nights"
     }
 
     /// Builds daily totals from the union of asleep intervals. Overlapping records
