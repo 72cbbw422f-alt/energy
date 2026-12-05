@@ -237,6 +237,23 @@ struct BodyBatteryModelChecks {
             (risingTrend.change ?? 0) > 0
         )
 
+        let trendWithDuplicateAndIncompleteDay = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN,
+            history: history + [
+                RecoveryHistoryPoint(date: history[0].date, value: 1_000_000),
+                RecoveryHistoryPoint(date: latestDate, value: 1_000_000),
+                RecoveryHistoryPoint(date: now.addingTimeInterval(60), value: 1_000_000)
+            ],
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Duplicate samples and incomplete/future days cannot distort trend coverage",
+            trendWithDuplicateAndIncompleteDay.direction == risingTrend.direction &&
+            trendWithDuplicateAndIncompleteDay.earlierDays == 7 &&
+            trendWithDuplicateAndIncompleteDay.recentDays == 7 &&
+            trendWithDuplicateAndIncompleteDay.change == risingTrend.change
+        )
+
         let flatTrendHistory = history.map {
             RecoveryHistoryPoint(date: $0.date, value: 60)
         }
