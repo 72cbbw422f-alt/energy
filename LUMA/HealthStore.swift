@@ -92,9 +92,25 @@ final class HealthStore: ObservableObject {
         }
 
         refreshInProgress = true
+        var observedTimeZone = Calendar.current.timeZone
+        var observedDay = Calendar.current.startOfDay(for: .now)
         repeat {
             refreshAgainRequested = false
             await performRefresh()
+
+            // HealthKit samples are absolute timestamps, but sleep-history keys
+            // are local wake dates. If the calendar context changes during the
+            // asynchronous queries, discard that mixed-context snapshot and
+            // fetch again using the new local calendar.
+            let currentCalendar = Calendar.current
+            let currentDay = currentCalendar.startOfDay(for: .now)
+            if currentCalendar.timeZone.identifier != observedTimeZone.identifier ||
+                currentCalendar.timeZone.secondsFromGMT(for: .now) != observedTimeZone.secondsFromGMT(for: .now) ||
+                currentDay != observedDay {
+                refreshAgainRequested = true
+                observedTimeZone = currentCalendar.timeZone
+                observedDay = currentDay
+            }
         } while refreshAgainRequested
         refreshInProgress = false
     }
