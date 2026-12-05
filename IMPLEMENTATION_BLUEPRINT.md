@@ -33,6 +33,7 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - Show the latest HRV and resting-heart-rate values as neutral percentage deviations from their rolling 30-day mean of daily medians once at least seven days are available.
 - Display HRV and resting-heart-rate data coverage separately. A percentage deviation is descriptive only and must not be labeled as a recovery improvement or deterioration.
 - Preserve calendar dates for daily HRV and resting-heart-rate medians and display separate 30-day history charts.
+- Once at least 14 distinct days are available, show the central 80% of observed daily medians (10th–90th percentile) as a descriptive personal range. Explicitly label it as observed data, not a clinical or target range.
 - Charts reserve all 30 calendar positions; missing days remain visibly empty and are never plotted as zero. Each day contributes its median so dense sampling does not dominate the trend.
 - Additional signals only when supported by device data and permissions.
 - Explain deviations without diagnosing illness.
