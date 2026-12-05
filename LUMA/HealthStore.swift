@@ -124,7 +124,8 @@ final class HealthStore: ObservableObject {
     }
 
     private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
-        let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
+        let calendar = Calendar.current
+        let cutoff = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -(days - 1), to: .now) ?? .now)
         let values = history.filter { $0.date >= cutoff }.compactMap(\.asleepDuration)
         guard !values.isEmpty else { return "—" }
         let average = values.reduce(0, +) / Double(values.count)
