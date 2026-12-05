@@ -119,11 +119,19 @@ struct SleepView: View {
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.8)
                     .foregroundStyle(LumaPalette.muted)
-                Text(health.sleepStageSummary)
-                    .font(.system(size: 15, weight: .regular, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.88))
-                    .lineSpacing(5)
-                Text("Stage totals are shown only when recorded by a compatible source.")
+                if health.sleepStageSegments.isEmpty {
+                    Text(health.sleepStageSummary)
+                        .font(.system(size: 15, weight: .regular, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.88))
+                        .lineSpacing(5)
+                } else {
+                    SleepStageTimeline(segments: health.sleepStageSegments)
+                    Text(health.sleepStageSummary)
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.78))
+                        .lineSpacing(4)
+                }
+                Text("Timeline uses one Health source to avoid overlapping stage records. Only recorded stages are shown.")
                     .font(.system(size: 11))
                     .foregroundStyle(LumaPalette.muted)
             }
@@ -137,6 +145,66 @@ struct SleepView: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+        }
+    }
+}
+
+struct SleepStageTimeline: View {
+    let segments: [SleepStageSegment]
+
+    private var rangeStart: Date { segments.map(\\.start).min() ?? .now }
+    private var rangeEnd: Date { segments.map(\\.end).max() ?? .now }
+    private var totalDuration: TimeInterval { max(rangeEnd.timeIntervalSince(rangeStart), 1) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.055))
+                    ForEach(segments) { segment in
+                        let leading = CGFloat(segment.start.timeIntervalSince(rangeStart) / totalDuration) * proxy.size.width
+                        let width = max(3, CGFloat(segment.end.timeIntervalSince(segment.start) / totalDuration) * proxy.size.width)
+                        Capsule()
+                            .fill(color(for: segment.stage))
+                            .frame(width: min(width, proxy.size.width - leading), height: 22)
+                            .offset(x: leading)
+                    }
+                }
+            }
+            .frame(height: 22)
+
+            HStack {
+                Text(rangeStart.formatted(date: .omitted, time: .shortened))
+                Spacer()
+                Text(rangeEnd.formatted(date: .omitted, time: .shortened))
+            }
+            .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
+            .foregroundStyle(LumaPalette.muted)
+
+            HStack(spacing: 12) {
+                legend("Deep", color: color(for: "Deep"))
+                legend("Core", color: color(for: "Core"))
+                legend("REM", color: color(for: "REM"))
+                legend("Other", color: color(for: "Unspecified"))
+            }
+        }
+    }
+
+    private func color(for stage: String) -> Color {
+        switch stage {
+        case "Deep": return Color(red: 0.72, green: 0.34, blue: 0.22)
+        case "Core": return LumaPalette.amber
+        case "REM": return LumaPalette.gold
+        default: return LumaPalette.muted.opacity(0.8)
+        }
+    }
+
+    private func legend(_ title: String, color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(title)
+                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .foregroundStyle(LumaPalette.muted)
         }
     }
 }
