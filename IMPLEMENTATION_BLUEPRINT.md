@@ -53,3 +53,10 @@ The standalone model-check harness now contains 61 named checks. Two additional 
 ## Sleep-stage timeline boundary QA
 
 The standalone model-check harness now contains 63 named checks. Two additional cases verify that resolved sleep-stage intervals are clipped to the selected sleep-session window, remain strictly positive, and form a non-overlapping timeline. These are committed source-level checks only; they have not been executed and do not establish an Xcode build or device validation.
+
+
+## Recovery presentation and query diagnostics
+
+The recovery overview no longer uses a decorative partial circular arc that could be mistaken for a quantified recovery score. The central value remains the measured HRV reading, and the UI explicitly states that no combined recovery score is available yet. HRV chart accents use the warm gold palette.
+
+Latest HRV and resting-heart-rate query failures are tracked independently. A failed HRV query no longer automatically marks a missing resting-heart-rate reading as a query failure, and vice versa. Both failure types are included in the recovery diagnostic state and localized labels. These changes are source-reviewed only; they have not been built or executed in Xcode and have not been validated on a physical device.
