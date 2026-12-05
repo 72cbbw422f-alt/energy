@@ -386,6 +386,38 @@ struct BodyBatteryModelChecks {
             latestMain?.start == anchor.addingTimeInterval(12 * 3600)
         )
 
+        let sameWakeDateCandidates = [
+            [SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600))],
+            [SleepInterval(start: anchor.addingTimeInterval(10 * 3600),
+                           end: anchor.addingTimeInterval(14 * 3600))],
+            [SleepInterval(start: anchor.addingTimeInterval(24 * 3600),
+                           end: anchor.addingTimeInterval(30 * 3600))],
+            [SleepInterval(start: anchor.addingTimeInterval(32 * 3600),
+                           end: anchor.addingTimeInterval(32 * 3600 + 45 * 60))]
+        ]
+        let representativeNights = SleepSessionSelection.representativeSessionsPerWakeDate(
+            from: sameWakeDateCandidates, calendar: calendar
+        )
+        check(
+            "Sleep regularity keeps only one qualifying session per local wake date",
+            representativeNights.count == 2 &&
+            representativeNights[0].start == anchor.addingTimeInterval(10 * 3600) &&
+            representativeNights[1].start == anchor.addingTimeInterval(24 * 3600)
+        )
+        let tiedWakeDateCandidates = [
+            [SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600))],
+            [SleepInterval(start: anchor.addingTimeInterval(5 * 3600),
+                           end: anchor.addingTimeInterval(9 * 3600))]
+        ]
+        let tiedRepresentative = SleepSessionSelection.representativeSessionsPerWakeDate(
+            from: tiedWakeDateCandidates, calendar: calendar
+        )
+        check(
+            "Equal-duration sessions on one wake date use the later end time",
+            tiedRepresentative.count == 1 &&
+            tiedRepresentative[0].start == anchor.addingTimeInterval(5 * 3600)
+        )
+
         let sourceSamples = [
             SourceRecoveryHistoryPoint(date: anchor, value: 40, sourceIdentifier: "watch"),
             SourceRecoveryHistoryPoint(date: anchor, value: 42, sourceIdentifier: "watch"),
