@@ -336,7 +336,7 @@ struct SleepView: View {
                         .font(.system(size: 12, weight: .medium, design: .rounded))
                         .foregroundStyle(.white.opacity(0.76))
                 }
-                Text("Visningen bygger på registrerade sömnstadier från en vald Health-källa.")
+                Text("Tidslinjen visar endast registrerade intervall från en vald Health-källa. Tomma partier betyder att fasdata saknas – de fylls inte ut eller uppskattas.")
                     .font(.system(size: 10))
                     .foregroundStyle(LumaPalette.muted)
             }
