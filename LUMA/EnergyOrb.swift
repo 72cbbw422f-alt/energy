@@ -139,7 +139,7 @@ struct EnergyOrb: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Kroppsbatteri, modellen valideras")
+        .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Återhämtning, personlig baslinje byggs")
     }
 }
 
