@@ -222,6 +222,23 @@ struct BodyBatteryModelChecks {
             sparseTrend.change == nil
         )
 
+        let stageWindow = SleepInterval(start: anchor, end: anchor.addingTimeInterval(8 * 3600))
+        let stageRecords = [
+            SleepStageRecord(stage: "Core", start: anchor, end: anchor.addingTimeInterval(8 * 3600), sourceIdentifier: "overlap-heavy"),
+            SleepStageRecord(stage: "REM", start: anchor, end: anchor.addingTimeInterval(8 * 3600), sourceIdentifier: "overlap-heavy"),
+            SleepStageRecord(stage: "Core", start: anchor, end: anchor.addingTimeInterval(3 * 3600), sourceIdentifier: "complete"),
+            SleepStageRecord(stage: "Deep", start: anchor.addingTimeInterval(3 * 3600), end: anchor.addingTimeInterval(5 * 3600), sourceIdentifier: "complete"),
+            SleepStageRecord(stage: "REM", start: anchor.addingTimeInterval(5 * 3600), end: anchor.addingTimeInterval(7 * 3600), sourceIdentifier: "complete"),
+            SleepStageRecord(stage: "Unspecified", start: anchor.addingTimeInterval(7 * 3600), end: anchor.addingTimeInterval(8 * 3600), sourceIdentifier: "complete")
+        ]
+        let selectedStages = SleepStageSourceSelection.resolve(stageRecords, within: stageWindow)
+        check(
+            "Sleep-stage source selection uses union coverage rather than duplicated overlap duration",
+            selectedStages.count == 4 &&
+            selectedStages.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } == 8 * 3600 &&
+            selectedStages.map(\.stage) == ["Core", "Deep", "REM", "Unspecified"]
+        )
+
         let sleepIntervals = [
             SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(2 * 3600), end: anchor.addingTimeInterval(6 * 3600)),
