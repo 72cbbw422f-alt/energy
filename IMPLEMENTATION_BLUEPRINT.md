@@ -105,3 +105,8 @@ Remaining visible English section labels in the HealthKit status panels and the 
 ## Sleep session selection scope correction
 
 A source review found that `representativeSessionsPerWakeDate` had been declared with `static` at file scope rather than inside a type, which is invalid Swift. The function is now enclosed in an `extension SleepSessionSelection`, matching its existing call site in `SleepHistoryAggregation`. The correction is committed on `main`. The standalone model-check harness still contains 65 named checks. This is a source-level correction only: no Xcode build, simulator run, signed IPA, or physical-device validation has been performed.
+
+
+## Automated build and model QA workflow
+
+A GitHub Actions workflow has been added at `.github/workflows/ios-build.yml`. On pushes and pull requests targeting `main`, and on manual dispatch, it runs the standalone model-check harness with the Swift 5 language mode and builds the LUMA target for the generic iOS Simulator destination with code signing disabled. This provides a reproducible macOS/Xcode build path without requiring an Apple Developer signing identity. The workflow file is committed, but no workflow run result has been observed yet; the build and all 65 model checks remain unverified until the first successful run.
