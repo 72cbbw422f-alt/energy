@@ -292,8 +292,13 @@ final class HealthStore: ObservableObject {
         let restingTrend = BodyBatteryModelV1.assessTrend(
             signal: .restingHeartRate, history: results.3, through: .now
         )
-        hrvTrendText = trendDescription(hrvTrend)
-        restingHeartRateTrendText = trendDescription(restingTrend)
+        let recoveryHistoryFailed = failedHealthQueries.contains("recovery history")
+        hrvTrendText = recoveryHistoryFailed
+            ? "Trenddata kunde inte hämtas från Apple Hälsa."
+            : trendDescription(hrvTrend)
+        restingHeartRateTrendText = recoveryHistoryFailed
+            ? "Trenddata kunde inte hämtas från Apple Hälsa."
+            : trendDescription(restingTrend)
 
         let sleepPairInputs = history.compactMap { day -> SleepRecoverySleepDay? in
             guard let duration = day.asleepDuration else { return nil }
