@@ -59,6 +59,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var hasHealthAccessFlowCompleted = false
 
     private let store = HKHealthStore()
+    private var refreshInProgress = false
+    private var refreshAgainRequested = false
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -84,6 +86,20 @@ final class HealthStore: ObservableObject {
     }
 
     func refresh() async {
+        if refreshInProgress {
+            refreshAgainRequested = true
+            return
+        }
+
+        refreshInProgress = true
+        repeat {
+            refreshAgainRequested = false
+            await performRefresh()
+        } while refreshAgainRequested
+        refreshInProgress = false
+    }
+
+    private func performRefresh() async {
         let sleepSession = await latestSleepSession()
         let stages = await latestSleepStages(for: sleepSession)
         // Keep 31 calendar dates (30 completed dates plus today) so the
