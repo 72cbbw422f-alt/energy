@@ -1,8 +1,10 @@
 import SwiftUI
+import UserNotifications
 
 struct ContentView: View {
     @StateObject private var health = HealthStore()
     @State private var selectedTab = 0
+    @State private var showingSettings = false
 
     var body: some View {
         ZStack {
@@ -22,6 +24,7 @@ struct ContentView: View {
             .tint(LumaPalette.amber)
         }
         .task { await health.requestAccessAndRefresh() }
+        .sheet(isPresented: $showingSettings) { LumaSettingsView() }
     }
 }
 
@@ -92,11 +95,14 @@ struct HomeView: View {
                     .foregroundStyle(.white)
             }
             Spacer()
-            Image(systemName: "sun.max.fill")
-                .font(.system(size: 17, weight: .light))
-                .foregroundStyle(LumaPalette.gold)
-                .frame(width: 42, height: 42)
-                .background(.white.opacity(0.06), in: Circle())
+            Button { showingSettings = true } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 17, weight: .light))
+                    .foregroundStyle(LumaPalette.gold)
+                    .frame(width: 42, height: 42)
+                    .background(.white.opacity(0.06), in: Circle())
+            }
+            .buttonStyle(.plain)
         }
     }
 }
@@ -152,5 +158,103 @@ struct DetailScaffold<Content: View>: View {
             .padding(.top, 20)
         }
         .background(LumaPalette.background.ignoresSafeArea())
+    }
+}
+
+
+struct LumaSettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("luma.morningEnabled") private var morningEnabled = true
+    @AppStorage("luma.afternoonEnabled") private var afternoonEnabled = false
+    @AppStorage("luma.eveningEnabled") private var eveningEnabled = true
+    @State private var permissionMessage = "Notifications are optional and can be changed at any time."
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                LumaPalette.background.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 22) {
+                    Text("DAILY RITUALS")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .tracking(2.2)
+                        .foregroundStyle(LumaPalette.muted)
+                    notificationRow("Morning briefing", detail: "Sleep and overnight recovery", time: "07:00", isOn: $morningEnabled)
+                    notificationRow("Energy check-in", detail: "A gentle afternoon pulse", time: "14:00", isOn: $afternoonEnabled)
+                    notificationRow("Evening reflection", detail: "Daily load and wind-down", time: "21:00", isOn: $eveningEnabled)
+                    Text(permissionMessage)
+                        .font(.system(size: 12))
+                        .foregroundStyle(LumaPalette.muted)
+                        .padding(.top, 4)
+                    Button {
+                        Task { await saveNotifications() }
+                    } label: {
+                        Text("Save notification schedule")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(LumaPalette.gold, in: Capsule())
+                    }
+                    .padding(.top, 8)
+                    Spacer()
+                }
+                .padding(24)
+            }
+            .navigationTitle("LUMA")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.tint(LumaPalette.gold)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func notificationRow(_ title: String, detail: String, time: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.system(size: 16, weight: .medium))
+                Text(detail).font(.system(size: 12)).foregroundStyle(LumaPalette.muted)
+            }
+            Spacer()
+            Text(time).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.gold)
+            Toggle(title, isOn: isOn).labelsHidden().tint(LumaPalette.amber)
+        }
+        .padding(16)
+        .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    @MainActor
+    private func saveNotifications() async {
+        let center = UNUserNotificationCenter.current()
+        do {
+            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            guard granted else {
+                permissionMessage = "Notifications are disabled in iOS Settings. You can enable them there whenever you like."
+                return
+            }
+            let identifiers = ["luma.morning", "luma.afternoon", "luma.evening"]
+            center.removePendingNotificationRequests(withIdentifiers: identifiers)
+            let schedules: [(Bool, Int, Int, String, String, String)] = [
+                (morningEnabled, 7, 0, "A new day begins", "Your sleep and overnight recovery are ready to explore.", "luma.morning"),
+                (afternoonEnabled, 14, 0, "Check in with your energy", "Take a moment to notice how your day is unfolding.", "luma.afternoon"),
+                (eveningEnabled, 21, 0, "Time to wind down", "Reflect on today and make space for recovery.", "luma.evening")
+            ]
+            for (enabled, hour, minute, title, body, identifier) in schedules where enabled {
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = body
+                content.sound = .default
+                var components = DateComponents()
+                components.hour = hour
+                components.minute = minute
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+                center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+            }
+            permissionMessage = "Your notification schedule has been saved on this device."
+        } catch {
+            permissionMessage = "LUMA could not save notifications. Please try again."
+        }
     }
 }
