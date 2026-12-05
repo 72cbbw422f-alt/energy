@@ -8,27 +8,35 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepDurationText = "—"
     @Published private(set) var hrvText = "—"
     @Published private(set) var restingHeartRateText = "—"
-    @Published private(set) var recoveryText = "—"
+    @Published private(set) var recoveryText = "Awaiting data"
     @Published private(set) var insight = "Connect Apple Health to begin building your personal picture of sleep, recovery and daily energy."
     @Published private(set) var sleepMessage = "Your sleep story will appear here when LUMA has access to your Apple Health sleep analysis."
     @Published private(set) var recoveryMessage = "Recovery insights will become more meaningful as LUMA learns your personal baseline."
     @Published private(set) var lastUpdatedText = "NO DATA YET"
+    @Published private(set) var hasHealthAccessFlowCompleted = false
 
     private let store = HKHealthStore()
 
+    var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
     func requestAccessAndRefresh() async {
-        guard HKHealthStore.isHealthDataAvailable() else { return }
-        let readTypes: Set<HKObjectType> = [
-            HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
-            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!,
-            HKObjectType.quantityType(forIdentifier: .restingHeartRate)!,
-            HKObjectType.quantityType(forIdentifier: .heartRate)!
+        guard isHealthDataAvailable else {
+            insight = "Apple Health data is not available on this device."
+            return
+        }
+        let identifiers: [HKObjectType?] = [
+            HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
+            HKObjectType.quantityType(forIdentifier: .restingHeartRate),
+            HKObjectType.quantityType(forIdentifier: .heartRate)
         ]
+        let readTypes = Set(identifiers.compactMap { $0 })
         do {
             try await store.requestAuthorization(toShare: [], read: readTypes)
+            hasHealthAccessFlowCompleted = true
             await refresh()
         } catch {
-            insight = "Health data access is not available yet. You can enable it later in Apple Health."
+            insight = "Health access could not be requested. You can try again in Settings."
         }
     }
 
@@ -42,28 +50,45 @@ final class HealthStore: ObservableObject {
             let hours = Int(seconds) / 3600
             let minutes = (Int(seconds) % 3600) / 60
             sleepDurationText = "\(hours)h \(minutes)m"
-            sleepMessage = "You logged \(sleepDurationText) of sleep. LUMA will build a more complete picture as more nights are recorded."
+            sleepMessage = "Your latest sleep window contains \(sleepDurationText) of recorded asleep time. Trends become more useful as more nights are collected."
+        } else {
+            sleepDurationText = "—"
+            sleepMessage = "No sleep samples were found in the latest 36 hours. Missing data is not treated as zero."
         }
-        if let value = results.1 { hrvText = "\(Int(value.rounded())) ms" }
-        if let value = results.2 { restingHeartRateText = "\(Int(value.rounded())) bpm" }
+
+        hrvText = results.1.map { "\(Int($0.rounded())) ms" } ?? "—"
+        restingHeartRateText = results.2.map { "\(Int($0.rounded())) bpm" } ?? "—"
 
         let hasRecovery = results.1 != nil || results.2 != nil
-        recoveryText = hasRecovery ? "Tracking" : "Awaiting data"
-        if hasRecovery {
-            recoveryMessage = "Your latest available readings are shown above. A personal recovery score will appear after enough consistent history has been collected."
-        }
-        // Do not fabricate a body-battery score before a validated personal-baseline model exists.
+        recoveryText = hasRecovery ? "Signals found" : "Awaiting data"
+        recoveryMessage = hasRecovery
+            ? "These are your latest available readings. LUMA will establish a personal baseline before presenting a recovery score."
+            : "No recent HRV or resting-heart-rate samples were found. LUMA will not invent values when data is missing."
+
+        insight = hasRecovery || results.0 != nil
+            ? "Your health signals are connected. LUMA is collecting a consistent history before calculating a meaningful energy estimate."
+            : "LUMA is ready. Allow Apple Health access and wear your Apple Watch to begin building your personal picture."
+
+        // Deliberately unavailable until the baseline and energy model are validated.
         bodyBattery = nil
         lastUpdatedText = "UPDATED \(Date.now.formatted(date: .omitted, time: .shortened).uppercased())"
     }
 
     private func latestSleep() async -> TimeInterval? {
-        let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!
-        let predicate = HKQuery.predicateForSamples(withStart: Calendar.current.date(byAdding: .day, value: -1, to: .now), end: .now)
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
+        let start = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                let asleepValues: Set<Int> = [
+                    HKCategoryValueSleepAnalysis.asleep.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepCore.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
+                    HKCategoryValueSleepAnalysis.asleepREM.rawValue
+                ]
                 let total = (samples as? [HKCategorySample] ?? [])
-                    .filter { $0.value != HKCategoryValueSleepAnalysis.inBed.rawValue }
+                    .filter { asleepValues.contains($0.value) }
                     .reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
                 continuation.resume(returning: total > 0 ? total : nil)
             }
@@ -73,7 +98,8 @@ final class HealthStore: ObservableObject {
 
     private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> Double? {
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return nil }
-        let predicate = HKQuery.predicateForSamples(withStart: Calendar.current.date(byAdding: .day, value: -7, to: .now), end: .now)
+        let start = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .now
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
