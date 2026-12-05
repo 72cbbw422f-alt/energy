@@ -238,6 +238,8 @@ final class HealthStore: ObservableObject {
                     let duration = session.reduce(0.0) {
                         $0 + $1.end.timeIntervalSince($1.start)
                     }
+                    nightlyTotals[wakeDate, default: 0] += duration
+                }
 
                 let output = nightlyTotals.keys.sorted().map {
                     SleepDaySummary(date: $0, asleepDuration: nightlyTotals[$0])
