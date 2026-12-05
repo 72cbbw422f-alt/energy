@@ -12,6 +12,10 @@
     <true/>
     <key>NSHealthShareUsageDescription</key>
     <string>LUMA reads your sleep and heart measurements to create your personal sleep, recovery and energy overview.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>healthkit</string>
+    </array>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UIUserInterfaceStyle</key>
