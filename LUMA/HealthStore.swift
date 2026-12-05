@@ -40,6 +40,9 @@ final class HealthStore: ObservableObject {
     @Published private(set) var restingHeartRateText = "—"
     @Published private(set) var hrvBaselineText = "Building baseline"
     @Published private(set) var restingHeartRateBaselineText = "Building baseline"
+    @Published private(set) var hrvDeviationText = "Not enough history"
+    @Published private(set) var restingHeartRateDeviationText = "Not enough history"
+    @Published private(set) var recoveryCoverageText = "0/30 days with readings"
     @Published private(set) var recoveryText = "Awaiting data"
     @Published private(set) var insight = "Connect Apple Health to begin building your personal picture of sleep, recovery and daily energy."
     @Published private(set) var sleepMessage = "Your sleep story will appear here when LUMA has access to your Apple Health sleep analysis."
@@ -113,6 +116,9 @@ final class HealthStore: ObservableObject {
 
         hrvBaselineText = baselineDescription(samples: results.2, unit: "ms")
         restingHeartRateBaselineText = baselineDescription(samples: results.3, unit: "bpm")
+        hrvDeviationText = deviationDescription(latest: results.0, baselineSamples: results.2, unit: "ms")
+        restingHeartRateDeviationText = deviationDescription(latest: results.1, baselineSamples: results.3, unit: "bpm")
+        recoveryCoverageText = "HRV \\(results.2.count)/30 days · Resting HR \\(results.3.count)/30 days"
 
         let hasRecovery = results.0 != nil || results.1 != nil
         let hasBaseline = results.2.count >= 7 && results.3.count >= 7
@@ -457,6 +463,22 @@ final class HealthStore: ObservableObject {
             }
             store.execute(query)
         }
+    }
+
+    /// Reports a neutral percentage difference from the rolling personal baseline.
+    /// No positive/negative recovery interpretation is inferred from this number.
+    private func deviationDescription(latest: Double?, baselineSamples: [Double], unit: String) -> String {
+        guard baselineSamples.count >= 7,
+              let latest,
+              latest.isFinite,
+              latest > 0 else {
+            return "Not enough history"
+        }
+        let baseline = baselineSamples.reduce(0, +) / Double(baselineSamples.count)
+        guard baseline > 0 else { return "Not enough history" }
+        let difference = ((latest - baseline) / baseline) * 100
+        let sign = difference > 0 ? "+" : ""
+        return "\\(sign)\\(Int(difference.rounded()))% vs baseline"
     }
 
     private func baselineDescription(samples: [Double], unit: String) -> String {
