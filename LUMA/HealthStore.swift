@@ -303,6 +303,36 @@ final class HealthStore: ObservableObject {
             ? "Your health signals are connected. LUMA is collecting a consistent history before calculating a meaningful energy estimate."
             : "LUMA is ready. Allow Apple Health access and wear your Apple Watch to begin building your personal picture."
 
+        // Let any MainActor diagnostic callbacks queued by the HealthKit
+        // completion handlers run before interpreting empty query results.
+        await Task.yield()
+
+        if failedHealthQueries.contains("latest sleep") {
+            sleepSessionText = "Sleep data unavailable"
+            sleepDurationText = "—"
+            timeInBedText = "—"
+            sleepMessage = "HealthKit could not retrieve the latest sleep samples. This is a query error, not evidence that no sleep was recorded."
+        } else if failedHealthQueries.contains("sleep history") {
+            sleepMessage += " Sleep history could not be refreshed because a HealthKit query failed."
+        }
+
+        if failedHealthQueries.contains("sleep stages") {
+            sleepStageSummary = "Sleep-stage data could not be retrieved from HealthKit."
+        }
+        if failedHealthQueries.contains("sleep regularity") {
+            sleepRegularityDetail = "Sleep timing could not be calculated because the HealthKit query failed."
+        }
+
+        let recoveryQueryFailed = failedHealthQueries.contains("recovery history") ||
+            failedHealthQueries.contains("latest recovery reading")
+        if recoveryQueryFailed {
+            recoveryMessage = "One or more HRV or resting-heart-rate queries failed. Missing readings in this refresh must not be interpreted as absent Health data."
+            if failedHealthQueries.contains("latest recovery reading") {
+                if results.0 == nil { hrvFreshnessText = "HealthKit query failed" }
+                if results.1 == nil { restingHeartRateFreshnessText = "HealthKit query failed" }
+            }
+        }
+
         // Deliberately unavailable until the baseline and energy model are validated.
         bodyBattery = nil
         if failedHealthQueries.isEmpty {
