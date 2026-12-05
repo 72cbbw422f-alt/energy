@@ -329,6 +329,32 @@ struct BodyBatteryModelChecks {
             "A negative sleep-session merge gap is rejected",
             SleepIntervalProcessing.sessions(from: sleepIntervals, maximumGap: -1).isEmpty
         )
+        let duplicateSourceIntervals = [
+            SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
+            SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(60 * 60), end: anchor.addingTimeInterval(3 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(3 * 3600), end: anchor.addingTimeInterval(5 * 3600))
+        ]
+        let deduplicatedSources = SleepIntervalProcessing.sessions(from: duplicateSourceIntervals)
+        let deduplicatedDuration = deduplicatedSources.flatMap { $0 }.reduce(0.0) {
+            $0 + $1.end.timeIntervalSince($1.start)
+        }
+        check(
+            "Duplicate and nested samples from multiple sources do not inflate asleep duration",
+            deduplicatedSources.count == 1 &&
+            deduplicatedSources[0].count == 1 &&
+            deduplicatedDuration == 5 * 3600
+        )
+        let reversedDeduplicatedSources = SleepIntervalProcessing.sessions(from: duplicateSourceIntervals.reversed())
+        let reversedDeduplicatedDuration = reversedDeduplicatedSources.flatMap { $0 }.reduce(0.0) {
+            $0 + $1.end.timeIntervalSince($1.start)
+        }
+        check(
+            "Cross-source sleep de-duplication is independent of sample order",
+            reversedDeduplicatedDuration == deduplicatedDuration &&
+            reversedDeduplicatedSources.count == deduplicatedSources.count
+        )
+
         let sleepCutoff = anchor.addingTimeInterval(8 * 3600)
         let completeAndOngoing = [
             SleepInterval(start: anchor, end: anchor.addingTimeInterval(7 * 3600)),
