@@ -1,0 +1,113 @@
+# LUMA — implementation blueprint
+
+## 1. Experience architecture
+
+### Home
+The home screen is an editorial, immersive status view rather than a grid of ordinary statistic cards.
+
+- Dominant animated Body Battery visualization.
+- Current energy value and a short plain-language status.
+- Small, carefully composed sleep and recovery summaries.
+- A contextual daily insight based only on available measurements.
+- Last synchronization time.
+
+### Sleep
+- Total sleep and time in bed, kept distinct.
+- Sleep-stage timeline when the source provides stage samples.
+- Sleep regularity and rolling 7-/30-day trends.
+- No fabricated stage estimates when samples are unavailable.
+
+### Recovery
+- HRV and resting heart rate with personal-baseline context.
+- Additional signals only when supported by device data and permissions.
+- Explain deviations without diagnosing illness.
+- Distinguish a missing reading from a concerning reading.
+
+### Body Battery
+- Range: 0–100.
+- Replenishment primarily during sleep and quiet recovery.
+- Drain influenced by activity and physiological strain signals where available.
+- Smooth, time-based curve; do not imply continuous measurement when samples are sparse.
+- Display confidence/data coverage and avoid false precision.
+
+## 2. Visual system — non-negotiable
+
+The approved LUMA concept image is the visual north star for every screen.
+
+### Palette
+- Background: near-black / midnight.
+- Primary energy: warm amber, copper and orange glow.
+- Text: warm white and muted cool grey.
+- Supporting tones: restrained charcoal and translucent dark surfaces.
+
+### Composition
+- Large, expressive data visualization before secondary metrics.
+- Organic curves, layered gradients, atmospheric depth and subtle bloom.
+- Premium typography with clear hierarchy.
+- Glass-like surfaces used sparingly.
+- Motion should feel calm, fluid and purposeful.
+
+### Prohibited drift
+- No generic health-dashboard template.
+- No bright green accent system.
+- No dense grids of identical cards.
+- No default SF Symbols-only visual identity.
+- No replacing the approved look with a conventional Apple Health clone.
+
+## 3. HealthKit data mapping
+
+Read only the types required and only after explicit user authorization.
+
+Potential inputs, subject to availability:
+- Sleep analysis and sleep stages.
+- Heart rate variability (SDNN).
+- Resting heart rate.
+- Heart rate.
+- Respiratory rate.
+- Wrist temperature, if supported by the device and data source.
+- Active energy and workouts.
+
+Important: availability varies by device, source, permissions and OS version. The UI must gracefully handle unavailable types.
+
+## 4. Body Battery model — initial proposal
+
+The first model should be a transparent estimate, not a black box.
+
+- Establish a rolling personal baseline after enough valid history exists.
+- Normalize each input against that person's baseline rather than population thresholds.
+- Use sleep/recovery signals for recharge and activity/strain signals for drain.
+- Cap the score at 0 and 100.
+- Reduce confidence when key inputs are missing or stale.
+- Show a provisional state until enough history exists.
+- Version the algorithm so changes can be compared during QA.
+
+Do not ship arbitrary medical thresholds. Initial weights must be calibrated against real device data and clearly documented.
+
+## 5. Notifications
+
+Initial schedule:
+- Morning: sleep and overnight recovery summary.
+- Afternoon: energy check-in when useful.
+- Evening: daily load and recovery-oriented wind-down summary.
+
+Requirements:
+- User-controlled schedule and categories.
+- Request notification permission contextually.
+- Avoid duplicate notifications.
+- Do not send misleading alerts when HealthKit data is missing or stale.
+- Notification content should be concise and privacy-conscious.
+
+## 6. QA acceptance criteria
+
+- App remains useful when HealthKit permission is denied.
+- Missing samples never appear as zero.
+- Sleep stages reconcile with source samples and time ranges.
+- HRV comparisons use consistent units and measurement context.
+- Body Battery curve is deterministic for the same input data and model version.
+- Notifications respect settings and do not duplicate after relaunch.
+- All screens preserve the approved visual language.
+- Test with real Apple Watch data, including incomplete nights and days with no workout.
+
+## 7. Build constraints
+
+The project should remain compatible with the current iPhone-first sideloading workflow. Keep the first milestone independent of a paid Apple Developer account where technically possible. HealthKit entitlements, signing and device deployment constraints must be verified early; do not claim HealthKit works in a build until it has been tested on-device.
