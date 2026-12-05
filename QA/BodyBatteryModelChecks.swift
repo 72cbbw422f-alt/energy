@@ -226,7 +226,7 @@ struct BodyBatteryModelChecks {
             SourceRecoveryHistoryPoint(date: anchor, value: 40, sourceIdentifier: "watch"),
             SourceRecoveryHistoryPoint(date: anchor, value: 42, sourceIdentifier: "watch"),
             SourceRecoveryHistoryPoint(date: anchor, value: 100, sourceIdentifier: "phone"),
-            SourceRecoveryHistoryPoint(date: anchor, value: 999, sourceIdentifier: "invalid-future-source"),
+            SourceRecoveryHistoryPoint(date: now.addingTimeInterval(60), value: 999, sourceIdentifier: "future-source"),
             SourceRecoveryHistoryPoint(date: anchor, value: 500, sourceIdentifier: "")
         ]
         let sourceBalanced = BodyBatteryModelV1.aggregateSourceBalancedDailyMedians(
@@ -234,7 +234,7 @@ struct BodyBatteryModelChecks {
         )
         check(
             "Daily recovery median gives each source one vote and rejects invalid source records",
-            sourceBalanced.count == 1 && sourceBalanced[0].value == 71
+            sourceBalanced.count == 1 && sourceBalanced[0].value == 70.5
         )
 
         let sleepDays = (0..<12).map { day in
