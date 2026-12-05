@@ -92,6 +92,13 @@ struct HomeView: View {
                 .font(.system(size: 10, weight: .medium, design: .rounded))
                 .foregroundStyle(LumaPalette.muted)
                 .padding(.top, 4)
+
+                Text(health.dataQueryStatusText)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(health.dataQueryStatusText.contains("failed")
+                        ? LumaPalette.amber
+                        : LumaPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 22)
             .padding(.top, 18)
