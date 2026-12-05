@@ -581,12 +581,12 @@ struct RecoveryView: View {
             VStack(spacing: 12) {
                 ZStack {
                     Circle().stroke(.white.opacity(0.07), lineWidth: 8).frame(width: 174, height: 174)
-                    Circle().trim(from: 0.10, to: 0.78)
-                        .stroke(AngularGradient(colors: [LumaPalette.amber.opacity(0.15), LumaPalette.gold, LumaPalette.teal.opacity(0.85)], center: .center),
-                                style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                    Circle()
+                        .stroke(LumaPalette.amber.opacity(0.28), lineWidth: 1)
                         .frame(width: 174, height: 174)
-                        .shadow(color: LumaPalette.amber.opacity(0.30), radius: 12)
+                    Circle()
+                        .stroke(.white.opacity(0.045), lineWidth: 8)
+                        .frame(width: 158, height: 158)
                     VStack(spacing: 6) {
                         Image(systemName: "heart.fill")
                             .font(.system(size: 19))
@@ -616,11 +616,11 @@ struct RecoveryView: View {
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.08), lineWidth: 1))
 
             HStack(spacing: 11) {
-                RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.teal)
+                RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.gold)
                 RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.amber)
             }
 
-            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal, unit: "ms")
+            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms")
             RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
 
             VStack(alignment: .leading, spacing: 13) {
@@ -711,7 +711,7 @@ struct TrendsView: View {
             .padding(18)
             .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
 
-            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal, unit: "ms")
+            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms")
             RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
 
             Text("Luckor i diagrammen betyder att det saknas registrerade mätvärden, inte att värdet varit noll.")
