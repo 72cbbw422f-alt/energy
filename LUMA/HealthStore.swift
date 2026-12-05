@@ -230,19 +230,11 @@ final class HealthStore: ObservableObject {
                     }
                 let sessions = SleepIntervalProcessing.sessions(from: intervals)
 
-                var nightlyTotals: [Date: TimeInterval] = [:]
-                for session in sessions {
-                    guard let finalInterval = session.last else { continue }
-                    let wakeDate = calendar.startOfDay(for: finalInterval.end)
-                    guard wakeDate >= firstVisibleDay else { continue }
-                    let duration = session.reduce(0.0) {
-                        $0 + $1.end.timeIntervalSince($1.start)
-                    }
-                    nightlyTotals[wakeDate, default: 0] += duration
-                }
-
-                let output = nightlyTotals.keys.sorted().map {
-                    SleepDaySummary(date: $0, asleepDuration: nightlyTotals[$0])
+                let dailyTotals = SleepHistoryAggregation.totals(
+                    for: sessions, calendar: calendar, firstVisibleDay: firstVisibleDay
+                )
+                let output = dailyTotals.map {
+                    SleepDaySummary(date: $0.date, asleepDuration: $0.duration)
                 }
                 continuation.resume(returning: output)
             }
