@@ -113,7 +113,11 @@ struct SleepView: View {
     var body: some View {
         DetailScaffold(title: "Sleep", subtitle: "Your night, in a new light.") {
             EnergyOrb(score: health.bodyBattery, compact: true).frame(height: 230)
-            LumaMetric(title: "TIME ASLEEP", value: health.sleepDurationText, detail: "Recorded asleep time · last 36 hours", symbol: "moon.stars")
+            LumaMetric(title: "TIME ASLEEP", value: health.sleepDurationText, detail: "Latest detected sleep session", symbol: "moon.stars")
+            HStack(spacing: 12) {
+                LumaMetric(title: "TIME IN BED", value: health.timeInBedText, detail: "Only when recorded", symbol: "bed.double")
+                LumaMetric(title: "SLEEP WINDOW", value: health.sleepSessionText, detail: "Start – end", symbol: "clock")
+            }
             VStack(alignment: .leading, spacing: 12) {
                 Text("SLEEP STAGES")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -131,7 +135,7 @@ struct SleepView: View {
                         .foregroundStyle(.white.opacity(0.78))
                         .lineSpacing(4)
                 }
-                Text("Timeline uses one Health source to avoid overlapping stage records. Only recorded stages are shown.")
+                Text("Timeline shows the latest detected session and uses one Health source to avoid conflicting stage records.")
                     .font(.system(size: 11))
                     .foregroundStyle(LumaPalette.muted)
             }
