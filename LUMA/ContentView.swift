@@ -149,6 +149,22 @@ struct RecoveryView: View {
                 LumaMetric(title: "HRV", value: health.hrvText, detail: "Latest sample", symbol: "waveform.path")
                 LumaMetric(title: "RESTING HEART", value: health.restingHeartRateText, detail: "Latest sample", symbol: "heart")
             }
+            VStack(alignment: .leading, spacing: 16) {
+                Text("PERSONAL BASELINE")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.8)
+                    .foregroundStyle(LumaPalette.muted)
+                baselineLine(title: "HRV · SDNN", value: health.hrvBaselineText)
+                Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
+                baselineLine(title: "RESTING HEART RATE", value: health.restingHeartRateBaselineText)
+                Text("LUMA needs repeated readings before comparing your recovery with your own normal range.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(LumaPalette.muted)
+                    .lineSpacing(3)
+            }
+            .padding(18)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
             Text(health.recoveryMessage)
                 .font(.system(size: 16, design: .serif))
                 .foregroundStyle(.white.opacity(0.8))
@@ -156,6 +172,20 @@ struct RecoveryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
         }
+    }
+}
+
+private func baselineLine(title: String, value: String) -> some View {
+    HStack(alignment: .firstTextBaseline) {
+        Text(title)
+            .font(.system(size: 10, weight: .medium, design: .rounded))
+            .tracking(0.8)
+            .foregroundStyle(LumaPalette.muted)
+        Spacer()
+        Text(value)
+            .font(.system(size: 12, weight: .medium, design: .rounded))
+            .foregroundStyle(LumaPalette.gold)
+            .multilineTextAlignment(.trailing)
     }
 }
 
