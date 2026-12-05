@@ -363,7 +363,10 @@ enum BodyBatteryModelV1 {
         }
 
         let age = now.timeIntervalSince(latest.date)
-        guard latest.value.isFinite, latest.value > 0, age >= 0 else {
+        guard now.timeIntervalSince1970.isFinite,
+              latest.date.timeIntervalSince1970.isFinite,
+              age.isFinite,
+              latest.value.isFinite, latest.value > 0, age >= 0 else {
             return NormalizedRecoverySignal(
                 signal: signal, latestValue: latest.value, latestDate: latest.date,
                 personalMedian: 0, robustScale: 0, normalizedDeviation: nil,
@@ -385,6 +388,7 @@ enum BodyBatteryModelV1 {
         ) ?? latestDay
         let grouped = Dictionary(grouping: history.filter {
             $0.value.isFinite && $0.value > 0 &&
+            $0.date.timeIntervalSince1970.isFinite &&
             $0.date >= windowStart && $0.date < latestDay && $0.date <= now
         }) { calendar.startOfDay(for: $0.date) }
 
@@ -547,7 +551,8 @@ extension BodyBatteryModelV1 {
         let valid = samples.filter {
             !$0.sourceIdentifier.isEmpty &&
             $0.value.isFinite && $0.value > 0 &&
-            $0.date <= now
+            $0.date.timeIntervalSince1970.isFinite &&
+            $0.date <= now && now.timeIntervalSince1970.isFinite
         }
         let byDay = Dictionary(grouping: valid) {
             calendar.startOfDay(for: $0.date)
@@ -577,10 +582,13 @@ extension BodyBatteryModelV1 {
     ) -> [SleepRecoveryObservation] {
         let sleepByDay = Dictionary(grouping: sleepDays.filter {
             $0.sleepDuration.isFinite && $0.sleepDuration > 0 &&
-            $0.wakeDate <= now
+            $0.wakeDate.timeIntervalSince1970.isFinite &&
+            $0.wakeDate <= now && now.timeIntervalSince1970.isFinite
         }) { calendar.startOfDay(for: $0.wakeDate) }
         let recoveryByDay = Dictionary(grouping: recoveryHistory.filter {
-            $0.value.isFinite && $0.value > 0 && $0.date <= now
+            $0.value.isFinite && $0.value > 0 &&
+            $0.date.timeIntervalSince1970.isFinite &&
+            $0.date <= now && now.timeIntervalSince1970.isFinite
         }) { calendar.startOfDay(for: $0.date) }
 
         return sleepByDay.keys.sorted().compactMap { day in
@@ -714,9 +722,23 @@ extension BodyBatteryModelV1 {
                 : sorted[middle]
         }
 
+        guard referenceDate.timeIntervalSince1970.isFinite,
+              now.timeIntervalSince1970.isFinite else {
+            return RecoveryTrendAssessment(
+                signal: signal, direction: .insufficientCoverage,
+                earlierMedian: nil, recentMedian: nil, change: nil,
+                earlierDays: 0, recentDays: 0
+            )
+        }
         let referenceDay = calendar.startOfDay(for: referenceDate)
-        let recentStart = calendar.date(byAdding: .day, value: -7, to: referenceDay)!
-        let earlierStart = calendar.date(byAdding: .day, value: -14, to: referenceDay)!
+        guard let recentStart = calendar.date(byAdding: .day, value: -7, to: referenceDay),
+              let earlierStart = calendar.date(byAdding: .day, value: -14, to: referenceDay) else {
+            return RecoveryTrendAssessment(
+                signal: signal, direction: .insufficientCoverage,
+                earlierMedian: nil, recentMedian: nil, change: nil,
+                earlierDays: 0, recentDays: 0
+            )
+        }
 
         let valid = history.filter {
             $0.value.isFinite && $0.value > 0 &&
