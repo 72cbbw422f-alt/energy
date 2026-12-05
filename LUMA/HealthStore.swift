@@ -111,7 +111,8 @@ final class HealthStore: ObservableObject {
                 }
                 if let beginning = currentStart, let end = currentEnd {
                     mergedDuration += end.timeIntervalSince(beginning)
-                }                continuation.resume(returning: mergedDuration > 0 ? mergedDuration : nil)
+                }
+                continuation.resume(returning: mergedDuration > 0 ? mergedDuration : nil)
             }
             store.execute(query)
         }
