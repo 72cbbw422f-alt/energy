@@ -354,6 +354,38 @@ struct BodyBatteryModelChecks {
             autumnTotals[0].duration == autumnEnd.timeIntervalSince(autumnStart)
         )
 
+
+        let napMorning = anchor.addingTimeInterval(8 * 3600)
+        let mainNight = [
+            SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(5 * 3600), end: anchor.addingTimeInterval(8 * 3600))
+        ]
+        let laterNap = [
+            SleepInterval(start: napMorning, end: napMorning.addingTimeInterval(45 * 60))
+        ]
+        let mainSleepSelection = SleepSessionSelection.latestMainSession(
+            from: [mainNight, laterNap]
+        )
+        check(
+            "A later short nap does not replace the latest principal sleep session",
+            mainSleepSelection?.start == anchor &&
+            mainSleepSelection?.asleepDuration == 7 * 3600
+        )
+        check(
+            "Nap-only data does not fabricate a principal sleep session",
+            SleepSessionSelection.latestMainSession(from: [laterNap]) == nil
+        )
+        let twoMainNights = [
+            mainNight,
+            [SleepInterval(start: anchor.addingTimeInterval(12 * 3600),
+                           end: anchor.addingTimeInterval(18 * 3600))]
+        ]
+        let latestMain = SleepSessionSelection.latestMainSession(from: twoMainNights)
+        check(
+            "The latest qualifying main sleep is selected by end time",
+            latestMain?.start == anchor.addingTimeInterval(12 * 3600)
+        )
+
         let sourceSamples = [
             SourceRecoveryHistoryPoint(date: anchor, value: 40, sourceIdentifier: "watch"),
             SourceRecoveryHistoryPoint(date: anchor, value: 42, sourceIdentifier: "watch"),
