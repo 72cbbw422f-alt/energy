@@ -72,8 +72,8 @@ struct HomeView: View {
                     .padding(.top, -2)
 
                 HStack(spacing: 8) {
-                    Image(systemName: "leaf.fill")
-                        .foregroundStyle(LumaPalette.teal)
+                    Image(systemName: "waveform.path.ecg")
+                        .foregroundStyle(LumaPalette.gold)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(health.bodyBattery == nil ? "Återhämtningsbilden byggs upp" : "Dagens återhämtning")
                             .font(.system(size: 15, weight: .semibold, design: .rounded))
@@ -92,9 +92,9 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
                     LinearGradient(colors: [
-                        LumaPalette.teal.opacity(0.20),
+                        LumaPalette.amber.opacity(0.15),
                         Color.white.opacity(0.045),
-                        LumaPalette.amber.opacity(0.10)
+                        LumaPalette.gold.opacity(0.07)
                     ], startPoint: .leading, endPoint: .trailing),
                     in: RoundedRectangle(cornerRadius: 22)
                 )
