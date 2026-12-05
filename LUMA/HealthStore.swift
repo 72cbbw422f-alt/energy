@@ -68,6 +68,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var healthUpdateMonitoringText = "Background Health updates not configured"
     @Published private(set) var dataQueryStatusText = "Health data has not been queried"
     private var failedHealthQueries = Set<String>()
+    private var activeRefreshGeneration = UUID()
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -188,6 +189,7 @@ final class HealthStore: ObservableObject {
     }
 
     private func performRefresh() async {
+        activeRefreshGeneration = UUID()
         failedHealthQueries.removeAll()
         dataQueryStatusText = "Updating Health data…"
 
@@ -290,9 +292,11 @@ final class HealthStore: ObservableObject {
         lastUpdatedText = "UPDATED \(Date.now.formatted(date: .omitted, time: .shortened).uppercased())"
     }
 
-    private func recordHealthQueryFailure(_ label: String) {
+    private func recordHealthQueryFailure(_ label: String, generation: UUID) {
+        // Ignore callbacks from an older refresh once a newer refresh has started.
+        guard generation == activeRefreshGeneration else { return }
         failedHealthQueries.insert(label)
-        dataQueryStatusText = "HealthKit query failed · \\(failedHealthQueries.sorted().joined(separator: ", "))"
+        dataQueryStatusText = "HealthKit query failed · \(failedHealthQueries.sorted().joined(separator: ", "))"
     }
 
     private func associationDescription(_ result: SleepRecoveryAssociation) -> String {
@@ -324,6 +328,7 @@ final class HealthStore: ObservableObject {
     /// Groups deduplicated asleep intervals into nights, assigning each complete
     /// session to the calendar date on which it ended (the wake date).
     private func sleepHistoryDays(days: Int) async -> [SleepDaySummary] {
+        let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
         let calendar = Calendar.current
         let firstVisibleDay = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -(days - 1), to: .now) ?? .now)
@@ -334,7 +339,7 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep history") }
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep history", generation: queryGeneration) }
                 }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
@@ -366,6 +371,7 @@ final class HealthStore: ObservableObject {
     /// Estimates typical sleep timing from complete, deduplicated sleep sessions.
     /// Bedtimes are normalized across midnight before taking the median.
     private func sleepRegularity(days: Int) async -> (bedtime: String, wakeTime: String, detail: String) {
+        let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
             return ("—", "—", "Sleep timing is unavailable.")
         }
@@ -375,7 +381,7 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep regularity") }
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep regularity", generation: queryGeneration) }
                 }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
@@ -449,13 +455,14 @@ final class HealthStore: ObservableObject {
     }
 
     private func latestSleepSession() async -> SleepSession? {
+        let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
         let windowStart = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest sleep") }
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest sleep", generation: queryGeneration) }
                 }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
@@ -506,6 +513,7 @@ final class HealthStore: ObservableObject {
 
 
     private func latestSleepStages(for session: SleepSession?) async -> [SleepStageSegment] {
+        let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
               let session else { return [] }
         let windowStart = session.start
@@ -514,7 +522,7 @@ final class HealthStore: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep stages") }
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep stages", generation: queryGeneration) }
                 }
                 let stageNames: [Int: String] = [
                     HKCategoryValueSleepAnalysis.asleepCore.rawValue: "Core",
@@ -548,13 +556,14 @@ final class HealthStore: ObservableObject {
     /// Returns one median per calendar day, preventing days with many samples
     /// from carrying more weight in the provisional baseline than sparse days.
     private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [RecoveryHistoryPoint] {
+        let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
         let start = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("recovery history") }
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("recovery history", generation: queryGeneration) }
                 }
                 let sourceSamples = (samples as? [HKQuantitySample] ?? []).map { sample in
                     SourceRecoveryHistoryPoint(
@@ -624,6 +633,7 @@ final class HealthStore: ObservableObject {
     }
 
     private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> LatestQuantityReading? {
+        let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return nil }
         let start = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
@@ -631,7 +641,7 @@ final class HealthStore: ObservableObject {
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { [weak self] _, samples, error in
                 if error != nil {
-                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest recovery reading") }
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest recovery reading", generation: queryGeneration) }
                 }
                 let sample = (samples as? [HKQuantitySample])?.first
                 let value = sample?.quantity.doubleValue(for: unit)
