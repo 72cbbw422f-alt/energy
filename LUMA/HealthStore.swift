@@ -225,40 +225,19 @@ final class HealthStore: ObservableObject {
                 ]
                 let intervals = (samples as? [HKCategorySample] ?? [])
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
-                    .map { (start: $0.startDate, end: min($0.endDate, Date.now)) }
-                    .filter { $0.end > $0.start }
-                    .sorted { $0.start < $1.start }
-
-                // First form the union of all intervals to remove duplicate records
-                // from multiple Health sources without losing stage transitions.
-                var merged: [(Date, Date)] = []
-                for interval in intervals {
-                    if let last = merged.last, interval.start <= last.1 {
-                        merged[merged.count - 1] = (last.0, max(last.1, interval.end))
-                    } else {
-                        merged.append((interval.start, interval.end))
+                    .map {
+                        SleepInterval(start: $0.startDate, end: min($0.endDate, Date.now))
                     }
-                }
-
-                // A gap longer than 90 minutes marks a new sleep session.
-                var sessions: [[(Date, Date)]] = []
-                for interval in merged {
-                    if let last = sessions.last?.last,
-                       interval.0.timeIntervalSince(last.1) <= 90 * 60 {
-                        sessions[sessions.count - 1].append(interval)
-                    } else {
-                        sessions.append([interval])
-                    }
-                }
+                let sessions = SleepIntervalProcessing.sessions(from: intervals)
 
                 var nightlyTotals: [Date: TimeInterval] = [:]
                 for session in sessions {
                     guard let finalInterval = session.last else { continue }
-                    let wakeDate = calendar.startOfDay(for: finalInterval.1)
+                    let wakeDate = calendar.startOfDay(for: finalInterval.end)
                     guard wakeDate >= firstVisibleDay else { continue }
-                    let duration = session.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
-                    nightlyTotals[wakeDate, default: 0] += duration
-                }
+                    let duration = session.reduce(0.0) {
+                        $0 + $1.end.timeIntervalSince($1.start)
+                    }
 
                 let output = nightlyTotals.keys.sorted().map {
                     SleepDaySummary(date: $0, asleepDuration: nightlyTotals[$0])
