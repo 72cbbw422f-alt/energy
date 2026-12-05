@@ -103,7 +103,7 @@ enum BodyBatteryModelV1 {
         }) { calendar.startOfDay(for: $0.date) }
 
         let values = grouped.values
-            .map { dayPoints in median(dayPoints.map(\\.value).sorted()) }
+            .map { dayPoints in median(dayPoints.map(\.value).sorted()) }
             .sorted()
         let center = values.isEmpty ? 0 : median(values)
 
