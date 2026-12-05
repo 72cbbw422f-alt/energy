@@ -281,6 +281,35 @@ struct BodyBatteryModelChecks {
             SleepInterval(start: anchor.addingTimeInterval(15 * 3600), end: anchor.addingTimeInterval(15 * 3600))
         ]
         let processedSleep = SleepIntervalProcessing.sessions(from: sleepIntervals)
+        let sleepCutoff = anchor.addingTimeInterval(8 * 3600)
+        let completeAndOngoing = [
+            SleepInterval(start: anchor, end: anchor.addingTimeInterval(7 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(7 * 3600), end: anchor.addingTimeInterval(9 * 3600)),
+            SleepInterval(start: anchor.addingTimeInterval(9 * 3600), end: anchor.addingTimeInterval(10 * 3600))
+        ]
+        let completedOnly = SleepIntervalProcessing.completedIntervals(
+            from: completeAndOngoing, through: sleepCutoff
+        )
+        check(
+            "Only fully ended sleep intervals enter completed-night aggregation",
+            completedOnly.count == 1 &&
+            completedOnly[0].start == anchor &&
+            completedOnly[0].end == anchor.addingTimeInterval(7 * 3600)
+        )
+        check(
+            "An interval ending exactly at the cutoff is considered complete",
+            SleepIntervalProcessing.completedIntervals(
+                from: [SleepInterval(start: anchor, end: sleepCutoff)],
+                through: sleepCutoff
+            ).count == 1
+        )
+        check(
+            "An in-progress interval is not shortened and promoted to a completed interval",
+            SleepIntervalProcessing.completedIntervals(
+                from: [SleepInterval(start: anchor, end: sleepCutoff.addingTimeInterval(1))],
+                through: sleepCutoff
+            ).isEmpty
+        )
         check(
             "Sleep intervals merge overlaps, preserve contiguous transitions and split gaps over 90 minutes",
             processedSleep.count == 2 &&
