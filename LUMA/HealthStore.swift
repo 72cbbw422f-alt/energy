@@ -341,12 +341,14 @@ final class HealthStore: ObservableObject {
         }
 
         let recoveryQueryFailed = failedHealthQueries.contains("recovery history") ||
-            failedHealthQueries.contains("latest recovery reading")
+            failedHealthQueries.contains("latest HRV reading")
         if recoveryQueryFailed {
             recoveryMessage = "One or more HRV or resting-heart-rate queries failed. Missing readings in this refresh must not be interpreted as absent Health data."
-            if failedHealthQueries.contains("latest recovery reading") {
-                if results.0 == nil { hrvFreshnessText = "HealthKit query failed" }
-                if results.1 == nil { restingHeartRateFreshnessText = "HealthKit query failed" }
+            if failedHealthQueries.contains("latest HRV reading"), results.0 == nil {
+                hrvFreshnessText = "HealthKit-fråga misslyckades"
+            }
+            if failedHealthQueries.contains("latest resting heart rate reading"), results.1 == nil {
+                restingHeartRateFreshnessText = "HealthKit-fråga misslyckades"
             }
         }
 
@@ -369,7 +371,8 @@ final class HealthStore: ObservableObject {
             case "sleep regularity": return "sömnrutiner"
             case "sleep stages": return "sömnstadier"
             case "recovery history": return "återhämtningshistorik"
-            case "latest recovery reading": return "senaste återhämtningsvärden"
+            case "latest HRV reading": return "senaste HRV-värdet"
+            case "latest resting heart rate reading": return "senaste vilopulsvärdet"
             default: return label
             }
         }
@@ -784,7 +787,11 @@ final class HealthStore: ObservableObject {
                     // This removes the race where an empty result was interpreted
                     // before the MainActor diagnostic task had executed.
                     Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure("latest recovery reading", generation: queryGeneration)
+                        self?.recordHealthQueryFailure(
+                            identifier == .heartRateVariabilitySDNN
+                                ? "latest HRV reading" : "latest resting heart rate reading",
+                            generation: queryGeneration
+                        )
                         continuation.resume(returning: nil)
                     }
                     return
