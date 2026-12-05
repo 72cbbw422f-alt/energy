@@ -145,12 +145,19 @@ final class HealthStore: ObservableObject {
         restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues, unit: "bpm")
         recoveryCoverageText = "HRV \(results.2.count)/30 days · Resting HR \(results.3.count)/30 days"
 
-        let hasRecovery = results.0 != nil || results.1 != nil
-        let hasBaseline = results.2.count >= 7 && results.3.count >= 7
-        recoveryText = hasBaseline ? "Baseline forming" : hasRecovery ? "Signals found" : "Awaiting data"
+        let hasRecovery = results.0 != nil || results.1 != nil || !results.2.isEmpty || !results.3.isEmpty
+        let hasAnyPersonalBaseline = results.2.count >= 7 || results.3.count >= 7
+        let hasBothPersonalBaselines = results.2.count >= 7 && results.3.count >= 7
+        recoveryText = hasAnyPersonalBaseline
+            ? (hasBothPersonalBaselines ? "Personal baselines available" : "Partial baseline available")
+            : hasRecovery ? "Building personal baseline" : "Awaiting data"
         recoveryMessage = hasRecovery
-            ? "These are your latest available readings. LUMA will establish a personal baseline before presenting a recovery score."
-            : "No recent HRV or resting-heart-rate samples were found. LUMA will not invent values when data is missing."
+            ? (hasBothPersonalBaselines
+                ? "Both HRV and resting-heart-rate histories have enough recorded days for provisional personal comparisons. These are descriptive trends, not clinical assessments."
+                : hasAnyPersonalBaseline
+                    ? "One recovery signal has enough recorded days for a provisional personal comparison. The other signal is still building its history."
+                    : "These are your available readings. LUMA needs at least seven distinct days for a provisional personal comparison and will not fill gaps with invented values.")
+            : "No HRV or resting-heart-rate history was found in the selected period. LUMA will not invent values when data is missing."
 
         insight = hasRecovery || sleepSession != nil
             ? "Your health signals are connected. LUMA is collecting a consistent history before calculating a meaningful energy estimate."
