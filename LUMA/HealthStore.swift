@@ -262,33 +262,18 @@ final class HealthStore: ObservableObject {
                 ]
                 let intervals = (samples as? [HKCategorySample] ?? [])
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
-                    .map { (start: $0.startDate, end: min($0.endDate, Date.now)) }
-                    .filter { $0.end > $0.start }
-                    .sorted { $0.start < $1.start }
-
-                var merged: [(Date, Date)] = []
-                for interval in intervals {
-                    if let last = merged.last, interval.start <= last.1 {
-                        merged[merged.count - 1] = (last.0, max(last.1, interval.end))
-                    } else {
-                        merged.append((interval.start, interval.end))
+                    .map {
+                        SleepInterval(start: $0.startDate, end: min($0.endDate, Date.now))
                     }
-                }
-
-                var sessions: [[(Date, Date)]] = []
-                for interval in merged {
-                    if let last = sessions.last?.last, interval.0.timeIntervalSince(last.1) <= 90 * 60 {
-                        sessions[sessions.count - 1].append(interval)
-                    } else {
-                        sessions.append([interval])
-                    }
-                }
+                let sessions = SleepIntervalProcessing.sessions(from: intervals)
 
                 // Exclude short naps; regularity describes the principal sleep period.
                 let mainSessions = sessions.compactMap { session -> (Date, Date)? in
                     guard let first = session.first, let last = session.last else { return nil }
-                    let duration = session.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
-                    return duration >= 3 * 60 * 60 ? (first.0, last.1) : nil
+                    let duration = session.reduce(0.0) {
+                        $0 + $1.end.timeIntervalSince($1.start)
+                    }
+                    return duration >= 3 * 60 * 60 ? (first.start, last.end) : nil
                 }.filter { $0.1 >= queryStart }
 
                 guard mainSessions.count >= 3 else {
@@ -356,34 +341,23 @@ final class HealthStore: ObservableObject {
                 let categories = (samples as? [HKCategorySample] ?? []).filter { $0.endDate > $0.startDate }
                 let asleep = categories
                     .filter { asleepValues.contains($0.value) }
-                    .map { (start: max($0.startDate, windowStart), end: min($0.endDate, Date.now)) }
-                    .filter { $0.end > $0.start }
-                    .sorted { $0.start < $1.start }
-
-                // Merge duplicates across sources, then split distinct sessions at gaps over 90 minutes.
-                var merged: [(Date, Date)] = []
-                for interval in asleep {
-                    if let last = merged.last, interval.start <= last.1 {
-                        merged[merged.count - 1] = (last.0, max(last.1, interval.end))
-                    } else {
-                        merged.append((interval.start, interval.end))
+                    .map {
+                        SleepInterval(
+                            start: max($0.startDate, windowStart),
+                            end: min($0.endDate, Date.now)
+                        )
                     }
-                }
-                var groups: [[(Date, Date)]] = []
-                for interval in merged {
-                    if let last = groups.last?.last, interval.0.timeIntervalSince(last.1) <= 90 * 60 {
-                        groups[groups.count - 1].append(interval)
-                    } else {
-                        groups.append([interval])
-                    }
-                }
-                guard let latest = groups.max(by: { ($0.last?.1 ?? .distantPast) < ($1.last?.1 ?? .distantPast) }),
-                      let first = latest.first, let last = latest.last else {
+                let groups = SleepIntervalProcessing.sessions(from: asleep)
+                guard let latest = groups.max(by: {
+                    ($0.last?.end ?? .distantPast) < ($1.last?.end ?? .distantPast)
+                }), let first = latest.first, let last = latest.last else {
                     continuation.resume(returning: nil)
                     return
                 }
 
-                let asleepDuration = latest.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
+                let asleepDuration = latest.reduce(0.0) {
+                    $0 + $1.end.timeIntervalSince($1.start)
+                }
                 let bedValue = HKCategoryValueSleepAnalysis.inBed.rawValue
                 let bedIntervals = categories.filter { $0.value == bedValue }
                     .map { (start: $0.startDate, end: $0.endDate) }
@@ -405,7 +379,7 @@ final class HealthStore: ObservableObject {
                     total += current.end.timeIntervalSince(current.start)
                     return total > 0 ? total : nil
                 }()
-                continuation.resume(returning: SleepSession(start: first.0, end: last.1, asleepDuration: asleepDuration, timeInBed: timeInBed))
+                continuation.resume(returning: SleepSession(start: first.start, end: last.end, asleepDuration: asleepDuration, timeInBed: timeInBed))
             }
             store.execute(query)
         }
