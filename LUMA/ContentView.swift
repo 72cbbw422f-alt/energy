@@ -471,8 +471,15 @@ struct SleepHistoryBars: View {
 struct SleepStageTimeline: View {
     let segments: [SleepStageSegment]
 
-    private var rangeStart: Date { segments.map(\.start).min() ?? .now }
-    private var rangeEnd: Date { segments.map(\.end).max() ?? .now }
+    private var orderedSegments: [SleepStageSegment] {
+        segments.filter { $0.end > $0.start }.sorted {
+            if $0.start == $1.start { return $0.end < $1.end }
+            return $0.start < $1.start
+        }
+    }
+
+    private var rangeStart: Date { orderedSegments.first?.start ?? .now }
+    private var rangeEnd: Date { orderedSegments.map(\.end).max() ?? .now }
     private var totalDuration: TimeInterval { max(rangeEnd.timeIntervalSince(rangeStart), 1) }
 
     var body: some View {
@@ -480,15 +487,20 @@ struct SleepStageTimeline: View {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.055))
-                    ForEach(segments) { segment in
-                        let leading = CGFloat(segment.start.timeIntervalSince(rangeStart) / totalDuration) * proxy.size.width
-                        let width = max(3, CGFloat(segment.end.timeIntervalSince(segment.start) / totalDuration) * proxy.size.width)
-                        Capsule()
-                            .fill(color(for: segment.stage))
-                            .frame(width: min(width, proxy.size.width - leading), height: 22)
-                            .offset(x: leading)
+                    ForEach(orderedSegments) { segment in
+                        let start = min(max(segment.start.timeIntervalSince(rangeStart), 0), totalDuration)
+                        let end = min(max(segment.end.timeIntervalSince(rangeStart), 0), totalDuration)
+                        let leading = CGFloat(start / totalDuration) * proxy.size.width
+                        let width = max(0, CGFloat(end - start) / totalDuration * proxy.size.width)
+                        if width > 0 {
+                            Capsule()
+                                .fill(color(for: segment.stage))
+                                .frame(width: width, height: 22)
+                                .offset(x: leading)
+                        }
                     }
                 }
+                .clipShape(Capsule())
             }
             .frame(height: 22)
 
@@ -500,11 +512,14 @@ struct SleepStageTimeline: View {
             .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
             .foregroundStyle(LumaPalette.muted)
 
-            HStack(spacing: 12) {
-                legend("Deep", color: color(for: "Deep"))
-                legend("Core", color: color(for: "Core"))
+            HStack(spacing: 0) {
+                legend("Djupsömn", color: color(for: "Deep"))
+                Spacer(minLength: 5)
+                legend("Lätt sömn", color: color(for: "Core"))
+                Spacer(minLength: 5)
                 legend("REM", color: color(for: "REM"))
-                legend("Other", color: color(for: "Unspecified"))
+                Spacer(minLength: 5)
+                legend("Övrigt", color: color(for: "Unspecified"))
             }
         }
     }
@@ -519,11 +534,13 @@ struct SleepStageTimeline: View {
     }
 
     private func legend(_ title: String, color: Color) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Circle().fill(color).frame(width: 6, height: 6)
             Text(title)
-                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .font(.system(size: 8, weight: .medium, design: .rounded))
                 .foregroundStyle(LumaPalette.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
     }
 }
@@ -720,9 +737,21 @@ struct RecoveryHistoryBars: View {
         }
     }
 
-    private var maximum: Double {
-        max(points.map(\.value).max() ?? 1, 1)
+    private var validValues: [Double] {
+        points.map(\.value).filter { $0.isFinite && $0 > 0 }
     }
+
+    private var lowerBound: Double {
+        guard let minimum = validValues.min() else { return 0 }
+        return max(0, minimum * 0.88)
+    }
+
+    private var upperBound: Double {
+        guard let maximum = validValues.max() else { return 1 }
+        return max(maximum * 1.12, lowerBound + 1)
+    }
+
+    private var displayRange: Double { max(upperBound - lowerBound, 1) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -732,29 +761,42 @@ struct RecoveryHistoryBars: View {
                     .tracking(1.5)
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
-                Text("\(points.count)/30 DAYS")
+                Text("\(validValues.count)/30 DAGAR")
                     .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(LumaPalette.muted)
             }
 
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(visibleDates, id: \.self) { date in
-                    let point = points.first { Calendar.current.isDate($0.date, inSameDayAs: date) }
+                    let point = points.first {
+                        Calendar.current.isDate($0.date, inSameDayAs: date) &&
+                        $0.value.isFinite && $0.value > 0
+                    }
                     RoundedRectangle(cornerRadius: 2)
                         .fill(point == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
                         .frame(maxWidth: .infinity)
-                        .frame(height: point.map { max(4, CGFloat($0.value / maximum) * 54) } ?? 3)
+                        .frame(height: point.map {
+                            max(4, CGFloat(($0.value - lowerBound) / displayRange) * 54)
+                        } ?? 3)
                         .accessibilityLabel(point.map {
                             "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0.value.rounded()))"
-                        } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): no reading")
+                        } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen mätning")
                 }
             }
             .frame(height: 56, alignment: .bottom)
 
             HStack {
+                Text(validValues.min().map { Int($0.rounded()).formatted() } ?? "—")
+                Spacer()
+                Text(validValues.max().map { Int($0.rounded()).formatted() } ?? "—")
+            }
+            .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
+            .foregroundStyle(LumaPalette.muted)
+
+            HStack {
                 Text(visibleDates.first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
                 Spacer()
-                Text("TODAY")
+                Text("IDAG")
             }
             .font(.system(size: 9, weight: .medium, design: .rounded))
             .foregroundStyle(LumaPalette.muted)
