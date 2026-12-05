@@ -139,8 +139,11 @@ The current app collects sleep, HRV, resting heart rate and heart rate. It does 
 A first isolated preprocessing primitive now exists in `HealthStore.swift` as `BodyBatteryModelV1` (version `0.1.0-precalibration`). It:
 - Deduplicates the dated daily history to one value per calendar day.
 - Uses the median and median absolute deviation (MAD), scaled by 1.4826, for a robust personal reference and normalized deviation.
+- Collapses multiple records on a calendar day to that day's median, so duplicate timestamps or sampling density cannot choose the reference value.
+- Excludes the latest measurement's calendar day from its own reference history, preventing same-day data leakage and keeping the comparison anchored to completed prior days.
 - Rejects invalid/non-positive values and future-dated history.
-- Requires 14 distinct history days and a latest measurement no older than 48 hours before exposing a normalized deviation.
+- Requires 14 distinct completed history days and a latest measurement no older than 48 hours before exposing a normalized deviation.
+- Accepts an injected calendar in the calculation helper so date-boundary behavior can be tested deterministically.
 - Returns explicit availability diagnostics; a flat/near-flat history is marked invalid rather than dividing by zero.
 
 These 14-day and 48-hour gates are conservative engineering defaults for this isolated prototype, not clinically validated thresholds. The helper is not connected to the UI, does not combine signals, does not assign weights, and cannot produce a Body Battery score. The normalization direction is intentionally neutral: positive and negative deviations are diagnostics, not good/bad labels.
