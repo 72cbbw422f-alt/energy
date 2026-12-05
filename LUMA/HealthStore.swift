@@ -99,9 +99,8 @@ final class HealthStore: ObservableObject {
                 var currentStart: Date?
                 var currentEnd: Date?
                 for interval in intervals {
-                    if let end = currentEnd, let beginning = currentStart, interval.start <= end {
+                    if let end = currentEnd, interval.start <= end {
                         currentEnd = max(end, interval.end)
-                        _ = beginning
                     } else {
                         if let beginning = currentStart, let end = currentEnd {
                             mergedDuration += end.timeIntervalSince(beginning)
