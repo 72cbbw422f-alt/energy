@@ -65,6 +65,8 @@ final class HealthStore: ObservableObject {
     private var backgroundObserversStarted = false
     private var backgroundDeliveryResponses = Set<String>()
     private var backgroundDeliveryFailures = Set<String>()
+    private var backgroundDeliveryConfigured = Set<String>()
+    private var backgroundDeliveryInFlight = Set<String>()
     @Published private(set) var healthUpdateMonitoringText = "Background Health updates not configured"
     @Published private(set) var dataQueryStatusText = "Health data has not been queried"
     private var failedHealthQueries = Set<String>()
@@ -98,52 +100,57 @@ final class HealthStore: ObservableObject {
     /// Background delivery is best-effort and remains subject to iOS scheduling,
     /// HealthKit authorization, app capabilities and device state.
     private func startHealthUpdateObservers(for readTypes: Set<HKObjectType>) {
-        guard isHealthDataAvailable, !backgroundObserversStarted else { return }
+        guard isHealthDataAvailable else { return }
 
         let observedTypes = readTypes.compactMap { $0 as? HKSampleType }
         guard !observedTypes.isEmpty else {
             healthUpdateMonitoringText = "No Health data types available to monitor"
             return
         }
-        // This method is MainActor-isolated, so the guard and state change are
-        // atomic with respect to other setup attempts.
-        backgroundObserversStarted = true
+
+        // Observer queries are installed once. Background-delivery registration
+        // is tracked separately so failed registrations can be retried later.
+        if !backgroundObserversStarted {
+            backgroundObserversStarted = true
+            for sampleType in observedTypes {
+                let observer = HKObserverQuery(sampleType: sampleType, predicate: nil) { [weak self] _, completionHandler, error in
+                    Task { @MainActor [weak self] in
+                        defer { completionHandler() }
+                        guard let self else { return }
+                        guard error == nil else {
+                            self.healthUpdateMonitoringText = "Health update monitoring needs attention"
+                            return
+                        }
+                        await self.refresh()
+                    }
+                }
+                healthObservers.append(observer)
+                store.execute(observer)
+            }
+        }
 
         for sampleType in observedTypes {
-            let observer = HKObserverQuery(sampleType: sampleType, predicate: nil) { [weak self] _, completionHandler, error in
-                // HealthKit's completion handler is released after the refresh
-                // work has finished, including the error path. This gives the
-                // app's background refresh a chance to consume the new samples.
-                Task { @MainActor [weak self] in
-                    defer { completionHandler() }
-                    guard let self else { return }
-                    guard error == nil else {
-                        self.healthUpdateMonitoringText = "Health update monitoring needs attention"
-                        return
-                    }
-                    await self.refresh()
-                }
-            }
-            healthObservers.append(observer)
-            store.execute(observer)
+            let identifier = sampleType.identifier
+            guard !backgroundDeliveryConfigured.contains(identifier),
+                  !backgroundDeliveryInFlight.contains(identifier) else { continue }
+            backgroundDeliveryInFlight.insert(identifier)
 
             store.enableBackgroundDelivery(for: sampleType, frequency: .hourly) { [weak self] success, error in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
-                    let identifier = sampleType.identifier
+                    self.backgroundDeliveryInFlight.remove(identifier)
                     self.backgroundDeliveryResponses.insert(identifier)
-                    if !success || error != nil {
-                        self.backgroundDeliveryFailures.insert(identifier)
-                    } else {
+                    if success && error == nil {
+                        self.backgroundDeliveryConfigured.insert(identifier)
                         self.backgroundDeliveryFailures.remove(identifier)
+                    } else {
+                        self.backgroundDeliveryConfigured.remove(identifier)
+                        self.backgroundDeliveryFailures.insert(identifier)
                     }
 
-                    // Publish one stable aggregate result after every requested
-                    // type has answered; a late success cannot hide another
-                    // type's failure.
                     guard self.backgroundDeliveryResponses.count >= observedTypes.count else { return }
                     if !self.backgroundDeliveryFailures.isEmpty {
-                        self.healthUpdateMonitoringText = "Background delivery unavailable for some data · opens refresh still active"
+                        self.healthUpdateMonitoringText = "Some background updates need retry · foreground refresh remains active"
                     } else {
                         self.healthUpdateMonitoringText = "Health updates monitored · iOS controls delivery timing"
                     }
@@ -152,7 +159,18 @@ final class HealthStore: ObservableObject {
         }
     }
 
+    private func configureHealthMonitoringIfNeeded() {
+        let identifiers: [HKObjectType?] = [
+            HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+            HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
+            HKObjectType.quantityType(forIdentifier: .restingHeartRate),
+            HKObjectType.quantityType(forIdentifier: .heartRate)
+        ]
+        startHealthUpdateObservers(for: Set(identifiers.compactMap { $0 }))
+    }
+
     func refresh() async {
+        configureHealthMonitoringIfNeeded()
         if refreshInProgress {
             refreshAgainRequested = true
             return
