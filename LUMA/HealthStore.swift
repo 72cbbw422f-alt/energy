@@ -309,9 +309,8 @@ final class HealthStore: ObservableObject {
             ? "Your health signals are connected. LUMA is collecting a consistent history before calculating a meaningful energy estimate."
             : "LUMA is ready. Allow Apple Health access and wear your Apple Watch to begin building your personal picture."
 
-        // Let any MainActor diagnostic callbacks queued by the HealthKit
-        // completion handlers run before interpreting empty query results.
-        await Task.yield()
+        // Every query-error path records its diagnostic on MainActor before
+        // resuming its continuation, so no scheduling yield is needed here.
 
         if failedHealthQueries.contains("latest sleep") {
             sleepSessionText = "Sleep data unavailable"
@@ -341,10 +340,13 @@ final class HealthStore: ObservableObject {
 
         // Deliberately unavailable until the baseline and energy model are validated.
         bodyBattery = nil
+        let updateTime = Date.now.formatted(date: .omitted, time: .shortened).uppercased()
         if failedHealthQueries.isEmpty {
             dataQueryStatusText = "Health data updated"
+            lastUpdatedText = "UPDATED \(updateTime)"
+        } else {
+            lastUpdatedText = "PARTIAL · \(updateTime)"
         }
-        lastUpdatedText = "UPDATED \(Date.now.formatted(date: .omitted, time: .shortened).uppercased())"
     }
 
     private func recordHealthQueryFailure(_ label: String, generation: UUID) {
