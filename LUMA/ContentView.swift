@@ -319,8 +319,8 @@ struct RecoveryView: View {
     var body: some View {
         DetailScaffold(title: "Recovery", subtitle: "Listen to what your body is telling you.") {
             HStack(spacing: 12) {
-                LumaMetric(title: "HRV", value: health.hrvText, detail: "Latest sample", symbol: "waveform.path")
-                LumaMetric(title: "RESTING HEART", value: health.restingHeartRateText, detail: "Latest sample", symbol: "heart")
+                LumaMetric(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path")
+                LumaMetric(title: "RESTING HEART", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart")
             }
             VStack(alignment: .leading, spacing: 16) {
                 Text("PERSONAL BASELINE")
