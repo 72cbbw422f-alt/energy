@@ -741,15 +741,15 @@ struct MoreView: View {
 
     private var monitoringDescription: String {
         switch health.healthUpdateMonitoringText {
-        case "Background Health updates not configured":
+        case "Bakgrundsuppdatering av Hälsa är inte konfigurerad":
             return "Bakgrundsuppdatering är inte konfigurerad."
-        case "No Health data types available to monitor":
+        case "Inga hälsodatatyper är tillgängliga för bevakning":
             return "Inga HealthKit-datakällor kunde bevakas."
-        case "Health update monitoring needs attention":
+        case "Bakgrundsbevakningen av hälsodata behöver kontrolleras":
             return "Bakgrundsbevakningen behöver kontrolleras."
-        case "Some background updates need retry · foreground refresh remains active":
+        case "Vissa bakgrundsuppdateringar behöver försöka igen · uppdatering när appen används fungerar":
             return "Vissa bakgrundsuppdateringar behöver försökas igen. Hämtning när appen används är fortfarande aktiv."
-        case "Health updates monitored · iOS controls delivery timing":
+        case "Hälsodata bevakas · iOS styr när uppdateringar levereras":
             return "HealthKit-bevakning är registrerad. iOS bestämmer när bakgrundsuppdateringar levereras."
         default:
             return health.healthUpdateMonitoringText
