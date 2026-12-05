@@ -280,6 +280,44 @@ struct BodyBatteryModelChecks {
         )
 
 
+        let clippedStageWindow = SleepInterval(
+            start: anchor.addingTimeInterval(2 * 3600),
+            end: anchor.addingTimeInterval(6 * 3600)
+        )
+        let clippedStageRecords = [
+            SleepStageRecord(
+                stage: "Core", start: anchor, end: anchor.addingTimeInterval(3 * 3600),
+                sourceIdentifier: "clip-source"
+            ),
+            SleepStageRecord(
+                stage: "Deep", start: anchor.addingTimeInterval(3 * 3600),
+                end: anchor.addingTimeInterval(7 * 3600), sourceIdentifier: "clip-source"
+            ),
+            SleepStageRecord(
+                stage: "REM", start: anchor.addingTimeInterval(7 * 3600),
+                end: anchor.addingTimeInterval(8 * 3600), sourceIdentifier: "clip-source"
+            )
+        ]
+        let clippedStages = SleepStageSourceSelection.resolve(
+            clippedStageRecords, within: clippedStageWindow
+        )
+        check(
+            "Sleep-stage intervals are clipped to the selected sleep-session window",
+            clippedStages.count == 2 &&
+            clippedStages.first?.start == clippedStageWindow.start &&
+            clippedStages.last?.end == clippedStageWindow.end
+        )
+        check(
+            "Resolved sleep stages never overlap and remain inside the session window",
+            clippedStages.allSatisfy {
+                $0.start >= clippedStageWindow.start && $0.end <= clippedStageWindow.end &&
+                $0.end > $0.start
+            } &&
+            zip(clippedStages, clippedStages.dropFirst()).allSatisfy {
+                $0.end <= $1.start
+            }
+        )
+
         let overlapAnchor = anchor.addingTimeInterval(20 * 3600)
         let overlappingStageRecords = [
             SleepStageRecord(stage: "REM", start: overlapAnchor, end: overlapAnchor.addingTimeInterval(2 * 3600), sourceIdentifier: "single-source"),
