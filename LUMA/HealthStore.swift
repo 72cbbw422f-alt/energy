@@ -300,8 +300,8 @@ final class HealthStore: ObservableObject {
         )
         sleepHRVAssociationText = associationDescription(hrvAssociation)
         sleepRestingHeartRateAssociationText = associationDescription(restingAssociation)
-        let hrvDailyValues = results.2.map(\.value)
-        let restingDailyValues = results.3.map(\.value)
+        let hrvDailyValues = hrvBaselineHistory.map(\.value)
+        let restingDailyValues = restingBaselineHistory.map(\.value)
         hrvBaselineText = baselineDescription(samples: hrvDailyValues, unit: "ms")
         restingHeartRateBaselineText = baselineDescription(samples: restingDailyValues, unit: "bpm")
         hrvObservedRangeText = observedRangeDescription(samples: hrvDailyValues, unit: "ms")
@@ -310,10 +310,10 @@ final class HealthStore: ObservableObject {
         restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues, unit: "bpm")
         let hrvHistoryCoverage = failedHealthQueries.contains("recovery history")
             ? "HRV: hämtning misslyckades"
-            : "HRV: \(results.2.count)/30 dagar"
+            : "HRV: \(hrvHistory.count)/30 dagar"
         let restingHistoryCoverage = failedHealthQueries.contains("recovery history")
             ? "Vilopuls: hämtning misslyckades"
-            : "Vilopuls: \(results.3.count)/30 dagar"
+            : "Vilopuls: \(restingHeartRateHistory.count)/30 dagar"
         recoveryCoverageText = "\(hrvHistoryCoverage) · \(restingHistoryCoverage)"
 
         let hasRecovery = results.0 != nil || results.1 != nil || !results.2.isEmpty || !results.3.isEmpty
@@ -689,9 +689,9 @@ final class HealthStore: ObservableObject {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
         let calendar = Calendar.current
-        // Use calendar-day boundaries, matching the 30 dates shown in the UI.
-        // A rolling now-minus-30-days timestamp can span 31 local dates and
-        // incorrectly inflate the baseline/coverage count.
+        // Use inclusive local calendar-day boundaries. Callers may request
+        // 31 dates so the model can use 30 completed dates before today while
+        // the chart separately presents its 30-date display window.
         let today = calendar.startOfDay(for: .now)
         let firstVisibleDay = calendar.date(byAdding: .day, value: -(days - 1), to: today) ?? today
         let predicate = HKQuery.predicateForSamples(withStart: firstVisibleDay, end: .now)
