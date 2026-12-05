@@ -76,6 +76,10 @@ The user-supplied three-screen LUMA reference image (home energy ring with sunri
 - `HomeView` now uses a centered LUMA identity, three compact signal panels (sleep, HRV, resting heart rate), a recovery-context banner and a daily-focus panel with the approved dark/glass/amber visual language. Supporting teal is limited to a contextual recovery accent.
 - The supplied reference shows additional recovery and sleep visualizations; the current implementation is still a partial visual translation, not a pixel-identical reproduction. Sleep and Recovery screens still need a dedicated design pass, and the final result requires a built iOS app and device review.
 
+- The Sleep screen has been restructured around a latest-night hero, sleep-stage timeline, seven-/30-day history, and sleep-regularity panel. All values remain bound to HealthStore outputs; empty history is described as missing records, not zero.
+- The Recovery screen now uses a decorative amber/teal orbital motif around the actual HRV reading, followed by separate HRV/resting-heart-rate signal cards, 30-day histories, personal baselines and the clearly qualified experimental same-date association. The orbital arc is decorative only and is not a recovery score or readiness gauge.
+- Navigation now exposes five destinations: Today, Sleep, Recovery, Trends and More. Trends reuses existing sleep/HRV/resting-heart-rate history data; More provides access to settings. These are native SwiftUI tab items, not a custom pixel-matched bottom bar.
+
 ### Prohibited drift
 - No generic health-dashboard template.
 - No bright green accent system.
