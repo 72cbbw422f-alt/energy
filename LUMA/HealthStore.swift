@@ -257,12 +257,13 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue
                 ]
-                let intervals = (samples as? [HKCategorySample] ?? [])
+                let rawIntervals = (samples as? [HKCategorySample] ?? [])
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
-                    .map {
-                        SleepInterval(start: $0.startDate, end: min($0.endDate, Date.now))
-                    }
-                let sessions = SleepIntervalProcessing.sessions(from: intervals)
+                    .map { SleepInterval(start: $0.startDate, end: $0.endDate) }
+                let completedIntervals = SleepIntervalProcessing.completedIntervals(
+                    from: rawIntervals, through: Date.now
+                )
+                let sessions = SleepIntervalProcessing.sessions(from: completedIntervals)
 
                 let dailyTotals = SleepHistoryAggregation.principalTotals(
                     for: sessions, calendar: calendar, firstVisibleDay: firstVisibleDay
@@ -294,12 +295,13 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue
                 ]
-                let intervals = (samples as? [HKCategorySample] ?? [])
+                let rawIntervals = (samples as? [HKCategorySample] ?? [])
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
-                    .map {
-                        SleepInterval(start: $0.startDate, end: min($0.endDate, Date.now))
-                    }
-                let sessions = SleepIntervalProcessing.sessions(from: intervals)
+                    .map { SleepInterval(start: $0.startDate, end: $0.endDate) }
+                let completedIntervals = SleepIntervalProcessing.completedIntervals(
+                    from: rawIntervals, through: Date.now
+                )
+                let sessions = SleepIntervalProcessing.sessions(from: completedIntervals)
 
                 // Keep one qualifying principal session per local wake date.
                 // This prevents a second long sleep period on the same date
@@ -371,15 +373,14 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue
                 ]
                 let categories = (samples as? [HKCategorySample] ?? []).filter { $0.endDate > $0.startDate }
-                let asleep = categories
+                let queryNow = Date.now
+                let rawAsleep = categories
                     .filter { asleepValues.contains($0.value) }
-                    .map {
-                        SleepInterval(
-                            start: max($0.startDate, windowStart),
-                            end: min($0.endDate, Date.now)
-                        )
-                    }
-                let groups = SleepIntervalProcessing.sessions(from: asleep)
+                    .map { SleepInterval(start: max($0.startDate, windowStart), end: $0.endDate) }
+                let completedAsleep = SleepIntervalProcessing.completedIntervals(
+                    from: rawAsleep, through: queryNow
+                )
+                let groups = SleepIntervalProcessing.sessions(from: completedAsleep)
                 guard let latest = SleepSessionSelection.latestMainSession(from: groups) else {
                     continuation.resume(returning: nil)
                     return
