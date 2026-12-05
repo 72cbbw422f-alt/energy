@@ -380,7 +380,8 @@ struct SleepView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
 
             Text(health.sleepMessage)
@@ -577,7 +578,7 @@ struct RecoveryView: View {
     @ObservedObject var health: HealthStore
 
     var body: some View {
-        DetailScaffold(title: "Återhämtning", subtitle: "Små signaler. Ett personligt sammanhang.") {
+        DetailScaffold(title: "Återhämtning", subtitle: "Små signaler. Ett personligt sammanhang.", symbol: "heart.fill") {
             VStack(spacing: 12) {
                 ZStack {
                     Circle().stroke(.white.opacity(0.07), lineWidth: 8).frame(width: 174, height: 174)
@@ -609,11 +610,11 @@ struct RecoveryView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .background(
-                LinearGradient(colors: [LumaPalette.surface, LumaPalette.amber.opacity(0.11), Color.black.opacity(0.12)],
-                               startPoint: .top, endPoint: .bottom),
+                LinearGradient(colors: [LumaPalette.surface, LumaPalette.amber.opacity(0.16), Color.black.opacity(0.12)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 24)
             )
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(LumaPalette.gold.opacity(0.13), lineWidth: 1))
 
             HStack(spacing: 11) {
                 RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.gold)
@@ -682,8 +683,8 @@ private struct RecoverySignalCard: View {
         }
         .padding(15)
         .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
-        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 19))
-        .overlay(RoundedRectangle(cornerRadius: 19).stroke(.white.opacity(0.08), lineWidth: 1))
+        .background(LinearGradient(colors: [.white.opacity(0.065), LumaPalette.amber.opacity(0.045)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19))
+        .overlay(RoundedRectangle(cornerRadius: 19).stroke(LumaPalette.gold.opacity(0.11), lineWidth: 1))
     }
 }
 
@@ -691,7 +692,7 @@ struct TrendsView: View {
     @ObservedObject var health: HealthStore
 
     var body: some View {
-        DetailScaffold(title: "Trender", subtitle: "Mönster som växer fram över tid.") {
+        DetailScaffold(title: "Trender", subtitle: "Mönster som växer fram över tid.", symbol: "chart.xyaxis.line") {
             VStack(alignment: .leading, spacing: 14) {
                 sectionEyebrow("SÖMN · 7 DAGAR")
                 HStack {
@@ -755,7 +756,7 @@ struct MoreView: View {
     }
 
     var body: some View {
-        DetailScaffold(title: "Mer", subtitle: "LUMA, inställningar och dina dagliga rutiner.") {
+        DetailScaffold(title: "Mer", subtitle: "LUMA, inställningar och dina dagliga rutiner.", symbol: "slider.horizontal.3") {
             VStack(alignment: .leading, spacing: 12) {
                 Text("APPLE HEALTH")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
