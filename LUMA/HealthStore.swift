@@ -81,8 +81,8 @@ final class HealthStore: ObservableObject {
             sleepMessage = "No sleep session was found in the latest 36 hours. Missing data is not treated as zero."
         }
 
-        sleepStageSegments = results.1
-        let stageTotals = Dictionary(grouping: results.1, by: { $0.stage }).mapValues { $0.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } }
+        sleepStageSegments = stages
+        let stageTotals = Dictionary(grouping: stages, by: { $0.stage }).mapValues { $0.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } }
         sleepStageSummary = stageTotals.isEmpty
             ? "Sleep stages are not available in the latest Health samples."
             : stageTotals.keys.sorted().map { "\($0): \(Int(((stageTotals[$0] ?? 0) / 60).rounded())) min" }.joined(separator: "  ·  ")
@@ -185,9 +185,11 @@ final class HealthStore: ObservableObject {
 
 
     private func latestSleepStages(for session: SleepSession?) async -> [SleepStageSegment] {
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
-        let windowStart = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+              let session else { return [] }
+        let windowStart = session.start
+        let windowEnd = session.end
+        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: windowEnd)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
                 let stageNames: [Int: String] = [
