@@ -265,8 +265,8 @@ extension BodyBatteryModelV1 {
         let paired = grouped.keys.sorted().compactMap { day -> (Double, Double)? in
             guard let entries = grouped[day], !entries.isEmpty else { return nil }
             return (
-                median(entries.map(\\.sleepDurationHours)),
-                median(entries.map(\\.recoveryValue))
+                median(entries.map(\.sleepDurationHours)),
+                median(entries.map(\.recoveryValue))
             )
         }
 
@@ -279,8 +279,8 @@ extension BodyBatteryModelV1 {
             )
         }
 
-        let sleepRanks = averageRanks(paired.map(\\.0))
-        let recoveryRanks = averageRanks(paired.map(\\.1))
+        let sleepRanks = averageRanks(paired.map(\.0))
+        let recoveryRanks = averageRanks(paired.map(\.1))
         let sleepMean = sleepRanks.reduce(0, +) / Double(sleepRanks.count)
         let recoveryMean = recoveryRanks.reduce(0, +) / Double(recoveryRanks.count)
         let covariance = zip(sleepRanks, recoveryRanks).reduce(0.0) {
