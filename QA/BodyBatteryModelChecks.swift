@@ -244,6 +244,17 @@ struct BodyBatteryModelChecks {
             sparseTrend.change == nil
         )
 
+        let invalidReferenceTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: history,
+            through: Date(timeIntervalSince1970: .nan),
+            now: now, calendar: calendar
+        )
+        check(
+            "A non-finite trend reference time returns insufficient coverage",
+            invalidReferenceTrend.direction == .insufficientCoverage &&
+            invalidReferenceTrend.change == nil
+        )
+
         let stageWindow = SleepInterval(start: anchor, end: anchor.addingTimeInterval(8 * 3600))
         let stageRecords = [
             SleepStageRecord(stage: "Core", start: anchor, end: anchor.addingTimeInterval(4 * 3600), sourceIdentifier: "overlap-heavy"),
@@ -612,6 +623,28 @@ struct BodyBatteryModelChecks {
             }
         )
 
+        let invalidPairInputs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
+            sleepDays: sleepDays + [
+                SleepRecoverySleepDay(wakeDate: Date(timeIntervalSince1970: .nan), sleepDuration: 8 * 3600),
+                SleepRecoverySleepDay(wakeDate: now.addingTimeInterval(60), sleepDuration: 8 * 3600),
+                SleepRecoverySleepDay(wakeDate: sleepDays[0].wakeDate, sleepDuration: .infinity)
+            ],
+            recoveryHistory: recoveryDays + [
+                RecoveryHistoryPoint(date: Date(timeIntervalSince1970: .nan), value: 1_000_000),
+                RecoveryHistoryPoint(date: now.addingTimeInterval(60), value: 1_000_000)
+            ],
+            now: now, calendar: calendar
+        )
+        check(
+            "Non-finite and future sleep/recovery records cannot contaminate same-date pairs",
+            invalidPairInputs.count == sameDatePairs.count &&
+            zip(invalidPairInputs, sameDatePairs).allSatisfy {
+                $0.wakeDate == $1.wakeDate &&
+                $0.sleepDurationHours == $1.sleepDurationHours &&
+                $0.recoveryValue == $1.recoveryValue
+            }
+        )
+
         let duplicatePairInputs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
             sleepDays: sleepDays + [
                 SleepRecoverySleepDay(wakeDate: sleepDays[0].wakeDate.addingTimeInterval(3600), sleepDuration: 8 * 3600)
@@ -711,6 +744,17 @@ struct BodyBatteryModelChecks {
             "Sleep/recovery association requires ten paired nights",
             sparseAssociation.availability == .insufficientPairs(required: 10, actual: 9) &&
             sparseAssociation.spearmanRho == nil
+        )
+
+        let invalidReferenceAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: pairedObservations,
+            through: Date(timeIntervalSince1970: .nan),
+            now: now, calendar: calendar
+        )
+        check(
+            "A non-finite association reference time cannot produce a coefficient",
+            invalidReferenceAssociation.availability == .insufficientPairs(required: 10, actual: 0) &&
+            invalidReferenceAssociation.spearmanRho == nil
         )
 
         let noVariationObservations = pairedObservations.map {
