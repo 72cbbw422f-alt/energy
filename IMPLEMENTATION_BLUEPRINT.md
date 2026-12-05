@@ -191,3 +191,5 @@ The project should remain compatible with the current iPhone-first sideloading w
 
 
 The input assessment now also exposes a neutral relationship diagnostic for the two normalized signals: both above their own medians, both below, opposing directions, one signal exactly at its median, only one comparable signal, or no comparable signals. These labels describe arithmetic direction only; they do not classify a pattern as good, bad, healthy or unhealthy, and they do not create a composite score. The standalone checks include synthetic opposing-direction and matching-direction cases.
+
+A separate descriptive trend helper, `BodyBatteryModelV1.assessTrend(...)`, compares daily medians across two adjacent seven-calendar-day periods immediately before a reference day. Each period needs at least four distinct days with valid measurements. It returns the two medians, their arithmetic difference, observed-day counts and a neutral increased/decreased/unchanged/insufficient-coverage status. It does not interpret direction as beneficial or harmful, smooth the values, or feed a Body Battery score. QA covers rising, unchanged and insufficient-coverage cases.
