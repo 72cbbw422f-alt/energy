@@ -239,6 +239,39 @@ struct BodyBatteryModelChecks {
             selectedStages.map(\.stage) == ["Core", "Deep", "REM", "Unspecified"]
         )
 
+
+        let overlapAnchor = anchor.addingTimeInterval(20 * 3600)
+        let overlappingStageRecords = [
+            SleepStageRecord(stage: "REM", start: overlapAnchor, end: overlapAnchor.addingTimeInterval(2 * 3600), sourceIdentifier: "single-source"),
+            SleepStageRecord(stage: "Core", start: overlapAnchor, end: overlapAnchor.addingTimeInterval(3 * 3600), sourceIdentifier: "single-source"),
+            SleepStageRecord(stage: "Deep", start: overlapAnchor.addingTimeInterval(2 * 3600), end: overlapAnchor.addingTimeInterval(4 * 3600), sourceIdentifier: "single-source")
+        ]
+        let overlapResolved = SleepStageSourceSelection.resolve(
+            overlappingStageRecords,
+            within: SleepInterval(start: overlapAnchor, end: overlapAnchor.addingTimeInterval(4 * 3600))
+        )
+        check(
+            "Overlapping stage records resolve to a deterministic non-overlapping timeline",
+            overlapResolved.count == 2 &&
+            overlapResolved[0].stage == "Core" &&
+            overlapResolved[0].start == overlapAnchor &&
+            overlapResolved[0].end == overlapAnchor.addingTimeInterval(3 * 3600) &&
+            overlapResolved[1].stage == "Deep" &&
+            overlapResolved[1].start == overlapAnchor.addingTimeInterval(3 * 3600) &&
+            overlapResolved[1].end == overlapAnchor.addingTimeInterval(4 * 3600)
+        )
+
+        let reversedOverlapResolved = SleepStageSourceSelection.resolve(
+            overlappingStageRecords.reversed(),
+            within: SleepInterval(start: overlapAnchor, end: overlapAnchor.addingTimeInterval(4 * 3600))
+        )
+        check(
+            "Sleep-stage resolution is independent of HealthKit sample input order",
+            reversedOverlapResolved.map(\.stage) == overlapResolved.map(\.stage) &&
+            reversedOverlapResolved.map(\.start) == overlapResolved.map(\.start) &&
+            reversedOverlapResolved.map(\.end) == overlapResolved.map(\.end)
+        )
+
         let sleepIntervals = [
             SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(2 * 3600), end: anchor.addingTimeInterval(6 * 3600)),
