@@ -434,39 +434,21 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue: "REM",
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: "Unspecified"
                 ]
-                let stagedSamples = (samples as? [HKCategorySample] ?? []).compactMap { sample -> (String, Date, Date, String)? in
-                    guard let stage = stageNames[sample.value], sample.endDate > sample.startDate else { return nil }
-                    let clippedStart = max(sample.startDate, windowStart)
-                    let clippedEnd = min(sample.endDate, windowEnd)
-                    guard clippedEnd > clippedStart else { return nil }
-                    return (stage, clippedStart, clippedEnd, sample.sourceRevision.source.bundleIdentifier)
+                let records = (samples as? [HKCategorySample] ?? []).compactMap { sample -> SleepStageRecord? in
+                    guard let stage = stageNames[sample.value] else { return nil }
+                    return SleepStageRecord(
+                        stage: stage, start: sample.startDate, end: sample.endDate,
+                        sourceIdentifier: sample.sourceRevision.source.bundleIdentifier
+                    )
                 }
-
-                // Select one source for the timeline. Combining sources can place different
-                // stage labels over the same minutes and create a misleading hypnogram.
-                let bySource = Dictionary(grouping: stagedSamples, by: { $0.3 })
-                let selected = bySource.values.max { lhs, rhs in
-                    let lhsDuration = lhs.reduce(0.0) { $0 + $1.2.timeIntervalSince($1.1) }
-                    let rhsDuration = rhs.reduce(0.0) { $0 + $1.2.timeIntervalSince($1.1) }
-                    if lhsDuration == rhsDuration {
-                        return lhs.filter { $0.0 != "Unspecified" }.count < rhs.filter { $0.0 != "Unspecified" }.count
-                    }
-                    return lhsDuration < rhsDuration
-                } ?? []
-
-                let sorted = selected.sorted { $0.1 < $1.1 }
-                var resolved: [SleepStageSegment] = []
-                var occupiedUntil: Date?
-                for item in sorted {
-                    let segmentStart = max(item.1, occupiedUntil ?? item.1)
-                    guard item.2 > segmentStart else { continue }
-                    resolved.append(SleepStageSegment(
-                        id: "\(segmentStart.timeIntervalSince1970)-\(item.0)",
-                        start: segmentStart,
-                        end: item.2,
-                        stage: item.0
-                    ))
-                    occupiedUntil = item.2
+                let resolved = SleepStageSourceSelection.resolve(
+                    records,
+                    within: SleepInterval(start: windowStart, end: windowEnd)
+                ).map { item in
+                    SleepStageSegment(
+                        id: "\(item.start.timeIntervalSince1970)-\(item.stage)",
+                        start: item.start, end: item.end, stage: item.stage
+                    )
                 }
                 continuation.resume(returning: resolved)
             }
