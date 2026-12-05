@@ -62,26 +62,16 @@ enum BodyBatteryModelV1 {
     static let minimumHistoryDays = 14
     static let maximumMeasurementAge: TimeInterval = 48 * 60 * 60
 
-    /// Uses one dated daily summary per calendar day. Median and MAD reduce
-    /// sensitivity to isolated outliers; no population reference values apply.
+    /// Builds a reference from completed calendar days before the latest
+    /// measurement day, preventing today's value from influencing its own baseline.
+    /// Multiple records on one day are collapsed to that day's median.
     static func normalize(
         signal: RecoverySignal,
         history: [RecoveryHistoryPoint],
         latest: LatestQuantityReading,
-        now: Date = .now
+        now: Date = .now,
+        calendar: Calendar = .current
     ) -> NormalizedRecoverySignal {
-        let calendar = Calendar.current
-        let valid = history
-            .filter { $0.value.isFinite && $0.value > 0 && $0.date <= now }
-            .sorted { $0.date < $1.date }
-
-        var byDay: [Date: Double] = [:]
-        for point in valid {
-            byDay[calendar.startOfDay(for: point.date)] = point.value
-        }
-        let values = byDay.values.sorted()
-        let age = now.timeIntervalSince(latest.date)
-
         func median(_ sorted: [Double]) -> Double {
             let middle = sorted.count / 2
             return sorted.count.isMultiple(of: 2)
@@ -89,28 +79,39 @@ enum BodyBatteryModelV1 {
                 : sorted[middle]
         }
 
+        let age = now.timeIntervalSince(latest.date)
         guard latest.value.isFinite, latest.value > 0, age >= 0 else {
             return NormalizedRecoverySignal(
                 signal: signal, latestValue: latest.value, latestDate: latest.date,
-                personalMedian: values.isEmpty ? 0 : median(values), robustScale: 0,
-                normalizedDeviation: nil, availability: .invalidMeasurement
-            )
-        }
-
-        let center = values.isEmpty ? 0 : median(values)
-        guard values.count >= minimumHistoryDays else {
-            return NormalizedRecoverySignal(
-                signal: signal, latestValue: latest.value, latestDate: latest.date,
-                personalMedian: center, robustScale: 0, normalizedDeviation: nil,
-                availability: .insufficientHistory(requiredDays: minimumHistoryDays, actualDays: values.count)
+                personalMedian: 0, robustScale: 0, normalizedDeviation: nil,
+                availability: .invalidMeasurement
             )
         }
 
         guard age <= maximumMeasurementAge else {
             return NormalizedRecoverySignal(
                 signal: signal, latestValue: latest.value, latestDate: latest.date,
-                personalMedian: center, robustScale: 0, normalizedDeviation: nil,
+                personalMedian: 0, robustScale: 0, normalizedDeviation: nil,
                 availability: .staleMeasurement(ageHours: age / 3600)
+            )
+        }
+
+        let latestDay = calendar.startOfDay(for: latest.date)
+        let grouped = Dictionary(grouping: history.filter {
+            $0.value.isFinite && $0.value > 0 &&
+            $0.date < latestDay && $0.date <= now
+        }) { calendar.startOfDay(for: $0.date) }
+
+        let values = grouped.values
+            .map { dayPoints in median(dayPoints.map(\\.value).sorted()) }
+            .sorted()
+        let center = values.isEmpty ? 0 : median(values)
+
+        guard values.count >= minimumHistoryDays else {
+            return NormalizedRecoverySignal(
+                signal: signal, latestValue: latest.value, latestDate: latest.date,
+                personalMedian: center, robustScale: 0, normalizedDeviation: nil,
+                availability: .insufficientHistory(requiredDays: minimumHistoryDays, actualDays: values.count)
             )
         }
 
