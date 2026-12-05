@@ -56,7 +56,7 @@ The sleep-history interval pipeline is isolated in the Foundation-only `SleepInt
 
 ## 2. Visual system — non-negotiable
 
-The approved LUMA concept image is the visual north star for every screen.
+The user-supplied three-screen LUMA reference image (home energy ring with sunrise/mountain landscape, sleep wave/timeline, and recovery ring with metric/trend panels) is the visual north star for every screen. Match its composition, atmosphere and premium editorial hierarchy rather than treating the palette alone as sufficient. Its example scores and sample measurements are illustrative artwork only and must never be copied into live data.
 
 ### Palette
 - Background: near-black / midnight.
@@ -70,6 +70,11 @@ The approved LUMA concept image is the visual north star for every screen.
 - Premium typography with clear hierarchy.
 - Glass-like surfaces used sparingly.
 - Motion should feel calm, fluid and purposeful.
+
+### Current visual implementation progress
+- `LUMA/EnergyOrb.swift` now uses a warm horizon, layered mountain silhouettes, atmospheric orbital ring and restrained amber glow to move the central visualization toward the supplied reference. When the Body Battery score is unavailable, the UI explicitly says the model is being validated and does not display a fabricated value or a misleading empty 0% gauge.
+- `HomeView` now uses a centered LUMA identity, three compact signal panels (sleep, HRV, resting heart rate), a recovery-context banner and a daily-focus panel with the approved dark/glass/amber visual language. Supporting teal is limited to a contextual recovery accent.
+- The supplied reference shows additional recovery and sleep visualizations; the current implementation is still a partial visual translation, not a pixel-identical reproduction. Sleep and Recovery screens still need a dedicated design pass, and the final result requires a built iOS app and device review.
 
 ### Prohibited drift
 - No generic health-dashboard template.
