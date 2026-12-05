@@ -723,24 +723,24 @@ final class HealthStore: ObservableObject {
     private func sampleAgeText(_ date: Date) -> String {
         let now = Date.now
         let timestamp = date.timeIntervalSince1970
-        guard timestamp.isFinite else { return "Invalid sample time" }
-        guard date <= now else { return "Future-dated sample" }
+        guard timestamp.isFinite else { return "Ogiltig tidsstämpel" }
+        guard date <= now else { return "Framtidsdaterad mätning" }
 
         let elapsed = Int(now.timeIntervalSince(date) / 60)
         let ageDescription: String
         if elapsed < 60 {
-            ageDescription = "measured \(elapsed) min ago"
+            ageDescription = "uppmätt för \(elapsed) min sedan"
         } else if elapsed / 60 < 24 {
-            ageDescription = "measured \(elapsed / 60) h ago"
+            ageDescription = "uppmätt för \(elapsed / 60) tim sedan"
         } else {
-            ageDescription = "measured \(elapsed / 1440) d ago"
+            ageDescription = "uppmätt för \(elapsed / 1440) dagar sedan"
         }
 
         // Keep older readings visible for transparency, but never present them
         // as fresh recovery signals. The model's own freshness limit is 48 h.
         return now.timeIntervalSince(date) > 48 * 60 * 60
-            ? "Outdated · \(ageDescription)"
-            : "Measured · \(ageDescription)"
+            ? "Inaktuell · \(ageDescription)"
+            : ageDescription.capitalized
     }
 
     private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> LatestQuantityReading? {
