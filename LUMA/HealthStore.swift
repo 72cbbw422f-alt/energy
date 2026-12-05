@@ -61,6 +61,9 @@ final class HealthStore: ObservableObject {
     private let store = HKHealthStore()
     private var refreshInProgress = false
     private var refreshAgainRequested = false
+    private var healthObservers: [HKObserverQuery] = []
+    private var backgroundObserversStarted = false
+    @Published private(set) var healthUpdateMonitoringText = "Background Health updates not configured"
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -79,9 +82,54 @@ final class HealthStore: ObservableObject {
         do {
             try await store.requestAuthorization(toShare: [], read: readTypes)
             hasHealthAccessFlowCompleted = true
+            startHealthUpdateObservers(for: readTypes)
             await refresh()
         } catch {
             insight = "Health access could not be requested. You can try again in Settings."
+        }
+    }
+
+    /// Starts long-lived HealthKit observer queries once per HealthStore.
+    /// Background delivery is best-effort and remains subject to iOS scheduling,
+    /// HealthKit authorization, app capabilities and device state.
+    private func startHealthUpdateObservers(for readTypes: Set<HKObjectType>) {
+        guard isHealthDataAvailable, !backgroundObserversStarted else { return }
+        backgroundObserversStarted = true
+
+        let observedTypes = readTypes.compactMap { $0 as? HKSampleType }
+        guard !observedTypes.isEmpty else {
+            healthUpdateMonitoringText = "No Health data types available to monitor"
+            return
+        }
+
+        for sampleType in observedTypes {
+            let observer = HKObserverQuery(sampleType: sampleType, predicate: nil) { [weak self] _, completionHandler, error in
+                // Always release HealthKit's delivery callback promptly. Refresh
+                // work is scheduled separately and coalesced by refresh().
+                completionHandler()
+                guard error == nil else {
+                    Task { @MainActor [weak self] in
+                        self?.healthUpdateMonitoringText = "Health update monitoring needs attention"
+                    }
+                    return
+                }
+                Task { @MainActor [weak self] in
+                    await self?.refresh()
+                }
+            }
+            healthObservers.append(observer)
+            store.execute(observer)
+
+            store.enableBackgroundDelivery(for: sampleType, frequency: .hourly) { [weak self] success, error in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if !success || error != nil {
+                        self.healthUpdateMonitoringText = "Background delivery unavailable · opens refresh still active"
+                    } else {
+                        self.healthUpdateMonitoringText = "Health updates monitored · iOS controls delivery timing"
+                    }
+                }
+            }
         }
     }
 
