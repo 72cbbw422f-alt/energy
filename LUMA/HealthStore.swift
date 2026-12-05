@@ -66,6 +66,8 @@ final class HealthStore: ObservableObject {
     private var backgroundDeliveryResponses = Set<String>()
     private var backgroundDeliveryFailures = Set<String>()
     @Published private(set) var healthUpdateMonitoringText = "Background Health updates not configured"
+    @Published private(set) var dataQueryStatusText = "Health data has not been queried"
+    private var failedHealthQueries = Set<String>()
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -186,6 +188,9 @@ final class HealthStore: ObservableObject {
     }
 
     private func performRefresh() async {
+        failedHealthQueries.removeAll()
+        dataQueryStatusText = "Updating Health data…"
+
         let sleepSession = await latestSleepSession()
         let stages = await latestSleepStages(for: sleepSession)
         // Keep 31 calendar dates (30 completed dates plus today) so the
@@ -319,7 +324,10 @@ final class HealthStore: ObservableObject {
         let queryStart = calendar.date(byAdding: .day, value: -1, to: firstVisibleDay) ?? firstVisibleDay
         let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: .now)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep history") }
+                }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
@@ -357,7 +365,10 @@ final class HealthStore: ObservableObject {
         let queryStart = calendar.date(byAdding: .day, value: -days, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: .now)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep regularity") }
+                }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
@@ -434,7 +445,10 @@ final class HealthStore: ObservableObject {
         let windowStart = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest sleep") }
+                }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
@@ -490,7 +504,10 @@ final class HealthStore: ObservableObject {
         let windowEnd = session.end
         let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: windowEnd)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("sleep stages") }
+                }
                 let stageNames: [Int: String] = [
                     HKCategoryValueSleepAnalysis.asleepCore.rawValue: "Core",
                     HKCategoryValueSleepAnalysis.asleepDeep.rawValue: "Deep",
@@ -527,7 +544,10 @@ final class HealthStore: ObservableObject {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("recovery history") }
+                }
                 let sourceSamples = (samples as? [HKQuantitySample] ?? []).map { sample in
                     SourceRecoveryHistoryPoint(
                         date: sample.endDate,
@@ -601,7 +621,10 @@ final class HealthStore: ObservableObject {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { [weak self] _, samples, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in self?.recordHealthQueryFailure("latest recovery reading") }
+                }
                 let sample = (samples as? [HKQuantitySample])?.first
                 let value = sample?.quantity.doubleValue(for: unit)
                 let reading = sample.flatMap { sample -> LatestQuantityReading? in
