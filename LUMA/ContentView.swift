@@ -196,7 +196,7 @@ struct SleepHistoryBars: View {
     let days: [SleepDaySummary]
 
     private var maximum: TimeInterval {
-        max(days.map(\\.asleepDuration).max() ?? 1, 1)
+        max(days.map(\.asleepDuration).max() ?? 1, 1)
     }
 
     var body: some View {
@@ -211,7 +211,7 @@ struct SleepHistoryBars: View {
                         .foregroundStyle(LumaPalette.muted)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .accessibilityLabel("\\(day.date.formatted(date: .abbreviated, time: .omitted)): \\(Int(day.asleepDuration / 60)) minutes")
+                .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)): \(Int(day.asleepDuration / 60)) minutes")
             }
         }
     }
