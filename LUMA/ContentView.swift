@@ -158,12 +158,12 @@ struct HomeView: View {
 
                     Text(health.dataQueryStatusText)
                         .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(health.dataQueryStatusText.contains("failed")
+                        .foregroundStyle(health.dataQueryStatusText.contains("misslyckades")
                             ? LumaPalette.amber
                             : LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if health.dataQueryStatusText.contains("failed") {
+                    if health.dataQueryStatusText.contains("misslyckades") {
                         Button {
                             Task { await health.refresh() }
                         } label: {
