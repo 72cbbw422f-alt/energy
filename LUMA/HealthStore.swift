@@ -156,6 +156,10 @@ final class HealthStore: ObservableObject {
         }
 
         refreshInProgress = true
+        // Keep the coordinator recoverable if this async operation exits early.
+        // Normal completion still drains every coalesced refresh request below.
+        defer { refreshInProgress = false }
+
         var observedCalendarIdentifier = Calendar.current.identifier
         var observedTimeZone = Calendar.current.timeZone
         var observedDay = Calendar.current.startOfDay(for: .now)
@@ -179,7 +183,6 @@ final class HealthStore: ObservableObject {
                 observedDay = currentDay
             }
         } while refreshAgainRequested
-        refreshInProgress = false
     }
 
     private func performRefresh() async {
