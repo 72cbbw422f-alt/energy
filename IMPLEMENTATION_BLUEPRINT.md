@@ -82,6 +82,8 @@ The user-supplied three-screen LUMA reference image (home energy ring with sunri
 - Navigation labels and the notification settings screen are now Swedish. The settings view uses the same dark glass/amber system, distinct icon-led schedule rows, saving feedback and concise permission status. Notification save removes the previous LUMA requests before authorization checks, so disabling all schedules or encountering denied permission cannot leave the old scheduled reminders active. The morning/afternoon/evening notification copy is localized.
 - Sleep-stage timeline labels are localized (deep sleep, light sleep, REM, other). Timeline segments are sorted and clipped to the observed time window; invalid/zero-length segments are excluded and the bar is clipped to its capsule track.
 - HRV/resting-heart-rate 30-day mini charts use a per-series local display range with explicit observed minimum/maximum labels rather than a zero-based scale that compresses normal day-to-day variation. Missing dates remain visible as gaps and are never treated as zero. The displayed min/max are descriptive chart bounds, not clinical thresholds; comparisons between different chart series should not be inferred from their bar heights.
+- The seven-day sleep chart now shows a recorded-night coverage count and a compact whole-hour label above each recorded bar. Exact minutes remain available through VoiceOver accessibility labels; missing nights are shown with a dash and a gap, not as zero sleep.
+- The 30-day recovery charts now show four date anchors (start, approximately day 11, approximately day 21 and today) to make the horizontal time axis easier to interpret on a phone.
 
 ### Prohibited drift
 - No generic health-dashboard template.
