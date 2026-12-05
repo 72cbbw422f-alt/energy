@@ -361,7 +361,7 @@ final class HealthStore: ObservableObject {
                 let bedValue = HKCategoryValueSleepAnalysis.inBed.rawValue
                 let bedIntervals = categories.filter { $0.value == bedValue }
                     .map { (start: $0.startDate, end: $0.endDate) }
-                    .filter { $0.end > first.0 && $0.start < last.1 }
+                    .filter { $0.end > first.start && $0.start < last.end }
                 let timeInBed: TimeInterval? = bedIntervals.isEmpty ? nil : {
                     // Preserve the full in-bed intervals: clipping to the first/last asleep
                     // sample would silently discard the time spent falling asleep or awake in bed.
