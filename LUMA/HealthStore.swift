@@ -502,22 +502,16 @@ final class HealthStore: ObservableObject {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
-                let calendar = Calendar.current
-                let grouped = Dictionary(grouping: (samples as? [HKQuantitySample] ?? []).compactMap { sample -> (Date, Double)? in
-                    let value = sample.quantity.doubleValue(for: unit)
-                    guard value.isFinite && value > 0 else { return nil }
-                    return (calendar.startOfDay(for: sample.endDate), value)
-                }, by: { $0.0 })
-
-                let medians = grouped.compactMap { date, daySamples -> RecoveryHistoryPoint? in
-                    let sorted = daySamples.map { $0.1 }.sorted()
-                    guard !sorted.isEmpty else { return nil }
-                    let middle = sorted.count / 2
-                    let median = sorted.count.isMultiple(of: 2)
-                        ? (sorted[middle - 1] + sorted[middle]) / 2
-                        : sorted[middle]
-                    return RecoveryHistoryPoint(date: date, value: median)
-                }.sorted { $0.date < $1.date }
+                let sourceSamples = (samples as? [HKQuantitySample] ?? []).map { sample in
+                    SourceRecoveryHistoryPoint(
+                        date: sample.endDate,
+                        value: sample.quantity.doubleValue(for: unit),
+                        sourceIdentifier: sample.sourceRevision.source.bundleIdentifier
+                    )
+                }
+                let medians = BodyBatteryModelV1.aggregateSourceBalancedDailyMedians(
+                    sourceSamples
+                )
                 continuation.resume(returning: medians)
             }
             store.execute(query)
