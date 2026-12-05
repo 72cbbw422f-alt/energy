@@ -136,6 +136,15 @@ The UI must distinguish “not enough history” from “no recent reading” an
 
 The current app collects sleep, HRV, resting heart rate and heart rate. It does not yet collect a validated activity-load series, and no Body Battery score is calculated. The existing seven-day threshold is only for provisional display of individual recovery baselines; it is not sufficient evidence to enable the combined energy score. No arbitrary weights, population thresholds or synthetic values may be added to bridge missing data.
 
+A first isolated preprocessing primitive now exists in `HealthStore.swift` as `BodyBatteryModelV1` (version `0.1.0-precalibration`). It:
+- Deduplicates the dated daily history to one value per calendar day.
+- Uses the median and median absolute deviation (MAD), scaled by 1.4826, for a robust personal reference and normalized deviation.
+- Rejects invalid/non-positive values and future-dated history.
+- Requires 14 distinct history days and a latest measurement no older than 48 hours before exposing a normalized deviation.
+- Returns explicit availability diagnostics; a flat/near-flat history is marked invalid rather than dividing by zero.
+
+These 14-day and 48-hour gates are conservative engineering defaults for this isolated prototype, not clinically validated thresholds. The helper is not connected to the UI, does not combine signals, does not assign weights, and cannot produce a Body Battery score. The normalization direction is intentionally neutral: positive and negative deviations are diagnostics, not good/bad labels.
+
 ## 5. Notifications
 
 Initial schedule:
