@@ -9,10 +9,19 @@ struct SleepStageSegment: Identifiable {
     let stage: String
 }
 
+struct SleepSession {
+    let start: Date
+    let end: Date
+    let asleepDuration: TimeInterval
+    let timeInBed: TimeInterval?
+}
+
 @MainActor
 final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
     @Published private(set) var sleepDurationText = "—"
+    @Published private(set) var timeInBedText = "—"
+    @Published private(set) var sleepSessionText = "No recent sleep session"
     @Published private(set) var sleepStageSummary = "Sleep stages will appear when Health provides them."
     @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
     @Published private(set) var hrvText = "—"
@@ -52,22 +61,24 @@ final class HealthStore: ObservableObject {
     }
 
     func refresh() async {
-        async let sleep = latestSleep()
-        async let stages = latestSleepStages()
+        let sleepSession = await latestSleepSession()
+        let stages = await latestSleepStages(for: sleepSession)
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli))
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
         async let hrvHistory = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 30)
         async let restingHistory = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 30)
-        let results = await (sleep, stages, hrv, resting, hrvHistory, restingHistory)
+        let results = await (hrv, resting, hrvHistory, restingHistory)
 
-        if let seconds = results.0 {
-            let hours = Int(seconds) / 3600
-            let minutes = (Int(seconds) % 3600) / 60
-            sleepDurationText = "\(hours)h \(minutes)m"
-            sleepMessage = "LUMA found \(sleepDurationText) of recorded asleep time in the last 36 hours. This is a raw total, not yet a classified overnight sleep session."
+        if let session = sleepSession {
+            sleepDurationText = durationText(session.asleepDuration)
+            timeInBedText = session.timeInBed.map(durationText) ?? "—"
+            sleepSessionText = "\(session.start.formatted(date: .omitted, time: .shortened)) – \(session.end.formatted(date: .omitted, time: .shortened))"
+            sleepMessage = "Latest detected sleep session. Recorded asleep time and time in bed are kept separate; missing time-in-bed data is not estimated."
         } else {
             sleepDurationText = "—"
-            sleepMessage = "No sleep samples were found in the latest 36 hours. Missing data is not treated as zero."
+            timeInBedText = "—"
+            sleepSessionText = "No recent sleep session"
+            sleepMessage = "No sleep session was found in the latest 36 hours. Missing data is not treated as zero."
         }
 
         sleepStageSegments = results.1
@@ -76,20 +87,20 @@ final class HealthStore: ObservableObject {
             ? "Sleep stages are not available in the latest Health samples."
             : stageTotals.keys.sorted().map { "\($0): \(Int(((stageTotals[$0] ?? 0) / 60).rounded())) min" }.joined(separator: "  ·  ")
 
-        hrvText = results.2.map { "\(Int($0.rounded())) ms" } ?? "—"
-        restingHeartRateText = results.3.map { "\(Int($0.rounded())) bpm" } ?? "—"
+        hrvText = results.0.map { "\(Int($0.rounded())) ms" } ?? "—"
+        restingHeartRateText = results.1.map { "\(Int($0.rounded())) bpm" } ?? "—"
 
-        hrvBaselineText = baselineDescription(samples: results.4, unit: "ms")
-        restingHeartRateBaselineText = baselineDescription(samples: results.5, unit: "bpm")
+        hrvBaselineText = baselineDescription(samples: results.2, unit: "ms")
+        restingHeartRateBaselineText = baselineDescription(samples: results.3, unit: "bpm")
 
-        let hasRecovery = results.2 != nil || results.3 != nil
-        let hasBaseline = results.4.count >= 7 && results.5.count >= 7
+        let hasRecovery = results.0 != nil || results.1 != nil
+        let hasBaseline = results.2.count >= 7 && results.3.count >= 7
         recoveryText = hasBaseline ? "Baseline forming" : hasRecovery ? "Signals found" : "Awaiting data"
         recoveryMessage = hasRecovery
             ? "These are your latest available readings. LUMA will establish a personal baseline before presenting a recovery score."
             : "No recent HRV or resting-heart-rate samples were found. LUMA will not invent values when data is missing."
 
-        insight = hasRecovery || results.0 != nil
+        insight = hasRecovery || sleepSession != nil
             ? "Your health signals are connected. LUMA is collecting a consistent history before calculating a meaningful energy estimate."
             : "LUMA is ready. Allow Apple Health access and wear your Apple Watch to begin building your personal picture."
 
@@ -98,10 +109,15 @@ final class HealthStore: ObservableObject {
         lastUpdatedText = "UPDATED \(Date.now.formatted(date: .omitted, time: .shortened).uppercased())"
     }
 
-    private func latestSleep() async -> TimeInterval? {
+    private func durationText(_ interval: TimeInterval) -> String {
+        let minutes = max(0, Int(interval / 60))
+        return "\(minutes / 60)h \(minutes % 60)m"
+    }
+
+    private func latestSleepSession() async -> SleepSession? {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
-        let start = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
+        let windowStart = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
+        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
                 let asleepValues: Set<Int> = [
@@ -111,39 +127,64 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue
                 ]
-                // HealthKit can return overlapping sleep samples from multiple sources.
-                // Merge asleep intervals before summing so the same minute is never counted twice.
-                let intervals = (samples as? [HKCategorySample] ?? [])
-                    .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
-                    .map { (start: max($0.startDate, start), end: min($0.endDate, Date.now)) }
+                let categories = (samples as? [HKCategorySample] ?? []).filter { $0.endDate > $0.startDate }
+                let asleep = categories
+                    .filter { asleepValues.contains($0.value) }
+                    .map { (start: max($0.startDate, windowStart), end: min($0.endDate, Date.now)) }
                     .filter { $0.end > $0.start }
                     .sorted { $0.start < $1.start }
 
-                var mergedDuration: TimeInterval = 0
-                var currentStart: Date?
-                var currentEnd: Date?
-                for interval in intervals {
-                    if let end = currentEnd, interval.start <= end {
-                        currentEnd = max(end, interval.end)
+                // Merge duplicates across sources, then split distinct sessions at gaps over 90 minutes.
+                var merged: [(Date, Date)] = []
+                for interval in asleep {
+                    if let last = merged.last, interval.start <= last.1 {
+                        merged[merged.count - 1] = (last.0, max(last.1, interval.end))
                     } else {
-                        if let beginning = currentStart, let end = currentEnd {
-                            mergedDuration += end.timeIntervalSince(beginning)
-                        }
-                        currentStart = interval.start
-                        currentEnd = interval.end
+                        merged.append((interval.start, interval.end))
                     }
                 }
-                if let beginning = currentStart, let end = currentEnd {
-                    mergedDuration += end.timeIntervalSince(beginning)
+                var groups: [[(Date, Date)]] = []
+                for interval in merged {
+                    if let last = groups.last?.last, interval.0.timeIntervalSince(last.1) <= 90 * 60 {
+                        groups[groups.count - 1].append(interval)
+                    } else {
+                        groups.append([interval])
+                    }
                 }
-                continuation.resume(returning: mergedDuration > 0 ? mergedDuration : nil)
+                guard let latest = groups.max(by: { ($0.last?.1 ?? .distantPast) < ($1.last?.1 ?? .distantPast) }),
+                      let first = latest.first, let last = latest.last else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+
+                let asleepDuration = latest.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) }
+                let bedValue = HKCategoryValueSleepAnalysis.inBed.rawValue
+                let bedIntervals = categories.filter { $0.value == bedValue }
+                    .map { (start: $0.startDate, end: $0.endDate) }
+                    .filter { $0.end > first.0 && $0.start < last.1 }
+                let timeInBed: TimeInterval? = bedIntervals.isEmpty ? nil : {
+                    let clipped = bedIntervals.map { (max($0.start, first.0), min($0.end, last.1)) }.sorted { $0.0 < $1.0 }
+                    var total: TimeInterval = 0
+                    var current = clipped[0]
+                    for item in clipped.dropFirst() {
+                        if item.0 <= current.1 {
+                            current.1 = max(current.1, item.1)
+                        } else {
+                            total += current.1.timeIntervalSince(current.0)
+                            current = item
+                        }
+                    }
+                    total += current.1.timeIntervalSince(current.0)
+                    return total > 0 ? total : nil
+                }()
+                continuation.resume(returning: SleepSession(start: first.0, end: last.1, asleepDuration: asleepDuration, timeInBed: timeInBed))
             }
             store.execute(query)
         }
     }
 
 
-    private func latestSleepStages() async -> [SleepStageSegment] {
+    private func latestSleepStages(for session: SleepSession?) async -> [SleepStageSegment] {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
         let windowStart = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
         let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
@@ -158,7 +199,7 @@ final class HealthStore: ObservableObject {
                 let stagedSamples = (samples as? [HKCategorySample] ?? []).compactMap { sample -> (String, Date, Date, String)? in
                     guard let stage = stageNames[sample.value], sample.endDate > sample.startDate else { return nil }
                     let clippedStart = max(sample.startDate, windowStart)
-                    let clippedEnd = min(sample.endDate, Date.now)
+                    let clippedEnd = min(sample.endDate, windowEnd)
                     guard clippedEnd > clippedStart else { return nil }
                     return (stage, clippedStart, clippedEnd, sample.sourceRevision.source.bundleIdentifier)
                 }
