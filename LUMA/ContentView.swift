@@ -14,10 +14,10 @@ struct ContentView: View {
 
             TabView(selection: $selectedTab) {
                 HomeView(health: health, showingSettings: $showingSettings)
-                    .tabItem { Label("Today", systemImage: "sparkle") }
+                    .tabItem { Label("Hem", systemImage: "house.fill") }
                     .tag(0)
                 SleepView(health: health)
-                    .tabItem { Label("Sleep", systemImage: "moon.zzz") }
+                    .tabItem { Label("Sömn", systemImage: "moon.zzz") }
                     .tag(1)
                 RecoveryView(health: health)
                     .tabItem { Label("Återhämtning", systemImage: "heart") }
@@ -805,79 +805,165 @@ struct LumaSettingsView: View {
     @AppStorage("luma.morningEnabled") private var morningEnabled = true
     @AppStorage("luma.afternoonEnabled") private var afternoonEnabled = false
     @AppStorage("luma.eveningEnabled") private var eveningEnabled = true
-    @State private var permissionMessage = "Notifications are optional and can be changed at any time."
+    @State private var permissionMessage = "Aviseringar är frivilliga och kan ändras när du vill."
+    @State private var isSaving = false
 
     var body: some View {
         NavigationStack {
             ZStack {
                 LumaPalette.background.ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("DAILY RITUALS")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .tracking(2.2)
-                        .foregroundStyle(LumaPalette.muted)
-                    notificationRow("Morning briefing", detail: "Sleep and overnight recovery", time: "07:00", isOn: $morningEnabled)
-                    notificationRow("Energy check-in", detail: "A gentle afternoon pulse", time: "14:00", isOn: $afternoonEnabled)
-                    notificationRow("Evening reflection", detail: "Daily load and wind-down", time: "21:00", isOn: $eveningEnabled)
-                    Text(permissionMessage)
-                        .font(.system(size: 12))
-                        .foregroundStyle(LumaPalette.muted)
-                        .padding(.top, 4)
-                    Button {
-                        Task { await saveNotifications() }
-                    } label: {
-                        Text("Save notification schedule")
-                            .font(.system(size: 15, weight: .semibold))
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("DINA DAGLIGA RUTINER")
+                                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                .tracking(2.0)
+                                .foregroundStyle(LumaPalette.gold)
+                            Text("Låt LUMA hitta rätt ögonblick.")
+                                .font(.system(size: 25, weight: .regular, design: .serif))
+                                .foregroundStyle(.white)
+                            Text("Välj vilka stillsamma påminnelser du vill få under dagen.")
+                                .font(.system(size: 12))
+                                .foregroundStyle(LumaPalette.muted)
+                                .lineSpacing(3)
+                        }
+
+                        VStack(spacing: 10) {
+                            notificationRow(
+                                title: "Morgonrapport",
+                                detail: "Sömn och nattens återhämtning",
+                                time: "07:00",
+                                symbol: "sunrise.fill",
+                                isOn: $morningEnabled
+                            )
+                            notificationRow(
+                                title: "Eftermiddagskoll",
+                                detail: "En kort avstämning av dagen",
+                                time: "14:00",
+                                symbol: "sun.max.fill",
+                                isOn: $afternoonEnabled
+                            )
+                            notificationRow(
+                                title: "Kvällsreflektion",
+                                detail: "Dagens belastning och nedvarvning",
+                                time: "21:00",
+                                symbol: "moon.stars.fill",
+                                isOn: $eveningEnabled
+                            )
+                        }
+
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "info.circle")
+                                .foregroundStyle(LumaPalette.gold)
+                            Text(permissionMessage)
+                                .font(.system(size: 11))
+                                .foregroundStyle(LumaPalette.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
+
+                        Button {
+                            Task { await saveNotifications() }
+                        } label: {
+                            HStack(spacing: 9) {
+                                if isSaving {
+                                    ProgressView().tint(.black)
+                                } else {
+                                    Image(systemName: "checkmark")
+                                }
+                                Text(isSaving ? "Sparar…" : "Spara inställningar")
+                            }
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
                             .background(LumaPalette.gold, in: Capsule())
+                        }
+                        .disabled(isSaving)
                     }
-                    .padding(.top, 8)
-                    Spacer()
+                    .padding(22)
+                    .padding(.bottom, 28)
                 }
-                .padding(24)
             }
-            .navigationTitle("LUMA")
+            .navigationTitle("Inställningar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }.tint(LumaPalette.gold)
+                    Button("Klar") { dismiss() }.tint(LumaPalette.gold)
                 }
             }
         }
         .preferredColorScheme(.dark)
     }
 
-    private func notificationRow(_ title: String, detail: String, time: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 16, weight: .medium))
-                Text(detail).font(.system(size: 12)).foregroundStyle(LumaPalette.muted)
+    private func notificationRow(
+        title: String,
+        detail: String,
+        time: String,
+        symbol: String,
+        isOn: Binding<Bool>
+    ) -> some View {
+        HStack(spacing: 13) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(LumaPalette.gold)
+                .frame(width: 40, height: 40)
+                .background(LumaPalette.amber.opacity(0.13), in: Circle())
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer()
-            Text(time).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.gold)
-            Toggle(title, isOn: isOn).labelsHidden().tint(LumaPalette.amber)
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 6) {
+                Text(time)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(LumaPalette.gold)
+                Toggle(title, isOn: isOn)
+                    .labelsHidden()
+                    .tint(LumaPalette.amber)
+                    .scaleEffect(0.88, anchor: .trailing)
+            }
         }
-        .padding(16)
-        .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
+        .padding(14)
+        .background(
+            LinearGradient(colors: [.white.opacity(0.065), .white.opacity(0.025)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 18)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.075), lineWidth: 1))
     }
 
     @MainActor
     private func saveNotifications() async {
+        guard !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
+
         let center = UNUserNotificationCenter.current()
         do {
-            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-            guard granted else {
-                permissionMessage = "Notifications are disabled in iOS Settings. You can enable them there whenever you like."
-                return
+            let enabledCount = [morningEnabled, afternoonEnabled, eveningEnabled].filter { $0 }.count
+            if enabledCount > 0 {
+                let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+                guard granted else {
+                    permissionMessage = "Aviseringar är avstängda i iOS. Aktivera dem i Inställningar om du vill använda LUMA:s påminnelser."
+                    return
+                }
             }
+
             let identifiers = ["luma.morning", "luma.afternoon", "luma.evening"]
             center.removePendingNotificationRequests(withIdentifiers: identifiers)
             let schedules: [(Bool, Int, Int, String, String, String)] = [
-                (morningEnabled, 7, 0, "A new day begins", "Your sleep and overnight recovery are ready to explore.", "luma.morning"),
-                (afternoonEnabled, 14, 0, "Check in with your energy", "Take a moment to notice how your day is unfolding.", "luma.afternoon"),
-                (eveningEnabled, 21, 0, "Time to wind down", "Reflect on today and make space for recovery.", "luma.evening")
+                (morningEnabled, 7, 0, "God morgon", "Din sömn och nattens återhämtning finns redo i LUMA.", "luma.morning"),
+                (afternoonEnabled, 14, 0, "Dags för en avstämning", "Ta en kort stund och känn efter hur dagen utvecklas.", "luma.afternoon"),
+                (eveningEnabled, 21, 0, "Dags att varva ner", "Summera dagen och ge plats för återhämtning.", "luma.evening")
             ]
             for (enabled, hour, minute, title, body, identifier) in schedules where enabled {
                 let content = UNMutableNotificationContent()
@@ -890,9 +976,11 @@ struct LumaSettingsView: View {
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
                 try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
             }
-            permissionMessage = "Your notification schedule has been saved on this device."
+            permissionMessage = enabledCount == 0
+                ? "Alla aviseringar är avstängda. Inga nya påminnelser kommer att skickas."
+                : "Dina aviseringar är sparade på den här enheten."
         } catch {
-            permissionMessage = "LUMA could not save notifications. Please try again."
+            permissionMessage = "LUMA kunde inte spara aviseringarna. Kontrollera inställningarna och försök igen."
         }
     }
 }
