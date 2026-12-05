@@ -79,6 +79,7 @@ The user-supplied three-screen LUMA reference image (home energy ring with sunri
 - The Sleep screen has been restructured around a latest-night hero, sleep-stage timeline, seven-/30-day history, and sleep-regularity panel. All values remain bound to HealthStore outputs; empty history is described as missing records, not zero.
 - The Recovery screen now uses a decorative amber/teal orbital motif around the actual HRV reading, followed by separate HRV/resting-heart-rate signal cards, 30-day histories, personal baselines and the clearly qualified experimental same-date association. The orbital arc is decorative only and is not a recovery score or readiness gauge.
 - Navigation now exposes five destinations: Today, Sleep, Recovery, Trends and More. Trends reuses existing sleep/HRV/resting-heart-rate history data; More provides access to settings. These are native SwiftUI tab items, not a custom pixel-matched bottom bar.
+- Navigation labels and the notification settings screen are now Swedish. The settings view uses the same dark glass/amber system, distinct icon-led schedule rows, saving feedback and concise permission status. Notification save removes the previous LUMA requests before authorization checks, so disabling all schedules or encountering denied permission cannot leave the old scheduled reminders active. The morning/afternoon/evening notification copy is localized.
 
 ### Prohibited drift
 - No generic health-dashboard template.
