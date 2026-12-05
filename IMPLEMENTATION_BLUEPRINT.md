@@ -29,8 +29,9 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - HRV and resting heart rate with a rolling 30-day mean of per-day medians; each calendar day contributes at most one value so high-frequency sampling does not dominate.
 - Show distinct days with valid readings out of the 30-day window.
 - Show the actual age of each latest HRV and resting-heart-rate sample; never present a reading as current without its measurement recency.
-- Require at least seven distinct days before showing a provisional mean; do not imply a validated clinical baseline.
-- Show the latest HRV and resting-heart-rate values as neutral percentage deviations from their rolling 30-day mean of daily medians once at least seven days are available.
+- Require at least seven distinct days for each signal before showing its provisional mean or deviation; HRV and resting-heart-rate readiness are evaluated independently.
+- Report recovery baseline readiness accurately: show a partial baseline when only one signal reaches seven distinct days, and full personal baselines only when both do. Historical readings count as available recovery history even if the latest-sample window has no fresh reading.
+- Show the latest HRV and resting-heart-rate values as neutral percentage deviations from their rolling 30-day mean of daily medians once that signal has at least seven distinct days.
 - Display HRV and resting-heart-rate data coverage separately. A percentage deviation is descriptive only and must not be labeled as a recovery improvement or deterioration.
 - Preserve calendar dates for daily HRV and resting-heart-rate medians and display separate 30-day history charts.
 - Once at least 14 distinct days are available, show the central 80% of observed daily medians (10th–90th percentile) as a descriptive personal range. Explicitly label it as observed data, not a clinical or target range.
