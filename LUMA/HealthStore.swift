@@ -33,6 +33,107 @@ struct SleepDaySummary: Identifiable {
     var id: Date { date }
 }
 
+/// Inputs and diagnostics for the future Body Battery calculation.
+/// This layer deliberately does not produce an energy score.
+enum RecoverySignal: String, CaseIterable {
+    case hrvSDNN
+    case restingHeartRate
+}
+
+enum SignalAvailability: Equatable {
+    case available
+    case insufficientHistory(requiredDays: Int, actualDays: Int)
+    case staleMeasurement(ageHours: Double)
+    case invalidMeasurement
+}
+
+struct NormalizedRecoverySignal {
+    let signal: RecoverySignal
+    let latestValue: Double
+    let latestDate: Date
+    let personalMedian: Double
+    let robustScale: Double
+    let normalizedDeviation: Double?
+    let availability: SignalAvailability
+}
+
+enum BodyBatteryModelV1 {
+    static let version = "0.1.0-precalibration"
+    static let minimumHistoryDays = 14
+    static let maximumMeasurementAge: TimeInterval = 48 * 60 * 60
+
+    /// Uses one dated daily summary per calendar day. Median and MAD reduce
+    /// sensitivity to isolated outliers; no population reference values apply.
+    static func normalize(
+        signal: RecoverySignal,
+        history: [RecoveryHistoryPoint],
+        latest: LatestQuantityReading,
+        now: Date = .now
+    ) -> NormalizedRecoverySignal {
+        let calendar = Calendar.current
+        let valid = history
+            .filter { $0.value.isFinite && $0.value > 0 && $0.date <= now }
+            .sorted { $0.date < $1.date }
+
+        var byDay: [Date: Double] = [:]
+        for point in valid {
+            byDay[calendar.startOfDay(for: point.date)] = point.value
+        }
+        let values = byDay.values.sorted()
+        let age = now.timeIntervalSince(latest.date)
+
+        func median(_ sorted: [Double]) -> Double {
+            let middle = sorted.count / 2
+            return sorted.count.isMultiple(of: 2)
+                ? (sorted[middle - 1] + sorted[middle]) / 2
+                : sorted[middle]
+        }
+
+        guard latest.value.isFinite, latest.value > 0, age >= 0 else {
+            return NormalizedRecoverySignal(
+                signal: signal, latestValue: latest.value, latestDate: latest.date,
+                personalMedian: values.isEmpty ? 0 : median(values), robustScale: 0,
+                normalizedDeviation: nil, availability: .invalidMeasurement
+            )
+        }
+
+        let center = values.isEmpty ? 0 : median(values)
+        guard values.count >= minimumHistoryDays else {
+            return NormalizedRecoverySignal(
+                signal: signal, latestValue: latest.value, latestDate: latest.date,
+                personalMedian: center, robustScale: 0, normalizedDeviation: nil,
+                availability: .insufficientHistory(requiredDays: minimumHistoryDays, actualDays: values.count)
+            )
+        }
+
+        guard age <= maximumMeasurementAge else {
+            return NormalizedRecoverySignal(
+                signal: signal, latestValue: latest.value, latestDate: latest.date,
+                personalMedian: center, robustScale: 0, normalizedDeviation: nil,
+                availability: .staleMeasurement(ageHours: age / 3600)
+            )
+        }
+
+        let deviations = values.map { abs($0 - center) }.sorted()
+        let mad = median(deviations)
+        let scale = mad * 1.4826
+        guard scale.isFinite, scale > max(abs(center) * 0.0001, 0.000001) else {
+            return NormalizedRecoverySignal(
+                signal: signal, latestValue: latest.value, latestDate: latest.date,
+                personalMedian: center, robustScale: scale, normalizedDeviation: nil,
+                availability: .invalidMeasurement
+            )
+        }
+
+        let z = (latest.value - center) / scale
+        return NormalizedRecoverySignal(
+            signal: signal, latestValue: latest.value, latestDate: latest.date,
+            personalMedian: center, robustScale: scale, normalizedDeviation: z,
+            availability: .available
+        )
+    }
+}
+
 @MainActor
 final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
