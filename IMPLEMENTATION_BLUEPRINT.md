@@ -12,6 +12,9 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - Last synchronization time.
 
 ### Sleep
+The sleep-history interval pipeline is isolated in the Foundation-only `SleepIntervalProcessing` helper and covered by deterministic checks. It merges overlapping and exactly contiguous asleep intervals across sources before grouping sessions; gaps of 90 minutes or less remain within one session, while longer gaps split sessions. Invalid and zero-length intervals are discarded. The history then assigns each complete session to its wake date and sums separate sessions that end on the same date. This is a union-of-time calculation, not a sum of duplicate source records.
+
+
 - Detect the latest sleep session by merging duplicate asleep intervals across sources and splitting sessions at gaps longer than 90 minutes.
 - Show latest-session asleep duration separately from recorded in-bed duration; never infer in-bed time when Health has not recorded it.
 - Sleep-stage timeline is scoped to the detected latest session; select one source rather than mixing conflicting stage classifications.
