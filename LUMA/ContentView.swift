@@ -20,8 +20,14 @@ struct ContentView: View {
                     .tabItem { Label("Sleep", systemImage: "moon.zzz") }
                     .tag(1)
                 RecoveryView(health: health)
-                    .tabItem { Label("Recovery", systemImage: "waveform.path.ecg") }
+                    .tabItem { Label("Återhämtning", systemImage: "heart") }
                     .tag(2)
+                TrendsView(health: health)
+                    .tabItem { Label("Trender", systemImage: "chart.bar.xaxis") }
+                    .tag(3)
+                MoreView(showingSettings: $showingSettings)
+                    .tabItem { Label("Mer", systemImage: "square.grid.2x2") }
+                    .tag(4)
             }
             .tint(LumaPalette.amber)
         }
@@ -267,90 +273,141 @@ private struct HomeSignalCard: View {
 
 struct SleepView: View {
     @ObservedObject var health: HealthStore
+
     var body: some View {
-        DetailScaffold(title: "Sleep", subtitle: "Your night, in a new light.") {
-            EnergyOrb(score: health.bodyBattery, compact: true).frame(height: 230)
-            LumaMetric(title: "TIME ASLEEP", value: health.sleepDurationText, detail: "Latest detected sleep session", symbol: "moon.stars")
-            HStack(spacing: 12) {
-                LumaMetric(title: "TIME IN BED", value: health.timeInBedText, detail: "Only when recorded", symbol: "bed.double")
-                LumaMetric(title: "SLEEP WINDOW", value: health.sleepSessionText, detail: "Start – end", symbol: "clock")
+        DetailScaffold(title: "Sömn", subtitle: "Nattens rytm, återgiven med omsorg.") {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("SENASTE NATTEN")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .tracking(1.8)
+                            .foregroundStyle(LumaPalette.gold)
+                        Text(health.sleepDurationText)
+                            .font(.system(size: 38, weight: .light, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                        Text(health.sleepSessionText)
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .foregroundStyle(LumaPalette.muted)
+                    }
+                    Spacer()
+                    ZStack {
+                        Circle().fill(LumaPalette.amber.opacity(0.10)).frame(width: 76, height: 76)
+                        Circle().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1).frame(width: 76, height: 76)
+                        Image(systemName: "moon.stars.fill")
+                            .font(.system(size: 29, weight: .light))
+                            .foregroundStyle(LumaPalette.gold)
+                            .shadow(color: LumaPalette.amber.opacity(0.45), radius: 12)
+                    }
+                }
+                HStack(spacing: 0) {
+                    sleepValue(title: "TID I SÄNG", value: health.timeInBedText)
+                    Rectangle().fill(.white.opacity(0.10)).frame(width: 1, height: 38)
+                    sleepValue(title: "7 DAGAR", value: health.sleepAverage7Text)
+                    Rectangle().fill(.white.opacity(0.10)).frame(width: 1, height: 38)
+                    sleepValue(title: "30 DAGAR", value: health.sleepAverage30Text)
+                }
+                .padding(.vertical, 15)
+                .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
             }
+            .padding(18)
+            .background(
+                LinearGradient(colors: [
+                    Color(red: 0.12, green: 0.13, blue: 0.19),
+                    LumaPalette.amber.opacity(0.13),
+                    LumaPalette.surface
+                ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 24)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.09), lineWidth: 1))
+
             VStack(alignment: .leading, spacing: 14) {
-                Text("SLEEP HISTORY")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(1.8)
+                sectionEyebrow("SÖMNENS FASER")
+                if health.sleepStageSegments.isEmpty {
+                    Text(health.sleepStageSummary)
+                        .font(.system(size: 14, weight: .regular, design: .serif))
+                        .foregroundStyle(.white.opacity(0.82))
+                        .lineSpacing(4)
+                } else {
+                    SleepStageTimeline(segments: health.sleepStageSegments)
+                        .frame(height: 76)
+                    Text(health.sleepStageSummary)
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.76))
+                }
+                Text("Visningen bygger på registrerade sömnstadier från en vald Health-källa.")
+                    .font(.system(size: 10))
                     .foregroundStyle(LumaPalette.muted)
+            }
+            .padding(18)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
+
+            VStack(alignment: .leading, spacing: 14) {
+                sectionEyebrow("SÖMNHISTORIK")
                 HStack(spacing: 12) {
-                    historyAverage(title: "7-DAY AVG", value: health.sleepAverage7Text)
-                    historyAverage(title: "30-DAY AVG", value: health.sleepAverage30Text)
+                    historyAverage(title: "7-DAGARS SNITT", value: health.sleepAverage7Text)
+                    historyAverage(title: "30-DAGARS SNITT", value: health.sleepAverage30Text)
                 }
                 if !health.sleepHistory.isEmpty {
-                    SleepHistoryBars(days: health.sleepHistory)
-                        .frame(height: 76)
-                    Text("The longest qualifying sleep session is shown for each wake date; shorter naps are excluded. Empty days indicate missing records, not zero sleep.")
-                        .font(.system(size: 10))
-                        .foregroundStyle(LumaPalette.muted)
+                    SleepHistoryBars(days: health.sleepHistory).frame(height: 84)
                 } else {
-                    Text("Sleep history will appear when Health provides recorded sleep samples.")
+                    Text("Sömnhistorik visas när Health har tillgängliga registreringar.")
                         .font(.system(size: 12))
                         .foregroundStyle(LumaPalette.muted)
                 }
+                Text("Varje stapel visar den längsta kvalificerade huvudsömnen för respektive uppvakningsdag. Tupplurar räknas inte in.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+                    .lineSpacing(3)
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 14) {
-                Text("SLEEP REGULARITY")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(1.8)
-                    .foregroundStyle(LumaPalette.muted)
-                HStack(spacing: 12) {
-                    historyAverage(title: "TYPICAL BEDTIME", value: health.typicalBedtimeText)
-                    historyAverage(title: "TYPICAL WAKE", value: health.typicalWakeTimeText)
+            .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+
+            VStack(alignment: .leading, spacing: 13) {
+                sectionEyebrow("DIN SÖMNRYTM")
+                HStack(spacing: 18) {
+                    historyAverage(title: "VANLIG LÄGGDAGS", value: health.typicalBedtimeText)
+                    historyAverage(title: "VANLIG VAKNING", value: health.typicalWakeTimeText)
                 }
                 Text(health.sleepRegularityDetail)
-                    .font(.system(size: 10))
-                    .foregroundStyle(LumaPalette.muted)
-                Text("Based on the median start and end times of recorded main sleep sessions. Short naps are excluded.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.78))
+                Text("Baserat på medianen för registrerade huvudsömnpass. Kortare tupplurar är exkluderade.")
                     .font(.system(size: 10))
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 12) {
-                Text("SLEEP STAGES")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(1.8)
-                    .foregroundStyle(LumaPalette.muted)
-                if health.sleepStageSegments.isEmpty {
-                    Text(health.sleepStageSummary)
-                        .font(.system(size: 15, weight: .regular, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.88))
-                        .lineSpacing(5)
-                } else {
-                    SleepStageTimeline(segments: health.sleepStageSegments)
-                    Text(health.sleepStageSummary)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.78))
-                        .lineSpacing(4)
-                }
-                Text("Timeline shows the latest detected session and uses one Health source to avoid conflicting stage records.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(LumaPalette.muted)
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+
             Text(health.sleepMessage)
-                .font(.system(size: 16, design: .serif))
-                .foregroundStyle(.white.opacity(0.8))
-                .padding(20)
+                .font(.system(size: 15, design: .serif))
+                .foregroundStyle(.white.opacity(0.82))
+                .padding(19)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+                .background(LumaPalette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
         }
     }
+}
+
+private func sleepValue(title: String, value: String) -> some View {
+    VStack(alignment: .leading, spacing: 5) {
+        Text(title).font(.system(size: 8, weight: .semibold, design: .rounded))
+            .tracking(1).foregroundStyle(LumaPalette.muted)
+        Text(value).font(.system(size: 13, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+    }
+    .frame(maxWidth: .infinity, alignment: .center)
+}
+
+private func sectionEyebrow(_ title: String) -> some View {
+    Text(title)
+        .font(.system(size: 9, weight: .semibold, design: .rounded))
+        .tracking(1.8)
+        .foregroundStyle(LumaPalette.gold)
 }
 
 private func historyAverage(title: String, value: String) -> some View {
@@ -473,63 +530,179 @@ struct SleepStageTimeline: View {
 
 struct RecoveryView: View {
     @ObservedObject var health: HealthStore
+
     var body: some View {
-        DetailScaffold(title: "Recovery", subtitle: "Listen to what your body is telling you.") {
-            HStack(spacing: 12) {
-                LumaMetric(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path")
-                LumaMetric(title: "RESTING HEART", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart")
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                RecoveryHistoryBars(title: "HRV · 30 DAYS", points: health.hrvHistory, tint: LumaPalette.amber)
-                RecoveryHistoryBars(title: "RESTING HEART RATE · 30 DAYS", points: health.restingHeartRateHistory, tint: LumaPalette.gold)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                Text("SLEEP & RECOVERY · EXPERIMENTAL")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(1.8)
+        DetailScaffold(title: "Återhämtning", subtitle: "Små signaler. Ett personligt sammanhang.") {
+            VStack(spacing: 12) {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.07), lineWidth: 8).frame(width: 174, height: 174)
+                    Circle().trim(from: 0.10, to: 0.78)
+                        .stroke(AngularGradient(colors: [LumaPalette.amber.opacity(0.15), LumaPalette.gold, LumaPalette.teal.opacity(0.85)], center: .center),
+                                style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 174, height: 174)
+                        .shadow(color: LumaPalette.amber.opacity(0.30), radius: 12)
+                    VStack(spacing: 6) {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 19))
+                            .foregroundStyle(LumaPalette.amber)
+                        Text(health.hrvText)
+                            .font(.system(size: 34, weight: .light, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                        Text("HRV · SDNN")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .tracking(1.5)
+                            .foregroundStyle(LumaPalette.muted)
+                    }
+                }
+                Text("Ingen sammanvägd återhämtningspoäng visas ännu.")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(LumaPalette.muted)
-                baselineLine(title: "SLEEP ↔ HRV · SAME DATE", value: health.sleepHRVAssociationText)
-                baselineLine(title: "SLEEP ↔ RESTING HR · SAME DATE", value: health.sleepRestingHeartRateAssociationText)
-                Text("Descriptive association across matching calendar dates only. Daily recovery medians may include readings from any time of day; this does not show that sleep caused a recovery change.")
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(
+                LinearGradient(colors: [LumaPalette.surface, LumaPalette.amber.opacity(0.11), Color.black.opacity(0.12)],
+                               startPoint: .top, endPoint: .bottom),
+                in: RoundedRectangle(cornerRadius: 24)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.08), lineWidth: 1))
+
+            HStack(spacing: 11) {
+                RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.teal)
+                RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.amber)
+            }
+
+            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal)
+            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber)
+
+            VStack(alignment: .leading, spacing: 13) {
+                sectionEyebrow("DIN PERSONLIGA REFERENS")
+                baselineLine(title: "HRV · SDNN", value: health.hrvBaselineText)
+                baselineLine(title: "HRV OBSERVERAT INTERVALL", value: health.hrvObservedRangeText)
+                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+                baselineLine(title: "VILOPULS", value: health.restingHeartRateBaselineText)
+                baselineLine(title: "VILOPULS · OBSERVERAT INTERVALL", value: health.restingHeartRateObservedRangeText)
+                baselineLine(title: "HRV MOT EGET SNITT", value: health.hrvDeviationText)
+                baselineLine(title: "VILOPULS MOT EGET SNITT", value: health.restingHeartRateDeviationText)
+                Text(health.recoveryCoverageText)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(LumaPalette.muted)
+            }
+            .padding(18)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+
+            VStack(alignment: .leading, spacing: 12) {
+                sectionEyebrow("SÖMN & ÅTERHÄMTNING · EXPERIMENTELLT")
+                baselineLine(title: "SÖMN ↔ HRV · SAMMA DATUM", value: health.sleepHRVAssociationText)
+                baselineLine(title: "SÖMN ↔ VILOPULS · SAMMA DATUM", value: health.sleepRestingHeartRateAssociationText)
+                Text("Beskrivande samband mellan matchande kalenderdagar. Dagens median kan innehålla mätningar från olika tidpunkter och visar inte att sömnen orsakat en förändring.")
                     .font(.system(size: 10))
                     .foregroundStyle(LumaPalette.muted)
                     .lineSpacing(3)
             }
             .padding(18)
-            .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.06), lineWidth: 1))
+            .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
 
-            VStack(alignment: .leading, spacing: 16) {
-                Text("PERSONAL BASELINE")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
-                    .tracking(1.8)
-                    .foregroundStyle(LumaPalette.muted)
-                baselineLine(title: "HRV · SDNN", value: health.hrvBaselineText)
-                baselineLine(title: "HRV OBSERVED RANGE", value: health.hrvObservedRangeText)
-                Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
-                baselineLine(title: "RESTING HEART RATE", value: health.restingHeartRateBaselineText)
-                baselineLine(title: "RESTING HR OBSERVED RANGE", value: health.restingHeartRateObservedRangeText)
-                baselineLine(title: "HRV VS PERSONAL AVG", value: health.hrvDeviationText)
-                Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
-                baselineLine(title: "RESTING HR VS AVG", value: health.restingHeartRateDeviationText)
-                Text(health.recoveryCoverageText)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(LumaPalette.muted)
+            Text(health.recoveryMessage)
+                .font(.system(size: 15, design: .serif))
+                .foregroundStyle(.white.opacity(0.82))
+                .padding(19)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(LumaPalette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
+        }
+    }
+}
 
-                Text("LUMA needs repeated readings before comparing your recovery with your own normal range.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(LumaPalette.muted)
-                    .lineSpacing(3)
+private struct RecoverySignalCard: View {
+    let title: String
+    let value: String
+    let detail: String
+    let symbol: String
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(tint)
+            Text(title).font(.system(size: 9, weight: .semibold, design: .rounded))
+                .tracking(1.2).foregroundStyle(LumaPalette.muted)
+            Text(value).font(.system(size: 25, weight: .light, design: .rounded))
+                .monospacedDigit().foregroundStyle(.white)
+            Text(detail).font(.system(size: 9)).foregroundStyle(LumaPalette.muted)
+                .lineLimit(2)
+        }
+        .padding(15)
+        .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 19))
+        .overlay(RoundedRectangle(cornerRadius: 19).stroke(.white.opacity(0.08), lineWidth: 1))
+    }
+}
+
+struct TrendsView: View {
+    @ObservedObject var health: HealthStore
+
+    var body: some View {
+        DetailScaffold(title: "Trender", subtitle: "Mönster som växer fram över tid.") {
+            VStack(alignment: .leading, spacing: 14) {
+                sectionEyebrow("SÖMN · 7 DAGAR")
+                HStack {
+                    Text(health.sleepAverage7Text)
+                        .font(.system(size: 30, weight: .light, design: .rounded))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Image(systemName: "moon.stars.fill").font(.system(size: 25)).foregroundStyle(LumaPalette.gold)
+                }
+                if !health.sleepHistory.isEmpty {
+                    SleepHistoryBars(days: health.sleepHistory).frame(height: 90)
+                } else {
+                    Text("Sömndata visas när registreringar finns.")
+                        .font(.system(size: 12)).foregroundStyle(LumaPalette.muted)
+                }
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
-            Text(health.recoveryMessage)
-                .font(.system(size: 16, design: .serif))
-                .foregroundStyle(.white.opacity(0.8))
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+
+            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.teal)
+            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber)
+
+            Text("Luckor i diagrammen betyder att det saknas registrerade mätvärden, inte att värdet varit noll.")
+                .font(.system(size: 11))
+                .foregroundStyle(LumaPalette.muted)
+                .padding(16)
+        }
+    }
+}
+
+struct MoreView: View {
+    @Binding var showingSettings: Bool
+
+    var body: some View {
+        DetailScaffold(title: "Mer", subtitle: "LUMA, inställningar och dina dagliga rutiner.") {
+            Button { showingSettings = true } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 19)).foregroundStyle(LumaPalette.gold)
+                        .frame(width: 42, height: 42)
+                        .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Inställningar").font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                        Text("Aviseringar och dagliga rutiner").font(.system(size: 11))
+                            .foregroundStyle(LumaPalette.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(LumaPalette.muted)
+                }
+                .padding(16)
+                .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.08), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
         }
     }
 }
