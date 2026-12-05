@@ -710,7 +710,8 @@ struct TrendsView: View {
                 }
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
 
             RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms")
             RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
@@ -793,8 +794,8 @@ struct MoreView: View {
             }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.08), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
 
             Button { showingSettings = true } label: {
                 HStack(spacing: 14) {
