@@ -48,3 +48,8 @@ The standalone model-check harness now contains 59 named checks. Three additiona
 ## Cross-source sleep de-duplication QA
 
 The standalone model-check harness now contains 61 named checks. Two additional cases cover duplicate and nested sleep samples from multiple HealthKit sources, verifying that overlapping source records do not inflate asleep duration and that the result is independent of sample order. These checks are committed source coverage only; they have not been executed and do not represent an Xcode build or device test.
+
+
+## Sleep-stage timeline boundary QA
+
+The standalone model-check harness now contains 63 named checks. Two additional cases verify that resolved sleep-stage intervals are clipped to the selected sleep-session window, remain strictly positive, and form a non-overlapping timeline. These are committed source-level checks only; they have not been executed and do not establish an Xcode build or device validation.
