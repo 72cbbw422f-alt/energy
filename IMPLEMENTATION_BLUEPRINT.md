@@ -28,3 +28,8 @@ Sleep-session grouping rejects a non-finite or negative maximum inter-interval g
 ## Recovery timestamp and trend-window validation
 
 Recovery normalization now rejects non-finite reference times, sample timestamps and sample ages before calendar grouping or age classification. Source-balanced daily aggregation and same-date sleep/recovery pairing reject non-finite dates as well as invalid values. The adjacent seven-day trend calculation validates its reference/current timestamps and handles calendar date arithmetic failure as insufficient coverage rather than force-unwrapping a missing date. These checks prevent malformed timestamps from entering baselines or causing a trend calculation to trap.
+
+
+## Latest recovery reading freshness and timestamp validation
+
+The latest HRV and resting-heart-rate queries use a captured query-time boundary and validate each returned sample before exposing it: the start and end timestamps must be finite, the end must not precede the start, the end must not be in the future, and the converted value must be finite and positive. The UI retains valid historical readings for transparency but labels readings older than 48 hours as outdated; invalid or future timestamps receive explicit diagnostic freshness labels. This 48-hour display threshold matches the recovery model's latest-sample freshness limit. It does not imply that HealthKit read authorization is granted, that background delivery is guaranteed, or that the app has been tested on a signed build or physical device.
