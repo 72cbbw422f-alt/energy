@@ -23,3 +23,8 @@ The HealthStore now ignores repeated authorization-flow invocations while a Heal
 ## Sleep processing input validation
 
 Sleep-session grouping rejects a non-finite or negative maximum inter-interval gap instead of allowing an invalid configuration to merge or split sessions unpredictably. Sleep-stage source resolution rejects non-finite or non-positive analysis windows before clipping source records. These guards protect the pure processing layer from malformed inputs; they do not replace device-level HealthKit validation.
+
+
+## Recovery timestamp and trend-window validation
+
+Recovery normalization now rejects non-finite reference times, sample timestamps and sample ages before calendar grouping or age classification. Source-balanced daily aggregation and same-date sleep/recovery pairing reject non-finite dates as well as invalid values. The adjacent seven-day trend calculation validates its reference/current timestamps and handles calendar date arithmetic failure as insufficient coverage rather than force-unwrapping a missing date. These checks prevent malformed timestamps from entering baselines or causing a trend calculation to trap.
