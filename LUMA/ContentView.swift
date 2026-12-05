@@ -128,9 +128,9 @@ struct SleepView: View {
                     historyAverage(title: "30-DAY AVG", value: health.sleepAverage30Text)
                 }
                 if !health.sleepHistory.isEmpty {
-                    SleepHistoryBars(days: Array(health.sleepHistory.suffix(7)))
+                    SleepHistoryBars(days: health.sleepHistory)
                         .frame(height: 76)
-                    Text("Daily totals are deduplicated across Health sources. Days without sleep records are omitted, not counted as zero.")
+                    Text("Each sleep session is counted once on its wake date. Empty days indicate missing records, not zero sleep.")
                         .font(.system(size: 10))
                         .foregroundStyle(LumaPalette.muted)
                 } else {
@@ -195,23 +195,41 @@ private func historyAverage(title: String, value: String) -> some View {
 struct SleepHistoryBars: View {
     let days: [SleepDaySummary]
 
+    private var visibleDates: [Date] {
+        let calendar = Calendar.current
+        return (0..<7).compactMap { offset in
+            calendar.date(byAdding: .day, value: -(6 - offset), to: calendar.startOfDay(for: .now))
+        }
+    }
+
     private var maximum: TimeInterval {
-        max(days.map(\.asleepDuration).max() ?? 1, 1)
+        max(days.compactMap(\\.asleepDuration).max() ?? 1, 1)
     }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            ForEach(days) { day in
+            ForEach(visibleDates, id: \\.self) { date in
+                let duration = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.asleepDuration
                 VStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(LumaPalette.amber.opacity(0.9))
-                        .frame(height: max(4, CGFloat(day.asleepDuration / maximum) * 52))
-                    Text(day.date.formatted(.dateTime.weekday(.narrow)))
+                    Group {
+                        if let duration {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(LumaPalette.amber.opacity(0.9))
+                                .frame(height: max(4, CGFloat(duration / maximum) * 52))
+                        } else {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(.white.opacity(0.07))
+                                .frame(height: 4)
+                        }
+                    }
+                    Text(date.formatted(.dateTime.weekday(.narrow)))
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundStyle(LumaPalette.muted)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .accessibilityLabel("\(day.date.formatted(date: .abbreviated, time: .omitted)): \(Int(day.asleepDuration / 60)) minutes")
+                .accessibilityLabel(duration.map {
+                    "\\(date.formatted(date: .abbreviated, time: .omitted)): \\(Int($0 / 60)) minutes"
+                } ?? "\\(date.formatted(date: .abbreviated, time: .omitted)): no sleep record")
             }
         }
     }
