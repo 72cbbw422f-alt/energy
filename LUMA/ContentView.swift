@@ -250,7 +250,7 @@ struct LumaSettingsView: View {
                 components.hour = hour
                 components.minute = minute
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-                center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+                try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
             }
             permissionMessage = "Your notification schedule has been saved on this device."
         } catch {
