@@ -141,6 +141,12 @@ struct RecoveryTrendAssessment {
     let recentDays: Int
 }
 
+struct SourceRecoveryHistoryPoint {
+    let date: Date
+    let value: Double
+    let sourceIdentifier: String
+}
+
 struct SleepRecoverySleepDay {
     let wakeDate: Date
     let sleepDuration: TimeInterval
@@ -213,6 +219,44 @@ struct BodyBatteryInputAssessment {
             return .bothBelowPersonalMedian
         }
         return .opposingDirections
+    }
+}
+
+extension BodyBatteryModelV1 {
+    /// Produces one daily value while giving each contributing HealthKit source
+    /// equal influence: first median within each source/day, then median across
+    /// source medians for that day. Empty source identifiers are rejected.
+    static func aggregateSourceBalancedDailyMedians(
+        _ samples: [SourceRecoveryHistoryPoint],
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [RecoveryHistoryPoint] {
+        func median(_ values: [Double]) -> Double {
+            let sorted = values.sorted()
+            let middle = sorted.count / 2
+            return sorted.count.isMultiple(of: 2)
+                ? (sorted[middle - 1] + sorted[middle]) / 2
+                : sorted[middle]
+        }
+
+        let valid = samples.filter {
+            !$0.sourceIdentifier.isEmpty &&
+            $0.value.isFinite && $0.value > 0 &&
+            $0.date <= now
+        }
+        let byDay = Dictionary(grouping: valid) {
+            calendar.startOfDay(for: $0.date)
+        }
+        return byDay.keys.sorted().compactMap { day in
+            guard let daySamples = byDay[day] else { return nil }
+            let bySource = Dictionary(grouping: daySamples, by: \.sourceIdentifier)
+            let sourceMedians = bySource.values.compactMap { sourceSamples -> Double? in
+                let values = sourceSamples.map(\.value)
+                return values.isEmpty ? nil : median(values)
+            }
+            guard !sourceMedians.isEmpty else { return nil }
+            return RecoveryHistoryPoint(date: day, value: median(sourceMedians))
+        }
     }
 }
 
