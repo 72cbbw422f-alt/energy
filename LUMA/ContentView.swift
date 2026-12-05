@@ -99,6 +99,24 @@ struct HomeView: View {
                         ? LumaPalette.amber
                         : LumaPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if health.dataQueryStatusText.contains("failed") {
+                    Button {
+                        Task { await health.refresh() }
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "arrow.clockwise")
+                            Text("Try HealthKit again")
+                        }
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(LumaPalette.gold)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(LumaPalette.amber.opacity(0.10), in: Capsule())
+                        .overlay(Capsule().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(.horizontal, 22)
             .padding(.top, 18)
