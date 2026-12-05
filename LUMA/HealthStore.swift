@@ -6,6 +6,7 @@ import HealthKit
 final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
     @Published private(set) var sleepDurationText = "—"
+    @Published private(set) var sleepStageSummary = "Sleep stages will appear when Health provides them."
     @Published private(set) var hrvText = "—"
     @Published private(set) var restingHeartRateText = "—"
     @Published private(set) var recoveryText = "Awaiting data"
@@ -42,9 +43,10 @@ final class HealthStore: ObservableObject {
 
     func refresh() async {
         async let sleep = latestSleep()
+        async let stages = latestSleepStages()
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli))
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
-        let results = await (sleep, hrv, resting)
+        let results = await (sleep, stages, hrv, resting)
 
         if let seconds = results.0 {
             let hours = Int(seconds) / 3600
@@ -56,10 +58,14 @@ final class HealthStore: ObservableObject {
             sleepMessage = "No sleep samples were found in the latest 36 hours. Missing data is not treated as zero."
         }
 
-        hrvText = results.1.map { "\(Int($0.rounded())) ms" } ?? "—"
-        restingHeartRateText = results.2.map { "\(Int($0.rounded())) bpm" } ?? "—"
+        sleepStageSummary = results.1.isEmpty
+            ? "Sleep stages are not available in the latest Health samples."
+            : results.1.map { "\($0.key): \(Int(($0.value / 60).rounded())) min" }.joined(separator: "  ·  ")
 
-        let hasRecovery = results.1 != nil || results.2 != nil
+        hrvText = results.2.map { "\(Int($0.rounded())) ms" } ?? "—"
+        restingHeartRateText = results.3.map { "\(Int($0.rounded())) bpm" } ?? "—"
+
+        let hasRecovery = results.2 != nil || results.3 != nil
         recoveryText = hasRecovery ? "Signals found" : "Awaiting data"
         recoveryMessage = hasRecovery
             ? "These are your latest available readings. LUMA will establish a personal baseline before presenting a recovery score."
@@ -113,6 +119,48 @@ final class HealthStore: ObservableObject {
                     mergedDuration += end.timeIntervalSince(beginning)
                 }
                 continuation.resume(returning: mergedDuration > 0 ? mergedDuration : nil)
+            }
+            store.execute(query)
+        }
+    }
+
+
+    private func latestSleepStages() async -> [String: TimeInterval] {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [:] }
+        let start = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                let stageNames: [Int: String] = [
+                    HKCategoryValueSleepAnalysis.asleepCore.rawValue: "Core",
+                    HKCategoryValueSleepAnalysis.asleepDeep.rawValue: "Deep",
+                    HKCategoryValueSleepAnalysis.asleepREM.rawValue: "REM",
+                    HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: "Unspecified"
+                ]
+                let grouped = Dictionary(grouping: (samples as? [HKCategorySample] ?? []).compactMap { sample -> (String, Date, Date)? in
+                    guard let name = stageNames[sample.value], sample.endDate > sample.startDate else { return nil }
+                    return (name, max(sample.startDate, start), min(sample.endDate, Date.now))
+                }.filter { $0.2 > $0.1 }, by: { $0.0 })
+
+                var totals: [String: TimeInterval] = [:]
+                for (name, entries) in grouped {
+                    let intervals = entries.map { (start: $0.1, end: $0.2) }.sorted { $0.start < $1.start }
+                    var cursorStart: Date?
+                    var cursorEnd: Date?
+                    var total: TimeInterval = 0
+                    for interval in intervals {
+                        if let end = cursorEnd, interval.start <= end {
+                            cursorEnd = max(end, interval.end)
+                        } else {
+                            if let first = cursorStart, let last = cursorEnd { total += last.timeIntervalSince(first) }
+                            cursorStart = interval.start
+                            cursorEnd = interval.end
+                        }
+                    }
+                    if let first = cursorStart, let last = cursorEnd { total += last.timeIntervalSince(first) }
+                    if total > 0 { totals[name] = total }
+                }
+                continuation.resume(returning: totals)
             }
             store.execute(query)
         }
