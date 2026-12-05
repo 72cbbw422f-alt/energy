@@ -268,6 +268,32 @@ struct BodyBatteryModelChecks {
             duplicatePairInputs.first?.recoveryValue == 70
         )
 
+        let boundaryObservations = (0..<10).map { offset in
+            SleepRecoveryObservation(
+                wakeDate: calendar.date(byAdding: .day, value: offset - 30, to: latestDate)!,
+                sleepDurationHours: 6 + Double(offset) * 0.1,
+                recoveryValue: 40 + Double(offset)
+            )
+        } + [
+            SleepRecoveryObservation(
+                wakeDate: calendar.date(byAdding: .day, value: -31, to: latestDate)!,
+                sleepDurationHours: 9, recoveryValue: 99
+            ),
+            SleepRecoveryObservation(
+                wakeDate: latestDate,
+                sleepDurationHours: 9, recoveryValue: 99
+            )
+        ]
+        let boundaryAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: boundaryObservations,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Association includes the 30-day boundary but excludes older and current dates",
+            boundaryAssociation.availability == .available &&
+            boundaryAssociation.pairedNights == 10
+        )
+
         let pairedObservations = (0..<12).map { day in
             SleepRecoveryObservation(
                 wakeDate: calendar.date(byAdding: .day, value: day, to: anchor)!,
