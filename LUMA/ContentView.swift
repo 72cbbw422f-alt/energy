@@ -152,8 +152,8 @@ struct SleepView: View {
 struct SleepStageTimeline: View {
     let segments: [SleepStageSegment]
 
-    private var rangeStart: Date { segments.map(\\.start).min() ?? .now }
-    private var rangeEnd: Date { segments.map(\\.end).max() ?? .now }
+    private var rangeStart: Date { segments.map(\.start).min() ?? .now }
+    private var rangeEnd: Date { segments.map(\.end).max() ?? .now }
     private var totalDuration: TimeInterval { max(rangeEnd.timeIntervalSince(rangeStart), 1) }
 
     var body: some View {
