@@ -37,7 +37,7 @@ enum SleepIntervalProcessing {
 
         var merged: [SleepInterval] = []
         for interval in valid {
-            if let last = merged.last, interval.start <= last.end {
+            if let last = merged.last, interval.start < last.end {
                 merged[merged.count - 1] = SleepInterval(
                     start: last.start, end: max(last.end, interval.end)
                 )
