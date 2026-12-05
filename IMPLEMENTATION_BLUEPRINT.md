@@ -43,3 +43,8 @@ The standalone `QA/BodyBatteryModelChecks.swift` validation harness now contains
 ## Pairing and trend edge-case QA
 
 The standalone model-check harness now contains 59 named checks. Three additional checks verify that non-finite and future-dated sleep/recovery inputs cannot contaminate same-date pairing, and that non-finite reference timestamps suppress trend and sleep/recovery association results rather than producing a coefficient. These are committed QA cases, not execution results; they still require running in a Swift-capable validation environment.
+
+
+## Cross-source sleep de-duplication QA
+
+The standalone model-check harness now contains 61 named checks. Two additional cases cover duplicate and nested sleep samples from multiple HealthKit sources, verifying that overlapping source records do not inflate asleep duration and that the result is independent of sample order. These checks are committed source coverage only; they have not been executed and do not represent an Xcode build or device test.
