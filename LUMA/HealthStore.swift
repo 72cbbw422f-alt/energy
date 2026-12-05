@@ -2,11 +2,19 @@ import Foundation
 import Combine
 import HealthKit
 
+struct SleepStageSegment: Identifiable {
+    let id: String
+    let start: Date
+    let end: Date
+    let stage: String
+}
+
 @MainActor
 final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
     @Published private(set) var sleepDurationText = "—"
     @Published private(set) var sleepStageSummary = "Sleep stages will appear when Health provides them."
+    @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
     @Published private(set) var hrvText = "—"
     @Published private(set) var restingHeartRateText = "—"
     @Published private(set) var hrvBaselineText = "Building baseline"
@@ -62,9 +70,11 @@ final class HealthStore: ObservableObject {
             sleepMessage = "No sleep samples were found in the latest 36 hours. Missing data is not treated as zero."
         }
 
-        sleepStageSummary = results.1.isEmpty
+        sleepStageSegments = results.1
+        let stageTotals = Dictionary(grouping: results.1, by: { $0.stage }).mapValues { $0.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } }
+        sleepStageSummary = stageTotals.isEmpty
             ? "Sleep stages are not available in the latest Health samples."
-            : results.1.map { "\($0.key): \(Int(($0.value / 60).rounded())) min" }.joined(separator: "  ·  ")
+            : stageTotals.keys.sorted().map { "\($0): \(Int(((stageTotals[$0] ?? 0) / 60).rounded())) min" }.joined(separator: "  ·  ")
 
         hrvText = results.2.map { "\(Int($0.rounded())) ms" } ?? "—"
         restingHeartRateText = results.3.map { "\(Int($0.rounded())) bpm" } ?? "—"
@@ -133,10 +143,10 @@ final class HealthStore: ObservableObject {
     }
 
 
-    private func latestSleepStages() async -> [String: TimeInterval] {
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [:] }
-        let start = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
+    private func latestSleepStages() async -> [SleepStageSegment] {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
+        let windowStart = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
+        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
                 let stageNames: [Int: String] = [
@@ -145,30 +155,41 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue: "REM",
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: "Unspecified"
                 ]
-                let grouped = Dictionary(grouping: (samples as? [HKCategorySample] ?? []).compactMap { sample -> (String, Date, Date)? in
-                    guard let name = stageNames[sample.value], sample.endDate > sample.startDate else { return nil }
-                    return (name, max(sample.startDate, start), min(sample.endDate, Date.now))
-                }.filter { $0.2 > $0.1 }, by: { $0.0 })
-
-                var totals: [String: TimeInterval] = [:]
-                for (name, entries) in grouped {
-                    let intervals = entries.map { (start: $0.1, end: $0.2) }.sorted { $0.start < $1.start }
-                    var cursorStart: Date?
-                    var cursorEnd: Date?
-                    var total: TimeInterval = 0
-                    for interval in intervals {
-                        if let end = cursorEnd, interval.start <= end {
-                            cursorEnd = max(end, interval.end)
-                        } else {
-                            if let first = cursorStart, let last = cursorEnd { total += last.timeIntervalSince(first) }
-                            cursorStart = interval.start
-                            cursorEnd = interval.end
-                        }
-                    }
-                    if let first = cursorStart, let last = cursorEnd { total += last.timeIntervalSince(first) }
-                    if total > 0 { totals[name] = total }
+                let stagedSamples = (samples as? [HKCategorySample] ?? []).compactMap { sample -> (String, Date, Date, String)? in
+                    guard let stage = stageNames[sample.value], sample.endDate > sample.startDate else { return nil }
+                    let clippedStart = max(sample.startDate, windowStart)
+                    let clippedEnd = min(sample.endDate, Date.now)
+                    guard clippedEnd > clippedStart else { return nil }
+                    return (stage, clippedStart, clippedEnd, sample.sourceRevision.source.bundleIdentifier)
                 }
-                continuation.resume(returning: totals)
+
+                // Select one source for the timeline. Combining sources can place different
+                // stage labels over the same minutes and create a misleading hypnogram.
+                let bySource = Dictionary(grouping: stagedSamples, by: { $0.3 })
+                let selected = bySource.values.max { lhs, rhs in
+                    let lhsDuration = lhs.reduce(0.0) { $0 + $1.2.timeIntervalSince($1.1) }
+                    let rhsDuration = rhs.reduce(0.0) { $0 + $1.2.timeIntervalSince($1.1) }
+                    if lhsDuration == rhsDuration {
+                        return lhs.filter { $0.0 != "Unspecified" }.count < rhs.filter { $0.0 != "Unspecified" }.count
+                    }
+                    return lhsDuration < rhsDuration
+                } ?? []
+
+                let sorted = selected.sorted { $0.1 < $1.1 }
+                var resolved: [SleepStageSegment] = []
+                var occupiedUntil: Date?
+                for item in sorted {
+                    let segmentStart = max(item.1, occupiedUntil ?? item.1)
+                    guard item.2 > segmentStart else { continue }
+                    resolved.append(SleepStageSegment(
+                        id: "\(segmentStart.timeIntervalSince1970)-\(item.0)",
+                        start: segmentStart,
+                        end: item.2,
+                        stage: item.0
+                    ))
+                    occupiedUntil = item.2
+                }
+                continuation.resume(returning: resolved)
             }
             store.execute(query)
         }
