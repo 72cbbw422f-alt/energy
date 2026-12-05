@@ -48,6 +48,7 @@ enum LumaPalette {
     static let surface = Color(red: 0.085, green: 0.087, blue: 0.095)
     static let amber = Color(red: 1.0, green: 0.57, blue: 0.24)
     static let gold = Color(red: 1.0, green: 0.76, blue: 0.43)
+    static let teal = Color(red: 0.22, green: 0.82, blue: 0.68)
     static let muted = Color(red: 0.62, green: 0.62, blue: 0.64)
 }
 
@@ -57,94 +58,210 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 22) {
                 header
-                EnergyOrb(score: health.bodyBattery)
-                    .frame(height: 310)
-                    .padding(.top, 4)
 
-                HStack(spacing: 12) {
-                    LumaMetric(title: "SLEEP", value: health.sleepDurationText, detail: "Latest detected session", symbol: "moon.stars")
-                    LumaMetric(title: "RECOVERY", value: health.recoveryText, detail: "Personal baseline", symbol: "waveform.path.ecg")
+                EnergyOrb(score: health.bodyBattery)
+                    .frame(height: 350)
+                    .padding(.top, -2)
+
+                HStack(spacing: 8) {
+                    Image(systemName: "leaf.fill")
+                        .foregroundStyle(LumaPalette.teal)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(health.bodyBattery == nil ? "Återhämtningsbilden byggs upp" : "Dagens återhämtning")
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                        Text(health.bodyBattery == nil
+                             ? "LUMA samlar in underlag innan ett energivärde visas."
+                             : health.insight)
+                            .font(.system(size: 12, weight: .regular))
+                            .foregroundStyle(.white.opacity(0.76))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 17)
+                .padding(.vertical, 15)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(colors: [
+                        LumaPalette.teal.opacity(0.20),
+                        Color.white.opacity(0.045),
+                        LumaPalette.amber.opacity(0.10)
+                    ], startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: 22)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.10), lineWidth: 1))
+
+                HStack(alignment: .top, spacing: 10) {
+                    HomeSignalCard(title: "SÖMN", value: health.sleepDurationText,
+                                   detail: "Senaste registrerade natt", symbol: "bed.double.fill",
+                                   tint: Color(red: 0.42, green: 0.78, blue: 0.88))
+                    HomeSignalCard(title: "HRV", value: health.hrvText,
+                                   detail: health.hrvFreshnessText, symbol: "waveform.path.ecg",
+                                   tint: LumaPalette.amber)
+                    HomeSignalCard(title: "VILOPULS", value: health.restingHeartRateText,
+                                   detail: health.restingHeartRateFreshnessText, symbol: "heart",
+                                   tint: Color(red: 1.0, green: 0.48, blue: 0.36))
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("YOUR DAILY OUTLOOK")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .tracking(2.2)
-                        .foregroundStyle(LumaPalette.muted)
-                    Text(health.insight)
-                        .font(.system(size: 17, weight: .regular, design: .serif))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .lineSpacing(5)
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 22))
-                .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.07), lineWidth: 1))
-
-                HStack {
-                    Text("LUMA")
-                        .tracking(3)
-                    Spacer()
-                    Text(health.lastUpdatedText)
-                }
-                .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundStyle(LumaPalette.muted)
-                .padding(.top, 4)
-
-                Text(health.dataQueryStatusText)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(health.dataQueryStatusText.contains("failed")
-                        ? LumaPalette.amber
-                        : LumaPalette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if health.dataQueryStatusText.contains("failed") {
-                    Button {
-                        Task { await health.refresh() }
-                    } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: "arrow.clockwise")
-                            Text("Try HealthKit again")
+                    HStack(spacing: 9) {
+                        ZStack {
+                            Circle().fill(LumaPalette.amber.opacity(0.16)).frame(width: 38, height: 38)
+                            Image(systemName: "scope").font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(LumaPalette.gold)
                         }
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(LumaPalette.gold)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(LumaPalette.amber.opacity(0.10), in: Capsule())
-                        .overlay(Capsule().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("DAGENS FOKUS")
+                                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                .tracking(1.7)
+                                .foregroundStyle(LumaPalette.gold)
+                            Text("En tydligare bild, dag för dag")
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.white)
+                        }
+                        Spacer()
                     }
-                    .buttonStyle(.plain)
+                    Text(health.insight)
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.78))
+                        .lineSpacing(3)
                 }
+                .padding(17)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(colors: [
+                        LumaPalette.surface,
+                        LumaPalette.amber.opacity(0.15)
+                    ], startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: 21)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.09), lineWidth: 1))
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("LUMA")
+                            .tracking(2.6)
+                        Spacer()
+                        Text(health.lastUpdatedText)
+                    }
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .foregroundStyle(LumaPalette.muted)
+
+                    Text(health.dataQueryStatusText)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(health.dataQueryStatusText.contains("failed")
+                            ? LumaPalette.amber
+                            : LumaPalette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if health.dataQueryStatusText.contains("failed") {
+                        Button {
+                            Task { await health.refresh() }
+                        } label: {
+                            Label("Försök hämta HealthKit igen", systemImage: "arrow.clockwise")
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(LumaPalette.gold)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(LumaPalette.amber.opacity(0.10), in: Capsule())
+                                .overlay(Capsule().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 2)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 18)
-            .padding(.bottom, 32)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 30)
         }
+        .background(
+            ZStack {
+                LumaPalette.background
+                LinearGradient(colors: [
+                    Color(red: 0.10, green: 0.11, blue: 0.15).opacity(0.70),
+                    .clear,
+                    LumaPalette.amber.opacity(0.045)
+                ], startPoint: .top, endPoint: .bottom)
+            }
+            .ignoresSafeArea()
+        )
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .tracking(1.8)
-                    .foregroundStyle(LumaPalette.muted)
-                Text("Good morning.")
-                    .font(.system(size: 30, weight: .regular, design: .serif))
-                    .foregroundStyle(.white)
+        HStack {
+            Spacer()
+            HStack(spacing: 9) {
+                Image(systemName: "waveform.path")
+                    .font(.system(size: 23, weight: .medium))
+                    .foregroundStyle(LumaPalette.amber)
+                Text("L U M A")
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .tracking(2.8)
+                    .foregroundStyle(.white.opacity(0.94))
             }
             Spacer()
             Button { showingSettings = true } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 17, weight: .light))
-                    .foregroundStyle(LumaPalette.gold)
-                    .frame(width: 42, height: 42)
-                    .background(.white.opacity(0.06), in: Circle())
+                Image(systemName: "gearshape")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.86))
+                    .frame(width: 40, height: 40)
+                    .background(.white.opacity(0.075), in: Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.10), lineWidth: 1))
             }
             .buttonStyle(.plain)
         }
+        .overlay(alignment: .leading) {
+            Text(Date.now.formatted(.dateTime.hour().minute()))
+                .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
+                .foregroundStyle(LumaPalette.muted)
+        }
+        .padding(.vertical, 5)
+    }
+}
+
+private struct HomeSignalCard: View {
+    let title: String
+    let value: String
+    let detail: String
+    let symbol: String
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(height: 22)
+            Text(title)
+                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                .tracking(1.1)
+                .foregroundStyle(LumaPalette.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Text(value)
+                .font(.system(size: 19, weight: .light, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+            Text(detail)
+                .font(.system(size: 9, weight: .regular))
+                .foregroundStyle(LumaPalette.muted)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
+        .background(
+            LinearGradient(colors: [.white.opacity(0.085), .white.opacity(0.025)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 18)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.085), lineWidth: 1))
     }
 }
 
