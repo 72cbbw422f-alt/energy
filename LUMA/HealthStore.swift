@@ -182,15 +182,15 @@ final class HealthStore: ObservableObject {
         guard let rho = result.spearmanRho else {
             switch result.availability {
             case .insufficientPairs(let required, let actual):
-                return "\\(actual)/\\(required) paired days · building"
+                return "\(actual)/\(required) paired days · building"
             case .noVariation:
-                return "\\(result.pairedNights) paired days · no variation"
+                return "\(result.pairedNights) paired days · no variation"
             case .available:
                 return "Association unavailable"
             }
         }
         let sign = rho > 0 ? "+" : ""
-        return "Spearman ρ \\(sign)\\(String(format: "%.2f", rho)) · \\(result.pairedNights) paired days"
+        return "Spearman ρ \(sign)\(String(format: "%.2f", rho)) · \(result.pairedNights) paired days"
     }
 
     private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
