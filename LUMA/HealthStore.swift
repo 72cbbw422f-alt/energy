@@ -49,6 +49,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var hrvDeviationText = "Not enough history"
     @Published private(set) var restingHeartRateDeviationText = "Not enough history"
     @Published private(set) var recoveryCoverageText = "0/30 days with readings"
+    @Published private(set) var sleepHRVAssociationText = "Not enough paired days"
+    @Published private(set) var sleepRestingHeartRateAssociationText = "Not enough paired days"
     @Published private(set) var recoveryText = "Awaiting data"
     @Published private(set) var insight = "Connect Apple Health to begin building your personal picture of sleep, recovery and daily energy."
     @Published private(set) var sleepMessage = "Your sleep story will appear here when LUMA has access to your Apple Health sleep analysis."
@@ -124,6 +126,25 @@ final class HealthStore: ObservableObject {
 
         hrvHistory = results.2
         restingHeartRateHistory = results.3
+
+        let sleepPairInputs = history.compactMap { day -> SleepRecoverySleepDay? in
+            guard let duration = day.asleepDuration else { return nil }
+            return SleepRecoverySleepDay(wakeDate: day.date, sleepDuration: duration)
+        }
+        let hrvPairs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
+            sleepDays: sleepPairInputs, recoveryHistory: results.2
+        )
+        let restingPairs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
+            sleepDays: sleepPairInputs, recoveryHistory: results.3
+        )
+        let hrvAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: hrvPairs, through: .now
+        )
+        let restingAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: restingPairs, through: .now
+        )
+        sleepHRVAssociationText = associationDescription(hrvAssociation)
+        sleepRestingHeartRateAssociationText = associationDescription(restingAssociation)
         let hrvDailyValues = results.2.map(\.value)
         let restingDailyValues = results.3.map(\.value)
         hrvBaselineText = baselineDescription(samples: hrvDailyValues, unit: "ms")
@@ -155,6 +176,21 @@ final class HealthStore: ObservableObject {
         // Deliberately unavailable until the baseline and energy model are validated.
         bodyBattery = nil
         lastUpdatedText = "UPDATED \(Date.now.formatted(date: .omitted, time: .shortened).uppercased())"
+    }
+
+    private func associationDescription(_ result: SleepRecoveryAssociation) -> String {
+        guard let rho = result.spearmanRho else {
+            switch result.availability {
+            case .insufficientPairs(let required, let actual):
+                return "\\(actual)/\\(required) paired days · building"
+            case .noVariation:
+                return "\\(result.pairedNights) paired days · no variation"
+            case .available:
+                return "Association unavailable"
+            }
+        }
+        let sign = rho > 0 ? "+" : ""
+        return "Spearman ρ \\(sign)\\(String(format: "%.2f", rho)) · \\(result.pairedNights) paired days"
     }
 
     private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
