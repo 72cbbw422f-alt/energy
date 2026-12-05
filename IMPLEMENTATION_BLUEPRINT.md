@@ -216,7 +216,16 @@ Important limitation: a recovery daily median can include measurements from any 
 
 The same-date pairing helper is now connected in `HealthStore.refresh()` for two independent comparisons: sleep duration versus HRV daily median, and sleep duration versus resting-heart-rate daily median. Each comparison is calculated separately; one missing signal does not invalidate the other. The Recovery screen labels both as experimental same-date associations and displays Spearman rho only when at least 10 paired dates are available. It explicitly warns that the recovery median can include samples from any time of day. This remains descriptive, is not a night-specific response or causal effect, and is not an input to Body Battery. The standalone check runner verifies exact-date matching, omission of dates missing either input, exclusion of unmatched extra recovery dates, and median collapse of duplicate same-day inputs.
 
+## HealthKit change observation and background delivery
+
+After the user completes the Health access flow, LUMA starts retained HKObserverQuery instances for the requested sleep, HRV, resting-heart-rate and heart-rate sample types. Observer callbacks release the HealthKit completion handler immediately, then schedule a coalesced app refresh on the main actor. LUMA also requests hourly background delivery for each observed type. Background delivery is best-effort: iOS scheduling, HealthKit permissions, app capabilities, power state and device policy determine whether and when callbacks arrive. Foreground activation and calendar/time changes remain independent refresh paths. A successful enableBackgroundDelivery callback is not proof that future background delivery will occur; validate on a physical device with the required HealthKit and Background Modes capabilities configured.
+
 ## Local calendar and timezone refresh lifecycle
+
+Sleep samples remain absolute HealthKit timestamps; wake-date grouping is always recomputed with the device's current local calendar. The app requests a refresh when it becomes active, when the system timezone changes, when the calendar day changes, and when the system reports a significant time change. HealthStore.refresh() coalesces overlapping requests rather than running concurrent snapshots.
+
+A refresh also checks the active calendar identifier, local timezone identifier, current GMT offset, and local day after its asynchronous HealthKit queries finish. If any of these changed during the fetch, the snapshot is immediately fetched again so one published state cannot mix dates grouped under different local calendar contexts. The timezone regression check assigns the same absolute sleep session to different expected wake dates in UTC and America/Los_Angeles. Device-level validation across timezone changes and midnight remains required.
+
 
 Sleep samples remain absolute HealthKit timestamps; wake-date grouping is always recomputed with the device's current local calendar. The app requests a refresh when it becomes active, when the system timezone changes, when the calendar day changes, and when the system reports a significant time change. HealthStore.refresh() coalesces overlapping requests rather than running concurrent snapshots.
 
