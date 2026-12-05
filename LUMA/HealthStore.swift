@@ -349,11 +349,26 @@ final class HealthStore: ObservableObject {
         }
     }
 
+    private var localizedFailureLabels: String {
+        let labels = failedHealthQueries.sorted().map { label -> String in
+            switch label {
+            case "latest sleep": return "senaste sömn"
+            case "sleep history": return "sömnhistorik"
+            case "sleep regularity": return "sömnrutiner"
+            case "sleep stages": return "sömnstadier"
+            case "recovery history": return "återhämtningshistorik"
+            case "latest recovery reading": return "senaste återhämtningsvärden"
+            default: return label
+            }
+        }
+        return labels.joined(separator: ", ")
+    }
+
     private func recordHealthQueryFailure(_ label: String, generation: UUID) {
         // Ignore callbacks from an older refresh once a newer refresh has started.
         guard generation == activeRefreshGeneration else { return }
         failedHealthQueries.insert(label)
-        dataQueryStatusText = "HealthKit query failed · \(failedHealthQueries.sorted().joined(separator: ", "))"
+        dataQueryStatusText = "HealthKit misslyckades · \(localizedFailureLabels)"
     }
 
     private func associationDescription(_ result: SleepRecoveryAssociation) -> String {
