@@ -50,7 +50,7 @@ final class HealthStore: ObservableObject {
             let hours = Int(seconds) / 3600
             let minutes = (Int(seconds) % 3600) / 60
             sleepDurationText = "\(hours)h \(minutes)m"
-            sleepMessage = "Your latest sleep window contains \(sleepDurationText) of recorded asleep time. Trends become more useful as more nights are collected."
+            sleepMessage = "LUMA found \(sleepDurationText) of recorded asleep time in the last 36 hours. This is a raw total, not yet a classified overnight sleep session."
         } else {
             sleepDurationText = "—"
             sleepMessage = "No sleep samples were found in the latest 36 hours. Missing data is not treated as zero."
