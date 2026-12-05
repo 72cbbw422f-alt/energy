@@ -38,7 +38,7 @@ struct BodyBatteryModelChecks {
 
         let olderThanWindow = (0..<14).map { day in
             RecoveryHistoryPoint(
-                date: calendar.date(byAdding: .day, value: day - 40, to: latestDate)!,
+                date: calendar.date(byAdding: .day, value: day - 50, to: latestDate)!,
                 value: 50 + Double(day)
             )
         }
