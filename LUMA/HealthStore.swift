@@ -300,7 +300,13 @@ final class HealthStore: ObservableObject {
         restingHeartRateObservedRangeText = observedRangeDescription(samples: restingDailyValues, unit: "bpm")
         hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues, unit: "ms")
         restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues, unit: "bpm")
-        recoveryCoverageText = "HRV \(results.2.count)/30 days · Resting HR \(results.3.count)/30 days"
+        let hrvHistoryCoverage = failedHealthQueries.contains("recovery history")
+            ? "HRV: hämtning misslyckades"
+            : "HRV: \(results.2.count)/30 dagar"
+        let restingHistoryCoverage = failedHealthQueries.contains("recovery history")
+            ? "Vilopuls: hämtning misslyckades"
+            : "Vilopuls: \(results.3.count)/30 dagar"
+        recoveryCoverageText = "\(hrvHistoryCoverage) · \(restingHistoryCoverage)"
 
         let hasRecovery = results.0 != nil || results.1 != nil || !results.2.isEmpty || !results.3.isEmpty
         let hasAnyPersonalBaseline = results.2.count >= 7 || results.3.count >= 7
