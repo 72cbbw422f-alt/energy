@@ -92,6 +92,7 @@ final class HealthStore: ObservableObject {
         }
 
         refreshInProgress = true
+        var observedCalendarIdentifier = Calendar.current.identifier
         var observedTimeZone = Calendar.current.timeZone
         var observedDay = Calendar.current.startOfDay(for: .now)
         repeat {
@@ -104,10 +105,12 @@ final class HealthStore: ObservableObject {
             // fetch again using the new local calendar.
             let currentCalendar = Calendar.current
             let currentDay = currentCalendar.startOfDay(for: .now)
-            if currentCalendar.timeZone.identifier != observedTimeZone.identifier ||
+            if currentCalendar.identifier != observedCalendarIdentifier ||
+                currentCalendar.timeZone.identifier != observedTimeZone.identifier ||
                 currentCalendar.timeZone.secondsFromGMT(for: .now) != observedTimeZone.secondsFromGMT(for: .now) ||
                 currentDay != observedDay {
                 refreshAgainRequested = true
+                observedCalendarIdentifier = currentCalendar.identifier
                 observedTimeZone = currentCalendar.timeZone
                 observedDay = currentDay
             }
