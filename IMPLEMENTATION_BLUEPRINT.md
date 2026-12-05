@@ -95,3 +95,8 @@ The sleep, recovery, trends and More screens now share the same detail-header tr
 ## Swedish interface and HealthKit permission copy
 
 The HealthStore's initial states, recovery summaries, baseline/coverage labels, pairing diagnostics, sleep-timing status and background-monitoring states have been localized to Swedish. The More screen's status mapping now uses the same localized monitoring values, and the HealthKit read-permission explanation in Info.plist is Swedish. This is a presentation/localization pass; HealthKit permissions, data access behavior and calculations were not changed. Source-reviewed only; no Xcode build or device validation has been performed.
+
+
+## Final Swedish status-copy pass
+
+Remaining visible English section labels in the HealthKit status panels and the initial health-data timestamp have been localized. The dynamic update timestamp already uses Swedish wording for both complete and partial refreshes. This does not change data retrieval, authorization, or scheduling behavior. Source review only; the project has not been compiled or run on device.
