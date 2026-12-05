@@ -353,6 +353,29 @@ struct BodyBatteryModelChecks {
             ) == nil
         )
 
+        var utcCalendar = Calendar(identifier: .gregorian)
+        utcCalendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        var losAngelesCalendar = Calendar(identifier: .gregorian)
+        losAngelesCalendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let timezoneSessionEnd = date(2026, 1, 2, 0, calendar: utcCalendar).addingTimeInterval(30 * 60)
+        let timezoneSession = [[
+            SleepInterval(start: timezoneSessionEnd.addingTimeInterval(-8 * 3600),
+                          end: timezoneSessionEnd)
+        ]]
+        let utcWakeDate = SleepHistoryAggregation.principalTotals(
+            for: timezoneSession, calendar: utcCalendar,
+            firstVisibleDay: utcCalendar.startOfDay(for: timezoneSessionEnd)
+        ).first?.date
+        let losAngelesWakeDate = SleepHistoryAggregation.principalTotals(
+            for: timezoneSession, calendar: losAngelesCalendar,
+            firstVisibleDay: losAngelesCalendar.startOfDay(for: timezoneSessionEnd)
+        ).first?.date
+        check(
+            "The same absolute sleep session is reassigned to the correct local wake date after a timezone change",
+            utcWakeDate.map { utcCalendar.component(.day, from: $0) } == 2 &&
+            losAngelesWakeDate.map { losAngelesCalendar.component(.day, from: $0) } == 1
+        )
+
         let midnightBoundarySession = [[
             SleepInterval(start: date(2026, 1, 1, 23, calendar: wakeCalendar),
                           end: date(2026, 1, 2, 0, calendar: wakeCalendar))
