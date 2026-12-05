@@ -18,3 +18,8 @@ Each HealthKit sample-query callback now handles an error by scheduling one Main
 ## Health authorization request serialization
 
 The HealthStore now ignores repeated authorization-flow invocations while a HealthKit authorization request is already in progress. This prevents rapid repeated UI actions from starting overlapping system permission requests. The guard is released with `defer` on both success and failure. It does not infer read authorization from HealthKit query results; HealthKit intentionally does not expose that state for read permissions.
+
+
+## Sleep processing input validation
+
+Sleep-session grouping rejects a non-finite or negative maximum inter-interval gap instead of allowing an invalid configuration to merge or split sessions unpredictably. Sleep-stage source resolution rejects non-finite or non-positive analysis windows before clipping source records. These guards protect the pure processing layer from malformed inputs; they do not replace device-level HealthKit validation.
