@@ -65,3 +65,8 @@ Latest HRV and resting-heart-rate query failures are tracked independently. A fa
 ## Recovery history coverage diagnostics
 
 The 30-day HRV and resting-heart-rate coverage line now distinguishes a successful query with zero recorded days from a failed history query. When the shared recovery-history query fails, both history coverage labels explicitly report a retrieval failure instead of displaying a misleading 0/30 count. A failure of only the latest HRV or resting-heart-rate reading does not erase successfully retrieved historical coverage. Source-level change only; no Xcode build or device test has been performed.
+
+
+## Recovery baseline and chart window separation
+
+The recovery history query now fetches 31 inclusive local calendar dates: the 30 completed dates before today plus today. The 30-day chart properties are filtered to today and the preceding 29 dates, so their coverage remains aligned with the visible chart window. Provisional baseline summaries and observed ranges use only the 30 completed dates before today; the incomplete current date is not allowed to shift the reference median or range. Same-wake-date sleep/recovery pairing can still use the full 31-date query. This corrects the prior one-day-short baseline input without expanding the chart to 31 dates. Source-reviewed only; no Xcode build, simulator, signed IPA, or physical-device validation has been performed.
