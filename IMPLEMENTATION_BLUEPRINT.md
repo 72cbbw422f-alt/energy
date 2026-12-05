@@ -85,3 +85,8 @@ The existing adjacent-seven-day trend model is now connected to the HealthStore 
 ## Trend query-failure state and sparse-history QA
 
 The Trends tab now distinguishes a failed shared recovery-history query from a successful query with too few observations. On query failure, both trend labels explicitly say that trend data could not be retrieved from Apple Health; they no longer imply that the user simply has zero recorded days. A new source-level QA case verifies that duplicate samples, the incomplete reference day, and future-dated samples cannot distort the two-week trend's direction or day coverage. The standalone harness now contains 65 named checks; these are source-level checks and have not been executed.
+
+
+## Visual system alignment across detail screens
+
+The sleep, recovery, trends and More screens now share the same detail-header treatment with a restrained amber icon tile. Recovery's measured-HRV hero and signal cards use warmer gradients and subtle gold borders; trends and Apple Health status cards use the same low-contrast surface treatment. No metric semantics or HealthKit calculations were changed in this visual pass. Source-reviewed only; no Xcode build, simulator, signed IPA, or physical-device validation has been performed.
