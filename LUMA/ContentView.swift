@@ -130,7 +130,7 @@ struct SleepView: View {
                 if !health.sleepHistory.isEmpty {
                     SleepHistoryBars(days: health.sleepHistory)
                         .frame(height: 76)
-                    Text("Each sleep session is counted once on its wake date. Empty days indicate missing records, not zero sleep.")
+                    Text("The longest qualifying sleep session is shown for each wake date; shorter naps are excluded. Empty days indicate missing records, not zero sleep.")
                         .font(.system(size: 10))
                         .foregroundStyle(LumaPalette.muted)
                 } else {
