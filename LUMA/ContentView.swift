@@ -2,6 +2,7 @@ import SwiftUI
 import UserNotifications
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var health = HealthStore()
     @State private var selectedTab = 0
     @State private var showingSettings = false
@@ -24,6 +25,19 @@ struct ContentView: View {
             .tint(LumaPalette.amber)
         }
         .task { await health.requestAccessAndRefresh() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await health.refresh() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSSystemTimeZoneDidChange)) { _ in
+            Task { await health.refresh() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            Task { await health.refresh() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            Task { await health.refresh() }
+        }
         .sheet(isPresented: $showingSettings) { LumaSettingsView() }
     }
 }
