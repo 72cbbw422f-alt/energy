@@ -341,9 +341,10 @@ final class HealthStore: ObservableObject {
         }
 
         let recoveryQueryFailed = failedHealthQueries.contains("recovery history") ||
-            failedHealthQueries.contains("latest HRV reading")
+            failedHealthQueries.contains("latest HRV reading") ||
+            failedHealthQueries.contains("latest resting heart rate reading")
         if recoveryQueryFailed {
-            recoveryMessage = "One or more HRV or resting-heart-rate queries failed. Missing readings in this refresh must not be interpreted as absent Health data."
+            recoveryMessage = "En eller flera hämtningar av HRV eller vilopuls misslyckades. Saknade värden i den här uppdateringen ska inte tolkas som att hälsodata saknas."
             if failedHealthQueries.contains("latest HRV reading"), results.0 == nil {
                 hrvFreshnessText = "HealthKit-fråga misslyckades"
             }
