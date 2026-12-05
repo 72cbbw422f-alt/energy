@@ -322,6 +322,10 @@ struct RecoveryView: View {
                 LumaMetric(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path")
                 LumaMetric(title: "RESTING HEART", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart")
             }
+            VStack(alignment: .leading, spacing: 10) {
+                RecoveryHistoryBars(title: "HRV · 30 DAYS", points: health.hrvHistory, tint: LumaPalette.amber)
+                RecoveryHistoryBars(title: "RESTING HEART RATE · 30 DAYS", points: health.restingHeartRateHistory, tint: LumaPalette.gold)
+            }
             VStack(alignment: .leading, spacing: 16) {
                 Text("PERSONAL BASELINE")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -352,6 +356,64 @@ struct RecoveryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
         }
+    }
+}
+
+struct RecoveryHistoryBars: View {
+    let title: String
+    let points: [RecoveryHistoryPoint]
+    let tint: Color
+
+    private var visibleDates: [Date] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return (0..<30).compactMap { offset in
+            calendar.date(byAdding: .day, value: -(29 - offset), to: today)
+        }
+    }
+
+    private var maximum: Double {
+        max(points.map(\.value).max() ?? 1, 1)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.5)
+                    .foregroundStyle(LumaPalette.muted)
+                Spacer()
+                Text("\(points.count)/30 DAYS")
+                    .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
+                    .foregroundStyle(LumaPalette.muted)
+            }
+
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(visibleDates, id: \.self) { date in
+                    let point = points.first { Calendar.current.isDate($0.date, inSameDayAs: date) }
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(point == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: point.map { max(4, CGFloat($0.value / maximum) * 54) } ?? 3)
+                        .accessibilityLabel(point.map {
+                            "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0.value.rounded()))"
+                        } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): no reading")
+                }
+            }
+            .frame(height: 56, alignment: .bottom)
+
+            HStack {
+                Text(visibleDates.first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
+                Spacer()
+                Text("TODAY")
+            }
+            .font(.system(size: 9, weight: .medium, design: .rounded))
+            .foregroundStyle(LumaPalette.muted)
+        }
+        .padding(16)
+        .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.06), lineWidth: 1))
     }
 }
 
