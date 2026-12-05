@@ -36,6 +36,21 @@ struct BodyBatteryModelChecks {
             shortHistory.availability == .insufficientHistory(requiredDays: 14, actualDays: 13)
         )
 
+        let olderThanWindow = (0..<14).map { day in
+            RecoveryHistoryPoint(
+                date: calendar.date(byAdding: .day, value: day - 40, to: latestDate)!,
+                value: 50 + Double(day)
+            )
+        }
+        let windowLimited = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN, history: olderThanWindow, latest: latest,
+            now: now, calendar: calendar
+        )
+        check(
+            "History older than the rolling 30-day window cannot satisfy coverage",
+            windowLimited.availability == .insufficientHistory(requiredDays: 14, actualDays: 0)
+        )
+
         let duplicateHeavy = thirteenDays + (0..<20).map { _ in
             RecoveryHistoryPoint(date: thirteenDays[0].date, value: 500)
         }
