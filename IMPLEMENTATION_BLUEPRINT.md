@@ -23,7 +23,7 @@ The sleep-history interval pipeline is isolated in the Foundation-only `SleepInt
 - Sleep-stage timeline is scoped to the detected latest session; select one source rather than mixing conflicting stage classifications.
 - Merge overlapping asleep intervals from multiple HealthKit sources before calculating duration; never sum duplicate time ranges.
 - Resolve any residual overlaps in the selected timeline and disclose that source selection in the UI.
-- Sleep history groups deduplicated asleep intervals into sessions using a 90-minute gap threshold and assigns each complete session to its wake date.
+- Sleep history groups deduplicated asleep intervals into sessions using a 90-minute gap threshold. For night-history bars, 7-day/30-day averages and sleep/recovery association, only the longest session of at least three hours per local wake date is retained; shorter naps and additional same-date sessions do not inflate night totals. The separate interval aggregation helper can still sum all sessions when a total-sleep measure is explicitly required.
 - 7-day and 30-day average sleep duration are calculated from recorded nights only; missing nights are omitted, not treated as zero.
 - The 7-day trend always reserves seven calendar positions. Missing records appear as gaps rather than disappearing or becoming zero-height data bars.
 - Sleep regularity estimates typical bedtime and wake time from the median timing of deduplicated main sleep sessions over the rolling 30-day window. Only one qualifying session is retained per local wake date: the longest asleep duration wins, with later end time as a deterministic tie-break. This prevents a second long sleep period on the same date from inflating the number of nights.
