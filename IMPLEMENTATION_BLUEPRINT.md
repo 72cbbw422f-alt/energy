@@ -75,3 +75,8 @@ The recovery history query now fetches 31 inclusive local calendar dates: the 30
 ## Recovery coverage timestamp hardening
 
 Completed-day coverage now explicitly rejects non-finite historical timestamps before calendar-day grouping, matching the validation already applied by normalization and trend calculations. A source-level QA case verifies that a malformed timestamp cannot inflate the number of completed history days. The standalone validation harness now contains 64 named checks; these have not been executed in this environment.
+
+
+## Recovery trend summaries surfaced in the Trends tab
+
+The existing adjacent-seven-day trend model is now connected to the HealthStore and displayed in the Trends tab for HRV and resting heart rate. Each comparison uses two adjacent seven-calendar-day windows, excludes the current incomplete date, and requires at least four distinct observed days in each window. The UI reports only increased, decreased, unchanged, or insufficient coverage, together with the observed-day counts. It does not label a direction as good or bad and does not present it as a clinical assessment. The underlying model QA already covers rising, falling, flat and sparse trend cases. The new UI wiring is source-reviewed only; no Xcode build, simulator, signed IPA, or physical-device validation has been performed.
