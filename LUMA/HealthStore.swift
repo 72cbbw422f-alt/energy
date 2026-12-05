@@ -42,21 +42,21 @@ final class HealthStore: ObservableObject {
     @Published private(set) var restingHeartRateFreshnessText = "Ingen aktuell mätning"
     @Published private(set) var hrvHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
-    @Published private(set) var hrvBaselineText = "Building baseline"
-    @Published private(set) var restingHeartRateBaselineText = "Building baseline"
-    @Published private(set) var hrvObservedRangeText = "Building observed range"
-    @Published private(set) var restingHeartRateObservedRangeText = "Building observed range"
-    @Published private(set) var hrvDeviationText = "Not enough history"
-    @Published private(set) var restingHeartRateDeviationText = "Not enough history"
-    @Published private(set) var recoveryCoverageText = "0/30 days with readings"
-    @Published private(set) var sleepHRVAssociationText = "Not enough paired days"
-    @Published private(set) var sleepRestingHeartRateAssociationText = "Not enough paired days"
+    @Published private(set) var hrvBaselineText = "Personlig baslinje byggs"
+    @Published private(set) var restingHeartRateBaselineText = "Personlig baslinje byggs"
+    @Published private(set) var hrvObservedRangeText = "Observerat intervall byggs"
+    @Published private(set) var restingHeartRateObservedRangeText = "Observerat intervall byggs"
+    @Published private(set) var hrvDeviationText = "Otillräcklig historik"
+    @Published private(set) var restingHeartRateDeviationText = "Otillräcklig historik"
+    @Published private(set) var recoveryCoverageText = "0/30 dagar med mätvärden"
+    @Published private(set) var sleepHRVAssociationText = "För få matchande dagar"
+    @Published private(set) var sleepRestingHeartRateAssociationText = "För få matchande dagar"
     @Published private(set) var hrvTrendText = "Trend byggs upp från registrerade dagar."
     @Published private(set) var restingHeartRateTrendText = "Trend byggs upp från registrerade dagar."
-    @Published private(set) var recoveryText = "Awaiting data"
-    @Published private(set) var insight = "Connect Apple Health to begin building your personal picture of sleep, recovery and daily energy."
+    @Published private(set) var recoveryText = "Väntar på hälsodata"
+    @Published private(set) var insight = "Anslut Apple Hälsa för att börja bygga din personliga bild av sömn, återhämtning och energi."
     @Published private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
-    @Published private(set) var recoveryMessage = "Recovery insights will become more meaningful as LUMA learns your personal baseline."
+    @Published private(set) var recoveryMessage = "Återhämtningsbilden blir tydligare när LUMA har byggt upp din personliga baslinje."
     @Published private(set) var lastUpdatedText = "NO DATA YET"
     @Published private(set) var hasHealthAccessFlowCompleted = false
 
@@ -70,7 +70,7 @@ final class HealthStore: ObservableObject {
     private var backgroundDeliveryFailures = Set<String>()
     private var backgroundDeliveryConfigured = Set<String>()
     private var backgroundDeliveryInFlight = Set<String>()
-    @Published private(set) var healthUpdateMonitoringText = "Background Health updates not configured"
+    @Published private(set) var healthUpdateMonitoringText = "Bakgrundsuppdatering av Hälsa är inte konfigurerad"
     @Published private(set) var dataQueryStatusText = "Hälsodata har inte hämtats ännu"
     private var failedHealthQueries = Set<String>()
     private var activeRefreshGeneration = UUID()
@@ -79,7 +79,7 @@ final class HealthStore: ObservableObject {
 
     func requestAccessAndRefresh() async {
         guard isHealthDataAvailable else {
-            insight = "Apple Health data is not available on this device."
+            insight = "Apple Hälsa är inte tillgängligt på den här enheten."
             return
         }
         // Prevent rapid repeated taps from starting overlapping authorization
@@ -100,7 +100,7 @@ final class HealthStore: ObservableObject {
             startHealthUpdateObservers(for: readTypes)
             await refresh()
         } catch {
-            insight = "Health access could not be requested. You can try again in Settings."
+            insight = "Åtkomst till Apple Hälsa kunde inte begäras. Försök igen via Inställningar."
         }
     }
 
@@ -112,7 +112,7 @@ final class HealthStore: ObservableObject {
 
         let observedTypes = readTypes.compactMap { $0 as? HKSampleType }
         guard !observedTypes.isEmpty else {
-            healthUpdateMonitoringText = "No Health data types available to monitor"
+            healthUpdateMonitoringText = "Inga hälsodatatyper är tillgängliga för bevakning"
             return
         }
 
@@ -126,7 +126,7 @@ final class HealthStore: ObservableObject {
                         defer { completionHandler() }
                         guard let self else { return }
                         guard error == nil else {
-                            self.healthUpdateMonitoringText = "Health update monitoring needs attention"
+                            self.healthUpdateMonitoringText = "Bakgrundsbevakningen av hälsodata behöver kontrolleras"
                             return
                         }
                         await self.refresh()
@@ -158,9 +158,9 @@ final class HealthStore: ObservableObject {
 
                     guard self.backgroundDeliveryResponses.count >= observedTypes.count else { return }
                     if !self.backgroundDeliveryFailures.isEmpty {
-                        self.healthUpdateMonitoringText = "Some background updates need retry · foreground refresh remains active"
+                        self.healthUpdateMonitoringText = "Vissa bakgrundsuppdateringar behöver försöka igen · uppdatering när appen används fungerar"
                     } else {
-                        self.healthUpdateMonitoringText = "Health updates monitored · iOS controls delivery timing"
+                        self.healthUpdateMonitoringText = "Hälsodata bevakas · iOS styr när uppdateringar levereras"
                     }
                 }
             }
@@ -236,7 +236,7 @@ final class HealthStore: ObservableObject {
             sleepDurationText = durationText(session.asleepDuration)
             timeInBedText = session.timeInBed.map(durationText) ?? "—"
             sleepSessionText = "\(session.start.formatted(date: .omitted, time: .shortened)) – \(session.end.formatted(date: .omitted, time: .shortened))"
-            sleepMessage = "Latest detected sleep session. Recorded asleep time and time in bed are kept separate; missing time-in-bed data is not estimated."
+            sleepMessage = "Senast registrerade sömnsession. Sovtid och tid i säng hålls isär; saknad tid i säng uppskattas inte."
         } else {
             sleepDurationText = "—"
             timeInBedText = "—"
@@ -338,19 +338,19 @@ final class HealthStore: ObservableObject {
         let hasAnyPersonalBaseline = hrvBaselineHistory.count >= 7 || restingBaselineHistory.count >= 7
         let hasBothPersonalBaselines = hrvBaselineHistory.count >= 7 && restingBaselineHistory.count >= 7
         recoveryText = hasAnyPersonalBaseline
-            ? (hasBothPersonalBaselines ? "Personal baselines available" : "Partial baseline available")
-            : hasRecovery ? "Building personal baseline" : "Awaiting data"
+            ? (hasBothPersonalBaselines ? "Personliga referensvärden tillgängliga" : "Delvis personligt referensvärde tillgängligt")
+            : hasRecovery ? "Personlig baslinje byggs upp" : "Väntar på hälsodata"
         recoveryMessage = hasRecovery
             ? (hasBothPersonalBaselines
-                ? "Both HRV and resting-heart-rate histories have enough recorded days for provisional personal comparisons. These are descriptive trends, not clinical assessments."
+                ? "Både HRV och vilopuls har tillräckligt många registrerade dagar för preliminära personliga jämförelser. Detta är beskrivande trender, inte medicinska bedömningar."
                 : hasAnyPersonalBaseline
-                    ? "One recovery signal has enough recorded days for a provisional personal comparison. The other signal is still building its history."
-                    : "These are your available readings. LUMA needs at least seven distinct days for a provisional personal comparison and will not fill gaps with invented values.")
-            : "No HRV or resting-heart-rate history was found in the selected period. LUMA will not invent values when data is missing."
+                    ? "En återhämtningssignal har tillräckligt många registrerade dagar för en preliminär personlig jämförelse. Den andra behöver mer historik."
+                    : "Det här är dina tillgängliga mätvärden. LUMA behöver minst sju olika dagar för en preliminär personlig jämförelse och fyller aldrig luckor med påhittade värden.")
+            : "Ingen historik för HRV eller vilopuls hittades under den valda perioden. LUMA hittar inte på värden när data saknas."
 
         insight = hasRecovery || sleepSession != nil
-            ? "Your health signals are connected. LUMA is collecting a consistent history before calculating a meaningful energy estimate."
-            : "LUMA is ready. Allow Apple Health access and wear your Apple Watch to begin building your personal picture."
+            ? "Dina hälsosignaler är anslutna. LUMA samlar in en sammanhängande historik innan ett meningsfullt energivärde kan beräknas."
+            : "LUMA är redo. Ge åtkomst till Apple Hälsa och använd din Apple Watch för att börja bygga din personliga hälsobild."
 
         // Every query-error path records its diagnostic on MainActor before
         // resuming its continuation, so no scheduling yield is needed here.
@@ -390,9 +390,9 @@ final class HealthStore: ObservableObject {
         let updateTime = Date.now.formatted(date: .omitted, time: .shortened).uppercased()
         if failedHealthQueries.isEmpty {
             dataQueryStatusText = "Hälsodata uppdaterad"
-            lastUpdatedText = "UPDATED \(updateTime)"
+            lastUpdatedText = "UPPDATERAD \(updateTime)"
         } else {
-            lastUpdatedText = "PARTIAL · \(updateTime)"
+            lastUpdatedText = "DELVIS · \(updateTime)"
         }
     }
 
@@ -423,11 +423,11 @@ final class HealthStore: ObservableObject {
         guard let rho = result.spearmanRho else {
             switch result.availability {
             case .insufficientPairs(let required, let actual):
-                return "\(actual)/\(required) paired days · building"
+                return "\(actual)/\(required) matchande dagar · bygger underlag"
             case .noVariation:
-                return "\(result.pairedNights) paired days · no variation"
+                return "\(result.pairedNights) matchande dagar · ingen variation"
             case .available:
-                return "Association unavailable"
+                return "Samband kan inte beräknas"
             }
         }
         let sign = rho > 0 ? "+" : ""
@@ -500,7 +500,7 @@ final class HealthStore: ObservableObject {
     private func sleepRegularity(days: Int) async -> (bedtime: String, wakeTime: String, detail: String) {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
-            return ("—", "—", "Sleep timing is unavailable.")
+            return ("—", "—", "Sömntider är inte tillgängliga.")
         }
         let calendar = Calendar.current
         let queryStart = calendar.date(byAdding: .day, value: -days, to: .now) ?? .now
@@ -513,7 +513,7 @@ final class HealthStore: ObservableObject {
                     // before the MainActor diagnostic task had executed.
                     Task { @MainActor [weak self] in
                         self?.recordHealthQueryFailure("sleep regularity", generation: queryGeneration)
-                        continuation.resume(returning: ("—", "—", "Sleep timing could not be retrieved from HealthKit."))
+                        continuation.resume(returning: ("—", "—", "Sömntider kunde inte hämtas från Apple Hälsa."))
                     }
                     return
                 }
@@ -540,7 +540,7 @@ final class HealthStore: ObservableObject {
                 ).filter { $0.end >= queryStart }
 
                 guard mainSessions.count >= 3 else {
-                    continuation.resume(returning: ("—", "—", "\(mainSessions.count)/3 nights · building pattern"))
+                    continuation.resume(returning: ("—", "—", "\(mainSessions.count)/3 nätter · mönster byggs upp"))
                     return
                 }
 
@@ -576,7 +576,7 @@ final class HealthStore: ObservableObject {
                 continuation.resume(returning: (
                     clockText(median(bedMinutes)),
                     clockText(median(wakeMinutes)),
-                    "Median timing from \(mainSessions.count) recorded nights · last \(days) days"
+                    "Median för läggtid och uppvaknande från \(mainSessions.count) registrerade nätter · senaste \(days) dagarna"
                 ))
             }
             store.execute(query)
@@ -761,10 +761,10 @@ final class HealthStore: ObservableObject {
               let latest,
               latest.isFinite,
               latest > 0 else {
-            return "Not enough history"
+            return "Otillräcklig historik"
         }
         let baseline = baselineSamples.reduce(0, +) / Double(baselineSamples.count)
-        guard baseline > 0 else { return "Not enough history" }
+        guard baseline > 0 else { return "Otillräcklig historik" }
         let difference = ((latest - baseline) / baseline) * 100
         let sign = difference > 0 ? "+" : ""
         return "\(sign)\(Int(difference.rounded()))% vs baseline"
