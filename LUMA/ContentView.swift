@@ -142,6 +142,25 @@ struct SleepView: View {
             .padding(18)
             .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
+            VStack(alignment: .leading, spacing: 14) {
+                Text("SLEEP REGULARITY")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .tracking(1.8)
+                    .foregroundStyle(LumaPalette.muted)
+                HStack(spacing: 12) {
+                    historyAverage(title: "TYPICAL BEDTIME", value: health.typicalBedtimeText)
+                    historyAverage(title: "TYPICAL WAKE", value: health.typicalWakeTimeText)
+                }
+                Text(health.sleepRegularityDetail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+                Text("Based on the median start and end times of recorded main sleep sessions. Short naps are excluded.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+            }
+            .padding(18)
+            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.07), lineWidth: 1))
             VStack(alignment: .leading, spacing: 12) {
                 Text("SLEEP STAGES")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
