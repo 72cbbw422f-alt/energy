@@ -187,7 +187,7 @@ struct BodyBatteryModelChecks {
     private static func check(_ name: String, _ passed: Bool) {
         print("\(passed ? "PASS" : "FAIL"): \(name)")
         if !passed {
-            fatalError("Validation failed: \\(name)")
+            fatalError("Validation failed: \(name)")
         }
     }
 }
