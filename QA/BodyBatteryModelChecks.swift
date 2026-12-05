@@ -257,6 +257,70 @@ struct BodyBatteryModelChecks {
             processedSleep[1].count == 2
         )
 
+
+        let wakeCalendar: Calendar = {
+            var value = Calendar(identifier: .gregorian)
+            value.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+            value.locale = Locale(identifier: "en_US_POSIX")
+            return value
+        }()
+        let midnight = date(2026, 1, 2, 0, calendar: wakeCalendar)
+        let sameWakeDateSessions = [
+            [SleepInterval(start: date(2026, 1, 1, 22, calendar: wakeCalendar),
+                           end: date(2026, 1, 2, 2, calendar: wakeCalendar))],
+            [SleepInterval(start: date(2026, 1, 2, 4, calendar: wakeCalendar),
+                           end: date(2026, 1, 2, 6, calendar: wakeCalendar))]
+        ]
+        let sameDayTotals = SleepHistoryAggregation.totals(
+            for: sameWakeDateSessions, calendar: wakeCalendar, firstVisibleDay: midnight
+        )
+        check(
+            "Separate sleep sessions ending on the same wake date are summed",
+            sameDayTotals.count == 1 && sameDayTotals[0].duration == 6 * 3600
+        )
+
+        let midnightBoundarySession = [[
+            SleepInterval(start: date(2026, 1, 1, 23, calendar: wakeCalendar),
+                          end: date(2026, 1, 2, 0, calendar: wakeCalendar))
+        ]]
+        let midnightTotals = SleepHistoryAggregation.totals(
+            for: midnightBoundarySession, calendar: wakeCalendar,
+            firstVisibleDay: midnight
+        )
+        check(
+            "A session ending exactly at midnight belongs to the new calendar date",
+            midnightTotals.count == 1 && midnightTotals[0].date == midnight &&
+            midnightTotals[0].duration == 3600
+        )
+
+        let springStart = date(2026, 3, 28, 23, calendar: wakeCalendar)
+        let springEnd = date(2026, 3, 29, 7, calendar: wakeCalendar)
+        let springTotals = SleepHistoryAggregation.totals(
+            for: [[SleepInterval(start: springStart, end: springEnd)]],
+            calendar: wakeCalendar,
+            firstVisibleDay: wakeCalendar.startOfDay(for: springEnd)
+        )
+        check(
+            "Spring daylight-saving transition uses local wake date and elapsed duration",
+            springTotals.count == 1 &&
+            wakeCalendar.component(.day, from: springTotals[0].date) == 29 &&
+            springTotals[0].duration == springEnd.timeIntervalSince(springStart)
+        )
+
+        let autumnStart = date(2026, 10, 24, 23, calendar: wakeCalendar)
+        let autumnEnd = date(2026, 10, 25, 7, calendar: wakeCalendar)
+        let autumnTotals = SleepHistoryAggregation.totals(
+            for: [[SleepInterval(start: autumnStart, end: autumnEnd)]],
+            calendar: wakeCalendar,
+            firstVisibleDay: wakeCalendar.startOfDay(for: autumnEnd)
+        )
+        check(
+            "Autumn daylight-saving transition preserves the local wake-date boundary",
+            autumnTotals.count == 1 &&
+            wakeCalendar.component(.day, from: autumnTotals[0].date) == 25 &&
+            autumnTotals[0].duration == autumnEnd.timeIntervalSince(autumnStart)
+        )
+
         let sourceSamples = [
             SourceRecoveryHistoryPoint(date: anchor, value: 40, sourceIdentifier: "watch"),
             SourceRecoveryHistoryPoint(date: anchor, value: 42, sourceIdentifier: "watch"),
