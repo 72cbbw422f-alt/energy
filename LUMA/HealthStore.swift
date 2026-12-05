@@ -27,14 +27,14 @@ final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
     @Published private(set) var sleepDurationText = "—"
     @Published private(set) var timeInBedText = "—"
-    @Published private(set) var sleepSessionText = "No recent sleep session"
+    @Published private(set) var sleepSessionText = "Ingen registrerad sömn ännu"
     @Published private(set) var sleepHistory: [SleepDaySummary] = []
     @Published private(set) var sleepAverage7Text = "—"
     @Published private(set) var sleepAverage30Text = "—"
     @Published private(set) var typicalBedtimeText = "—"
     @Published private(set) var typicalWakeTimeText = "—"
-    @Published private(set) var sleepRegularityDetail = "Building a pattern from recorded nights."
-    @Published private(set) var sleepStageSummary = "Sleep stages will appear when Health provides them."
+    @Published private(set) var sleepRegularityDetail = "Sömnrytmen byggs upp från registrerade nätter."
+    @Published private(set) var sleepStageSummary = "Sömnstadier visas när Apple Hälsa har tillgängliga registreringar."
     @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
     @Published private(set) var hrvText = "—"
     @Published private(set) var restingHeartRateText = "—"
@@ -53,7 +53,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepRestingHeartRateAssociationText = "Not enough paired days"
     @Published private(set) var recoveryText = "Awaiting data"
     @Published private(set) var insight = "Connect Apple Health to begin building your personal picture of sleep, recovery and daily energy."
-    @Published private(set) var sleepMessage = "Your sleep story will appear here when LUMA has access to your Apple Health sleep analysis."
+    @Published private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
     @Published private(set) var recoveryMessage = "Recovery insights will become more meaningful as LUMA learns your personal baseline."
     @Published private(set) var lastUpdatedText = "NO DATA YET"
     @Published private(set) var hasHealthAccessFlowCompleted = false
@@ -238,8 +238,8 @@ final class HealthStore: ObservableObject {
         } else {
             sleepDurationText = "—"
             timeInBedText = "—"
-            sleepSessionText = "No recent sleep session"
-            sleepMessage = "No sleep session was found in the latest 36 hours. Missing data is not treated as zero."
+            sleepSessionText = "Ingen registrerad sömn"
+            sleepMessage = "Ingen sömnsession hittades under de senaste 36 timmarna. Saknade data tolkas inte som noll."
         }
 
         sleepHistory = history
@@ -250,10 +250,21 @@ final class HealthStore: ObservableObject {
         sleepRegularityDetail = regularity.detail
 
         sleepStageSegments = stages
-        let stageTotals = Dictionary(grouping: stages, by: { $0.stage }).mapValues { $0.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } }
-        sleepStageSummary = stageTotals.isEmpty
-            ? "Sleep stages are not available in the latest Health samples."
-            : stageTotals.keys.sorted().map { "\($0): \(Int(((stageTotals[$0] ?? 0) / 60).rounded())) min" }.joined(separator: "  ·  ")
+        let stageTotals = Dictionary(grouping: stages, by: { $0.stage }).mapValues {
+            $0.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }
+        }
+        let stageLabels = ["Core": "Lätt sömn", "Deep": "Djupsömn", "REM": "REM", "Unspecified": "Ej specificerat"]
+        let recordedStageDuration = stageTotals.values.reduce(0, +)
+        if stageTotals.isEmpty {
+            sleepStageSummary = sleepSession == nil
+                ? "Inga sömnstadier eller någon sömnsession kunde visas för den senaste perioden."
+                : "Sömnsessionen finns registrerad, men inga sömnstadier är tillgängliga från den valda Health-källan."
+        } else {
+            let totalsText = stageTotals.keys.sorted().map { stage in
+                "\(stageLabels[stage] ?? stage): \(Int(((stageTotals[stage] ?? 0) / 60).rounded())) min"
+            }.joined(separator: "  ·  ")
+            sleepStageSummary = "Registrerade fasintervall: \(durationText(recordedStageDuration)). \(totalsText). Luckor i registreringen lämnas tomma."
+        }
 
         hrvText = results.0.map { "\(Int($0.value.rounded())) ms" } ?? "—"
         restingHeartRateText = results.1.map { "\(Int($0.value.rounded())) bpm" } ?? "—"
@@ -322,7 +333,7 @@ final class HealthStore: ObservableObject {
         }
 
         if failedHealthQueries.contains("sleep stages") {
-            sleepStageSummary = "Sleep-stage data could not be retrieved from HealthKit."
+            sleepStageSummary = "Sömnstadier kunde inte hämtas från Apple Hälsa. Det är ett hämtningsfel, inte bevis på att registrering saknas."
         }
         if failedHealthQueries.contains("sleep regularity") {
             sleepRegularityDetail = "Sleep timing could not be calculated because the HealthKit query failed."
