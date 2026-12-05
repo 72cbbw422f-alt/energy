@@ -17,7 +17,9 @@ The home screen is an editorial, immersive status view rather than a grid of ord
 - Sleep-stage timeline is scoped to the detected latest session; select one source rather than mixing conflicting stage classifications.
 - Merge overlapping asleep intervals from multiple HealthKit sources before calculating duration; never sum duplicate time ranges.
 - Resolve any residual overlaps in the selected timeline and disclose that source selection in the UI.
-- Sleep regularity and rolling 7-/30-day trends.
+- Daily sleep totals for a rolling 30-day history, merging overlapping intervals across sources and splitting intervals at local midnight.
+- 7-day and 30-day average sleep duration based only on days with recorded sleep; missing days are omitted, not treated as zero.
+- A compact 7-day duration trend; sleep regularity and bedtime/wake-time consistency remain planned follow-up work.
 - No fabricated stage estimates when samples are unavailable.
 
 ### Recovery
