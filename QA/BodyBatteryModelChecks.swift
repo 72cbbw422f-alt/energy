@@ -313,8 +313,8 @@ struct BodyBatteryModelChecks {
                 $0.start >= clippedStageWindow.start && $0.end <= clippedStageWindow.end &&
                 $0.end > $0.start
             } &&
-            zip(clippedStages, clippedStages.dropFirst()).allSatisfy {
-                $0.end <= $1.start
+            zip(clippedStages, clippedStages.dropFirst()).allSatisfy { pair in
+                pair.0.end <= pair.1.start
             }
         )
 
