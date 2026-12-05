@@ -49,7 +49,7 @@ struct HomeView: View {
                     .padding(.top, 4)
 
                 HStack(spacing: 12) {
-                    LumaMetric(title: "SLEEP", value: health.sleepDurationText, detail: "Last night", symbol: "moon.stars")
+                    LumaMetric(title: "SLEEP", value: health.sleepDurationText, detail: "Recorded · 36 hours", symbol: "moon.stars")
                     LumaMetric(title: "RECOVERY", value: health.recoveryText, detail: "Personal baseline", symbol: "waveform.path.ecg")
                 }
 
