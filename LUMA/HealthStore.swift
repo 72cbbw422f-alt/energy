@@ -267,14 +267,12 @@ final class HealthStore: ObservableObject {
                     }
                 let sessions = SleepIntervalProcessing.sessions(from: intervals)
 
-                // Exclude short naps; regularity describes the principal sleep period.
-                let mainSessions = sessions.compactMap { session -> (Date, Date)? in
-                    guard let first = session.first, let last = session.last else { return nil }
-                    let duration = session.reduce(0.0) {
-                        $0 + $1.end.timeIntervalSince($1.start)
-                    }
-                    return duration >= 3 * 60 * 60 ? (first.start, last.end) : nil
-                }.filter { $0.1 >= queryStart }
+                // Keep one qualifying principal session per local wake date.
+                // This prevents a second long sleep period on the same date
+                // from counting as another regularity observation.
+                let mainSessions = SleepSessionSelection.representativeSessionsPerWakeDate(
+                    from: sessions, calendar: calendar
+                ).filter { $0.end >= queryStart }
 
                 guard mainSessions.count >= 3 else {
                     continuation.resume(returning: ("—", "—", "\(mainSessions.count)/3 nights · building pattern"))
@@ -282,13 +280,13 @@ final class HealthStore: ObservableObject {
                 }
 
                 let bedMinutes = mainSessions.map { session -> Double in
-                    let parts = calendar.dateComponents([.hour, .minute], from: session.0)
+                    let parts = calendar.dateComponents([.hour, .minute], from: session.start)
                     var minutes = Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
                     if minutes < 12 * 60 { minutes += 24 * 60 }
                     return minutes
                 }.sorted()
                 let wakeMinutes = mainSessions.map { session -> Double in
-                    let parts = calendar.dateComponents([.hour, .minute], from: session.1)
+                    let parts = calendar.dateComponents([.hour, .minute], from: session.end)
                     return Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
                 }.sorted()
 
