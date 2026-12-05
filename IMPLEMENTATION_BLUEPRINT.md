@@ -8,3 +8,8 @@ The 30-day HRV and resting-heart-rate charts derive coverage, minimum/maximum di
 ## Recovery history query calendar window
 
 The HRV and resting-heart-rate history query now starts at local midnight 29 calendar days before today for a 30-day inclusive display window, and ends at the current instant. This matches the 30 dates represented by the trend/recovery charts and keeps coverage counts and provisional baseline summaries from including an unintended 31st local date when a rolling `now - 30 days` interval crosses calendar boundaries. The source-balanced daily aggregation and omission of missing days remain unchanged.
+
+
+## HealthKit query failure ordering
+
+Each HealthKit sample-query callback now handles an error by scheduling one MainActor task that records the failed query and resumes that query's continuation with its type-appropriate empty result. The awaiting refresh therefore cannot proceed to interpret the failed query's empty result before the diagnostic has been recorded. Successful query processing is unchanged. This improves ordering for the six sleep/recovery query paths; it does not make HealthKit authorization introspectable, nor does it validate behavior on a signed iOS build or physical device.
