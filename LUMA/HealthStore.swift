@@ -221,17 +221,21 @@ final class HealthStore: ObservableObject {
         activeRefreshGeneration = UUID()
         failedHealthQueries.removeAll()
         dataQueryStatusText = "Hämtar hälsodata…"
+        // One clock and calendar snapshot governs every query in this refresh.
+        // This prevents a refresh crossing midnight from mixing date windows.
+        let refreshNow = Date.now
+        let refreshCalendar = Calendar.current
 
-        let sleepSession = await latestSleepSession()
+        let sleepSession = await latestSleepSession(referenceDate: refreshNow, calendar: refreshCalendar)
         let stages = await latestSleepStages(for: sleepSession)
         // Keep 31 calendar dates (30 completed dates plus today) so the
         // association window can include all 30 days before today.
-        let history = await sleepHistoryDays(days: 31)
-        let regularity = await sleepRegularity(days: 30)
-        async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli))
-        async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()))
-        async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 31)
-        async let restingHistorySamples = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 31)
+        let history = await sleepHistoryDays(days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
+        let regularity = await sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
+        async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
+        async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
+        async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
+        async let restingHistorySamples = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
         let results = await (hrv, resting, hrvHistorySamples, restingHistorySamples)
 
         if let session = sleepSession {
@@ -277,8 +281,8 @@ final class HealthStore: ObservableObject {
 
         // Keep 31 dates for analysis: 30 completed dates before today plus
         // today for same-date sleep pairing. The visible charts remain 30 dates.
-        let recoveryCalendar = Calendar.current
-        let recoveryToday = recoveryCalendar.startOfDay(for: .now)
+        let recoveryCalendar = refreshCalendar
+        let recoveryToday = recoveryCalendar.startOfDay(for: refreshNow)
         let chartStart = recoveryCalendar.date(byAdding: .day, value: -29, to: recoveryToday) ?? recoveryToday
         let baselineStart = recoveryCalendar.date(byAdding: .day, value: -30, to: recoveryToday) ?? chartStart
         let hrvBaselineHistory = results.2.filter { $0.date >= baselineStart && $0.date < recoveryToday }
@@ -289,10 +293,10 @@ final class HealthStore: ObservableObject {
         // Trend compares two adjacent seven-day windows and requires at least
         // four observed days in each. It reports direction, not a score.
         let hrvTrend = BodyBatteryModelV1.assessTrend(
-            signal: .hrvSDNN, history: results.2, through: .now
+            signal: .hrvSDNN, history: results.2, through: refreshNow
         )
         let restingTrend = BodyBatteryModelV1.assessTrend(
-            signal: .restingHeartRate, history: results.3, through: .now
+            signal: .restingHeartRate, history: results.3, through: refreshNow
         )
         let recoveryHistoryFailed = failedHealthQueries.contains("recovery history")
         hrvTrendText = recoveryHistoryFailed
@@ -313,10 +317,10 @@ final class HealthStore: ObservableObject {
             sleepDays: sleepPairInputs, recoveryHistory: results.3
         )
         let hrvAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
-            observations: hrvPairs, through: .now
+            observations: hrvPairs, through: refreshNow
         )
         let restingAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
-            observations: restingPairs, through: .now
+            observations: restingPairs, through: refreshNow
         )
         sleepHRVAssociationText = associationDescription(hrvAssociation)
         sleepRestingHeartRateAssociationText = associationDescription(restingAssociation)
@@ -449,11 +453,10 @@ final class HealthStore: ObservableObject {
 
     /// Groups deduplicated asleep intervals into nights, assigning each complete
     /// session to the calendar date on which it ended (the wake date).
-    private func sleepHistoryDays(days: Int) async -> [SleepDaySummary] {
+    private func sleepHistoryDays(days: Int, referenceDate: Date, calendar: Calendar) async -> [SleepDaySummary] {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
-        let calendar = Calendar.current
-        let queryNow = Date.now
+        let queryNow = referenceDate
         guard days > 0, queryNow.timeIntervalSince1970.isFinite,
               let firstVisibleDate = calendar.date(
                 byAdding: .day, value: -(days - 1), to: queryNow
@@ -505,13 +508,12 @@ final class HealthStore: ObservableObject {
 
     /// Estimates typical sleep timing from complete, deduplicated sleep sessions.
     /// Bedtimes are normalized across midnight before taking the median.
-    private func sleepRegularity(days: Int) async -> (bedtime: String, wakeTime: String, detail: String) {
+    private func sleepRegularity(days: Int, referenceDate: Date, calendar: Calendar) async -> (bedtime: String, wakeTime: String, detail: String) {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
             return ("—", "—", "Sömntider är inte tillgängliga.")
         }
-        let calendar = Calendar.current
-        let queryNow = Date.now
+        let queryNow = referenceDate
         guard days > 0, queryNow.timeIntervalSince1970.isFinite,
               let queryStart = calendar.date(byAdding: .day, value: -days, to: queryNow),
               queryStart.timeIntervalSince1970.isFinite else {
@@ -540,7 +542,7 @@ final class HealthStore: ObservableObject {
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
                     .map { SleepInterval(start: $0.startDate, end: $0.endDate) }
                 let completedIntervals = SleepIntervalProcessing.completedIntervals(
-                    from: rawIntervals, through: Date.now
+                    from: rawIntervals, through: queryNow
                 )
                 let sessions = SleepIntervalProcessing.sessions(from: completedIntervals)
 
@@ -613,11 +615,13 @@ final class HealthStore: ObservableObject {
         return "\(minutes / 60) tim \(minutes % 60) min"
     }
 
-    private func latestSleepSession() async -> SleepSession? {
+    private func latestSleepSession(referenceDate: Date, calendar: Calendar) async -> SleepSession? {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
-        let windowStart = Calendar.current.date(byAdding: .hour, value: -36, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
+        guard referenceDate.timeIntervalSince1970.isFinite,
+              let windowStart = calendar.date(byAdding: .hour, value: -36, to: referenceDate),
+              windowStart.timeIntervalSince1970.isFinite else { return nil }
+        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: referenceDate)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
@@ -637,7 +641,7 @@ final class HealthStore: ObservableObject {
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue
                 ]
                 let categories = (samples as? [HKCategorySample] ?? []).filter { $0.endDate > $0.startDate }
-                let queryNow = Date.now
+                let queryNow = referenceDate
                 let rawAsleep = categories
                     .filter { asleepValues.contains($0.value) }
                     .map { SleepInterval(start: max($0.startDate, windowStart), end: $0.endDate) }
@@ -715,16 +719,17 @@ final class HealthStore: ObservableObject {
 
     /// Returns one median per calendar day, preventing days with many samples
     /// from carrying more weight in the provisional baseline than sparse days.
-    private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int) async -> [RecoveryHistoryPoint] {
+    private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int, referenceDate: Date, calendar: Calendar) async -> [RecoveryHistoryPoint] {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
-        let calendar = Calendar.current
         // Use inclusive local calendar-day boundaries. Callers may request
         // 31 dates so the model can use 30 completed dates before today while
         // the chart separately presents its 30-date display window.
-        let today = calendar.startOfDay(for: .now)
-        let firstVisibleDay = calendar.date(byAdding: .day, value: -(days - 1), to: today) ?? today
-        let predicate = HKQuery.predicateForSamples(withStart: firstVisibleDay, end: .now)
+        let today = calendar.startOfDay(for: referenceDate)
+        guard days > 0, today.timeIntervalSince1970.isFinite,
+              let firstVisibleDay = calendar.date(byAdding: .day, value: -(days - 1), to: today),
+              firstVisibleDay.timeIntervalSince1970.isFinite else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: firstVisibleDay, end: referenceDate)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
@@ -826,11 +831,13 @@ final class HealthStore: ObservableObject {
             : ageDescription.capitalized
     }
 
-    private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> LatestQuantityReading? {
+    private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, referenceDate: Date, calendar: Calendar) async -> LatestQuantityReading? {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return nil }
-        let queryNow = Date.now
-        let start = Calendar.current.date(byAdding: .day, value: -7, to: queryNow) ?? queryNow
+        let queryNow = referenceDate
+        guard queryNow.timeIntervalSince1970.isFinite,
+              let start = calendar.date(byAdding: .day, value: -7, to: queryNow),
+              start.timeIntervalSince1970.isFinite else { return nil }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: queryNow)
         return await withCheckedContinuation { continuation in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
