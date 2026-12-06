@@ -754,25 +754,36 @@ final class HealthStore: ObservableObject {
     /// Reports a neutral percentage difference from the rolling personal baseline.
     /// No positive/negative recovery interpretation is inferred from this number.
     private func deviationDescription(latest: Double?, baselineSamples: [Double], unit: String) -> String {
-        guard baselineSamples.count >= 7,
+        let values = baselineSamples.filter { $0.isFinite && $0 > 0 }.sorted()
+        guard values.count >= 7,
               let latest,
               latest.isFinite,
               latest > 0 else {
             return "Otillräcklig historik"
         }
-        let baseline = baselineSamples.reduce(0, +) / Double(baselineSamples.count)
-        guard baseline > 0 else { return "Otillräcklig historik" }
+        let middle = values.count / 2
+        let baseline = values.count.isMultiple(of: 2)
+            ? (values[middle - 1] + values[middle]) / 2
+            : values[middle]
+        guard baseline.isFinite, baseline > 0 else { return "Otillräcklig historik" }
         let difference = ((latest - baseline) / baseline) * 100
         let sign = difference > 0 ? "+" : ""
-        return "\(sign)\(Int(difference.rounded()))% jämfört med baslinjen"
+        return "\(sign)\(Int(difference.rounded()))% jämfört med personlig median"
     }
 
     private func baselineDescription(samples: [Double], unit: String) -> String {
-        guard samples.count >= 7 else {
-            return "\(samples.count)/30 dagar registrerade · bygger upp"
+        let values = samples.filter { $0.isFinite && $0 > 0 }.sorted()
+        guard values.count >= 7 else {
+            return "\(values.count)/30 dagar registrerade · bygger upp"
         }
-        let dailyMedianMean = samples.reduce(0, +) / Double(samples.count)
-        return "\(samples.count)/30 dagar · medel av dygnsmedianer \(Int(dailyMedianMean.rounded())) \(unit)"
+        let middle = values.count / 2
+        let personalMedian = values.count.isMultiple(of: 2)
+            ? (values[middle - 1] + values[middle]) / 2
+            : values[middle]
+        let label = values.count >= BodyBatteryModelV1.minimumHistoryDays
+            ? "personlig median"
+            : "preliminär median"
+        return "\(values.count)/30 dagar · \(label) \(Int(personalMedian.rounded())) \(unit)"
     }
 
     /// Describes the central 80% of observed daily medians; this is not a clinical reference range.
