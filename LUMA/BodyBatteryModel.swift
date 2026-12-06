@@ -221,10 +221,15 @@ enum SleepAverageAggregation {
             entries.map(\.duration).max()
         }
         guard !dailyDurations.isEmpty else { return nil }
-        let total = dailyDurations.reduce(0, +)
-        guard total.isFinite else { return nil }
+        // Incremental mean avoids overflowing an intermediate sum when every
+        // individual duration is finite but their total is not representable.
+        var average = 0.0
+        for (index, duration) in dailyDurations.enumerated() {
+            average += (duration - average) / Double(index + 1)
+        }
+        guard average.isFinite, average > 0 else { return nil }
         return SleepAverageSummary(
-            averageDuration: total / Double(dailyDurations.count),
+            averageDuration: average,
             recordedWakeDates: dailyDurations.count
         )
     }
