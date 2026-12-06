@@ -277,9 +277,15 @@ struct BodyBatteryModelChecks {
         )
         check("Flat personal history does not divide by zero", flatResult.availability == .invalidMeasurement)
 
+        let lowMagnitudeHistory = (0..<14).map { day in
+            RecoveryHistoryPoint(
+                date: calendar.date(byAdding: .day, value: day, to: anchor)!,
+                value: 0.001 + Double(day) * 0.000001
+            )
+        }
         let overflowingDeviation = BodyBatteryModelV1.normalize(
             signal: .hrvSDNN,
-            history: history,
+            history: lowMagnitudeHistory,
             latest: LatestQuantityReading(value: Double.greatestFiniteMagnitude, date: latestDate),
             now: now,
             calendar: calendar
