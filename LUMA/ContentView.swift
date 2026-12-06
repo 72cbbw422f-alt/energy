@@ -786,6 +786,7 @@ struct TrendsView: View {
 struct MoreView: View {
     @ObservedObject var health: HealthStore
     @Binding var showingSettings: Bool
+    @State private var isRefreshing = false
 
     private var monitoringDescription: String {
         switch health.healthUpdateMonitoringText {
@@ -832,13 +833,22 @@ struct MoreView: View {
                     .foregroundStyle(LumaPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
-                    Task { await health.refresh() }
+                    Task { await refreshHealthData() }
                 } label: {
-                    Label("Uppdatera hälsodata", systemImage: "arrow.clockwise")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(LumaPalette.gold)
+                    HStack(spacing: 8) {
+                        if isRefreshing {
+                            ProgressView().tint(LumaPalette.gold)
+                            Text("Hämtar hälsodata…")
+                        } else {
+                            Label("Uppdatera hälsodata", systemImage: "arrow.clockwise")
+                        }
+                    }
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(LumaPalette.gold)
                 }
                 .buttonStyle(.plain)
+                .disabled(isRefreshing)
+                .opacity(isRefreshing ? 0.72 : 1)
             }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -867,6 +877,14 @@ struct MoreView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    @MainActor
+    private func refreshHealthData() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        await health.refresh()
     }
 }
 
