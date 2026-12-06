@@ -453,11 +453,18 @@ final class HealthStore: ObservableObject {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
         let calendar = Calendar.current
-        let firstVisibleDay = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -(days - 1), to: .now) ?? .now)
-        // Include an extra day so a sleep session that began before the visible
-        // window can still be counted in full when it ends inside the window.
-        let queryStart = calendar.date(byAdding: .day, value: -1, to: firstVisibleDay) ?? firstVisibleDay
-        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: .now)
+        let queryNow = Date.now
+        guard days > 0, queryNow.timeIntervalSince1970.isFinite,
+              let firstVisibleDate = calendar.date(
+                byAdding: .day, value: -(days - 1), to: queryNow
+              ) else { return [] }
+        let firstVisibleDay = calendar.startOfDay(for: firstVisibleDate)
+        guard firstVisibleDay.timeIntervalSince1970.isFinite,
+              let queryStart = calendar.date(byAdding: .day, value: -1, to: firstVisibleDay),
+              queryStart.timeIntervalSince1970.isFinite else { return [] }
+        // Include the previous local calendar day so a night that started
+        // before the visible window is counted in full on its wake date.
+        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: queryNow)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
@@ -480,7 +487,7 @@ final class HealthStore: ObservableObject {
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
                     .map { SleepInterval(start: $0.startDate, end: $0.endDate) }
                 let completedIntervals = SleepIntervalProcessing.completedIntervals(
-                    from: rawIntervals, through: Date.now
+                    from: rawIntervals, through: queryNow
                 )
                 let sessions = SleepIntervalProcessing.sessions(from: completedIntervals)
 
