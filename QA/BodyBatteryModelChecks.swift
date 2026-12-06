@@ -823,6 +823,36 @@ struct BodyBatteryModelChecks {
             (positiveAssociation.spearmanRho ?? 0) > 0.99
         )
 
+        let shuffledAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: Array(pairedObservations.reversed()),
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Sleep/recovery association is independent of input sample order",
+            shuffledAssociation.availability == positiveAssociation.availability &&
+            shuffledAssociation.pairedNights == positiveAssociation.pairedNights &&
+            abs((shuffledAssociation.spearmanRho ?? 0) - (positiveAssociation.spearmanRho ?? 0)) < 0.000001
+        )
+
+        let tiedRankObservations = (0..<10).map { day in
+            SleepRecoveryObservation(
+                wakeDate: calendar.date(byAdding: .day, value: day, to: anchor)!,
+                sleepDurationHours: 6 + Double(day / 2),
+                recoveryValue: 40 + Double(day)
+            )
+        }
+        let tiedRankAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: tiedRankObservations,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Tied sleep durations use average ranks without producing invalid coefficients",
+            tiedRankAssociation.availability == .available &&
+            tiedRankAssociation.pairedNights == 10 &&
+            (tiedRankAssociation.spearmanRho ?? 0) > 0.9 &&
+            (tiedRankAssociation.spearmanRho ?? 2) <= 1
+        )
+
         let inverseObservations = pairedObservations.map {
             SleepRecoveryObservation(
                 wakeDate: $0.wakeDate,
