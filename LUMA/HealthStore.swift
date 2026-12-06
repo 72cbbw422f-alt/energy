@@ -641,23 +641,11 @@ final class HealthStore: ObservableObject {
                 let bedIntervals = categories.filter { $0.value == bedValue }
                     .map { (start: $0.startDate, end: $0.endDate) }
                     .filter { $0.end > latest.start && $0.start < latest.end }
-                let timeInBed: TimeInterval? = bedIntervals.isEmpty ? nil : {
-                    // Preserve the full in-bed intervals: clipping to the first/last asleep
-                    // sample would silently discard the time spent falling asleep or awake in bed.
-                    let sortedBed = bedIntervals.sorted { $0.start < $1.start }
-                    var total: TimeInterval = 0
-                    var current = sortedBed[0]
-                    for item in sortedBed.dropFirst() {
-                        if item.start <= current.end {
-                            current.end = max(current.end, item.end)
-                        } else {
-                            total += current.end.timeIntervalSince(current.start)
-                            current = item
-                        }
-                    }
-                    total += current.end.timeIntervalSince(current.start)
-                    return total > 0 ? total : nil
-                }()
+                // Keep full overlapping in-bed samples so sleep-onset and
+                // wake-in-bed time remain included, but count their union only once.
+                let timeInBed = SleepDurationAggregation.unionDuration(
+                    of: bedIntervals.map { SleepInterval(start: $0.start, end: $0.end) }
+                )
                 continuation.resume(returning: SleepSession(start: latest.start, end: latest.end, asleepDuration: latest.asleepDuration, timeInBed: timeInBed))
             }
             store.execute(query)
