@@ -55,6 +55,22 @@ enum SleepDurationAggregation {
     }
 }
 
+
+/// Calculates a representative local clock time without treating midnight
+/// as a discontinuity. Times before noon are shifted into the following day
+/// before taking the median, then normalized back to minutes since midnight.
+enum SleepClockAggregation {
+    static func typicalMinuteOfDay(from minuteValues: [Int]) -> Int? {
+        let valid = minuteValues.filter { (0..<(24 * 60)).contains($0) }
+        guard !valid.isEmpty else { return nil }
+        let unwrapped = valid.map { $0 < 12 * 60 ? Double($0 + 24 * 60) : Double($0) }.sorted()
+        let median = MedianStatistics.median(ofSorted: unwrapped)
+        guard median.isFinite else { return nil }
+        let rounded = Int(median.rounded())
+        return ((rounded % (24 * 60)) + (24 * 60)) % (24 * 60)
+    }
+}
+
 struct SleepInterval {
     let start: Date
     let end: Date
