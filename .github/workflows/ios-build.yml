@@ -25,7 +25,7 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Compile and run the 65 model checks
+      - name: Compile and run model checks
         run: |
           swiftc -swift-version 5 \
             LUMA/BodyBatteryModel.swift \
