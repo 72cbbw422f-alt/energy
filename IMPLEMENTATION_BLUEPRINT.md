@@ -170,3 +170,7 @@ The sleep-history average now uses an incremental mean rather than summing every
 ## Sleep average timestamp validation
 
 Sleep-average aggregation now validates the reference clock, normalized calendar-day boundaries, and each wake-date timestamp before calendar grouping. Non-finite dates are excluded rather than being passed into calendar arithmetic, and an invalid reference clock returns no summary. Two deterministic model checks cover malformed wake dates and a non-finite reference time. Valid sleep durations, inclusive calendar-window behavior, and daily de-duplication are unchanged.
+
+## Sleep/recovery association date validation
+
+The descriptive sleep/recovery association now validates its normalized calendar-day boundaries and rejects non-finite wake-date timestamps before grouping observations by local date. Calendar-window construction failure returns an insufficient-pairs result instead of silently substituting the reference date as the window start. A model check verifies that malformed wake dates cannot change the paired-night count or Spearman coefficient. The ten-pair minimum and non-causal interpretation are unchanged.
