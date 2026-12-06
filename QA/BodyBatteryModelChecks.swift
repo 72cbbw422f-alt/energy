@@ -420,6 +420,18 @@ struct BodyBatteryModelChecks {
             ) == nil
         )
 
+        let overflowingSession = [
+            SleepInterval(start: Date(timeIntervalSince1970: -1.2e308), end: Date(timeIntervalSince1970: 0)),
+            SleepInterval(start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 1.2e308))
+        ]
+        check(
+            "Sleep duration aggregation rejects an overflowing sum of finite intervals",
+            SleepDurationAggregation.sumPositiveFiniteIntervals(overflowingSession) == nil &&
+            SleepSessionSelection.latestMainSession(
+                from: [overflowingSession], minimumAsleepDuration: 0
+            ) == nil
+        )
+
         let sleepIntervals = [
             SleepInterval(start: anchor, end: anchor.addingTimeInterval(4 * 3600)),
             SleepInterval(start: anchor.addingTimeInterval(2 * 3600), end: anchor.addingTimeInterval(6 * 3600)),
