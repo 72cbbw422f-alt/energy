@@ -13,6 +13,24 @@ struct BodyBatteryModelChecks {
             "Even-sized median does not overflow for large finite values",
             MedianStatistics.median(of: [Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude]) == Double.greatestFiniteMagnitude
         )
+
+        check(
+            "Sleep clock median treats times across midnight as adjacent",
+            SleepClockAggregation.typicalMinuteOfDay(from: [23 * 60 + 50, 10]) == 0
+        )
+        check(
+            "Sleep clock median handles a three-night midnight crossing",
+            SleepClockAggregation.typicalMinuteOfDay(from: [23 * 60 + 40, 5, 15]) == 5
+        )
+        check(
+            "Sleep clock aggregation ignores invalid minute values",
+            SleepClockAggregation.typicalMinuteOfDay(from: [-1, 25 * 60, 7 * 60 + 30]) == 7 * 60 + 30
+        )
+        check(
+            "Sleep clock aggregation returns nil without valid times",
+            SleepClockAggregation.typicalMinuteOfDay(from: [-1, 24 * 60]) == nil
+        )
+
         let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
         let now = latestDate.addingTimeInterval(60 * 60)
         let history = (0..<14).map { day in
