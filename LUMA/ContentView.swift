@@ -891,10 +891,24 @@ struct RecoveryHistoryBars: View {
 
     private var upperBound: Double {
         guard let maximum = validValues.max() else { return 1 }
-        return max(maximum * 1.12, lowerBound + 1)
+        // Multiplying a finite extreme value by 1.12 can overflow to infinity.
+        let paddedMaximum = maximum > Double.greatestFiniteMagnitude / 1.12
+            ? Double.greatestFiniteMagnitude
+            : maximum * 1.12
+        return max(paddedMaximum, lowerBound + 1)
     }
 
-    private var displayRange: Double { max(upperBound - lowerBound, 1) }
+    private var displayRange: Double {
+        let range = upperBound - lowerBound
+        return range.isFinite && range > 0 ? range : 1
+    }
+
+    private func formattedValue(_ value: Double) -> String {
+        guard value.isFinite,
+              value >= Double(Int.min),
+              value < Double(Int.max) else { return "Utanför visningsområdet" }
+        return Int(value.rounded()).formatted()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -925,16 +939,16 @@ struct RecoveryHistoryBars: View {
                             max(4, CGFloat(($0 - lowerBound) / displayRange) * 54)
                         } ?? 3)
                         .accessibilityLabel(reading.map {
-                            "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0.rounded())) \(unit)"
+                            "\(date.formatted(date: .abbreviated, time: .omitted)): \(formattedValue($0)) \(unit)"
                         } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen mätning")
                 }
             }
             .frame(height: 56, alignment: .bottom)
 
             HStack {
-                Text(validValues.min().map { "\(Int($0.rounded()).formatted()) \(unit)" } ?? "—")
+                Text(validValues.min().map { "\(formattedValue($0)) \(unit)" } ?? "—")
                 Spacer()
-                Text(validValues.max().map { "\(Int($0.rounded()).formatted()) \(unit)" } ?? "—")
+                Text(validValues.max().map { "\(formattedValue($0)) \(unit)" } ?? "—")
             }
             .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
             .foregroundStyle(LumaPalette.muted)
