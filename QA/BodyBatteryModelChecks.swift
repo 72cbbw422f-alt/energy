@@ -486,6 +486,33 @@ struct BodyBatteryModelChecks {
             SleepStageRecord(stage: "Unspecified", start: anchor.addingTimeInterval(7 * 3600), end: anchor.addingTimeInterval(8 * 3600), sourceIdentifier: "complete")
         ]
         let selectedStages = SleepStageSourceSelection.resolve(stageRecords, within: stageWindow)
+        let tiedStageSources = [
+            SleepStageRecord(
+                stage: "Core", start: stageWindow.start, end: stageWindow.end,
+                sourceIdentifier: "zeta-source"
+            ),
+            SleepStageRecord(
+                stage: "Core", start: stageWindow.start, end: stageWindow.end,
+                sourceIdentifier: "alpha-source"
+            )
+        ]
+        let tiedStageSelection = SleepStageSourceSelection.resolve(
+            tiedStageSources, within: stageWindow
+        )
+        let reversedTiedStageSelection = SleepStageSourceSelection.resolve(
+            Array(tiedStageSources.reversed()), within: stageWindow
+        )
+        check(
+            "Equal sleep-stage source coverage uses a stable source tie-break independent of input order",
+            tiedStageSelection.count == 1 &&
+            tiedStageSelection[0].stage == "Core" &&
+            tiedStageSelection[0].start == stageWindow.start &&
+            tiedStageSelection[0].end == stageWindow.end &&
+            reversedTiedStageSelection.count == tiedStageSelection.count &&
+            reversedTiedStageSelection.first?.stage == tiedStageSelection.first?.stage &&
+            reversedTiedStageSelection.first?.start == tiedStageSelection.first?.start &&
+            reversedTiedStageSelection.first?.end == tiedStageSelection.first?.end
+        )
         check(
             "A non-finite sleep-stage analysis window is rejected",
             SleepStageSourceSelection.resolve(
