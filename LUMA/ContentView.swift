@@ -1233,10 +1233,9 @@ struct LumaSettingsView: View {
                 }
             }
 
-            // Do not discard an existing schedule until authorization succeeds.
-            // If all reminders are switched off, removing the old requests is intentional.
-            center.removePendingNotificationRequests(withIdentifiers: identifiers)
-
+            // Adding a request with an existing identifier replaces that request.
+            // Keep the previous schedule intact until every enabled replacement
+            // has been accepted; remove disabled reminders only after that succeeds.
             let schedules: [(Bool, Int, Int, String, String, String)] = [
                 (morningEnabled, 7, 0, "God morgon", "Din sömn och nattens återhämtning finns redo i LUMA.", "luma.morning"),
                 (afternoonEnabled, 14, 0, "Dags för en avstämning", "Ta en kort stund och känn efter hur dagen utvecklas.", "luma.afternoon"),
@@ -1253,6 +1252,8 @@ struct LumaSettingsView: View {
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
                 try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
             }
+            let disabledIdentifiers = schedules.filter { !$0.0 }.map { $0.5 }
+            center.removePendingNotificationRequests(withIdentifiers: disabledIdentifiers)
             permissionMessage = enabledCount == 0
                 ? "Alla aviseringar är avstängda. Inga nya påminnelser kommer att skickas."
                 : "Dina aviseringar är sparade på den här enheten."
