@@ -126,3 +126,8 @@ The build-preparation pass also corrected the following findings:
 - Qualified the system time-zone notification as `Notification.Name.NSSystemTimeZoneDidChange`.
 
 The successful run proves source compilation for the iOS Simulator and the 65 model checks. It does not create a signed device IPA, execute the app on a physical iPhone, or validate live HealthKit authorization/data on hardware. Remaining warnings were Xcode's legacy headermap-style warning and the expected App Intents metadata extraction notice because the app has no AppIntents framework dependency.
+
+
+## Swedish recovery and sleep metric copy completion
+
+A follow-up source review found several English helper strings still visible in the Swedish recovery interface. Updated the recovery association label, baseline comparison, daily-median baseline summary, observed-range summary, and duration formatting to Swedish. Calculation inputs and thresholds are unchanged. This is a presentation-only change; the new commit still requires the automated model QA and iOS Simulator build to confirm compilation.
