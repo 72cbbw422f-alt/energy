@@ -293,10 +293,12 @@ final class HealthStore: ObservableObject {
         // Trend compares two adjacent seven-day windows and requires at least
         // four observed days in each. It reports direction, not a score.
         let hrvTrend = BodyBatteryModelV1.assessTrend(
-            signal: .hrvSDNN, history: results.2, through: refreshNow
+            signal: .hrvSDNN, history: results.2, through: refreshNow,
+            now: refreshNow, calendar: refreshCalendar
         )
         let restingTrend = BodyBatteryModelV1.assessTrend(
-            signal: .restingHeartRate, history: results.3, through: refreshNow
+            signal: .restingHeartRate, history: results.3, through: refreshNow,
+            now: refreshNow, calendar: refreshCalendar
         )
         let recoveryHistoryFailed = failedHealthQueries.contains("recovery history")
         hrvTrendText = recoveryHistoryFailed
@@ -311,16 +313,20 @@ final class HealthStore: ObservableObject {
             return SleepRecoverySleepDay(wakeDate: day.date, sleepDuration: duration)
         }
         let hrvPairs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
-            sleepDays: sleepPairInputs, recoveryHistory: results.2
+            sleepDays: sleepPairInputs, recoveryHistory: results.2,
+            now: refreshNow, calendar: refreshCalendar
         )
         let restingPairs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
-            sleepDays: sleepPairInputs, recoveryHistory: results.3
+            sleepDays: sleepPairInputs, recoveryHistory: results.3,
+            now: refreshNow, calendar: refreshCalendar
         )
         let hrvAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
-            observations: hrvPairs, through: refreshNow
+            observations: hrvPairs, through: refreshNow,
+            now: refreshNow, calendar: refreshCalendar
         )
         let restingAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
-            observations: restingPairs, through: refreshNow
+            observations: restingPairs, through: refreshNow,
+            now: refreshNow, calendar: refreshCalendar
         )
         sleepHRVAssociationText = associationDescription(hrvAssociation)
         sleepRestingHeartRateAssociationText = associationDescription(restingAssociation)
@@ -750,7 +756,9 @@ final class HealthStore: ObservableObject {
                     )
                 }
                 let medians = BodyBatteryModelV1.aggregateSourceBalancedDailyMedians(
-                    sourceSamples
+                    sourceSamples,
+                    now: referenceDate,
+                    calendar: calendar
                 )
                 continuation.resume(returning: medians)
             }
