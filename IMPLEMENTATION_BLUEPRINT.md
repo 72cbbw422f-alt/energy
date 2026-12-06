@@ -151,3 +151,8 @@ If the system authorization request itself throws an error, HealthStore now expo
 ## Latest valid HealthKit recovery measurement
 
 The latest HRV and resting-heart-rate queries now inspect the full recent seven-day sample window and select the newest valid positive finite reading. Previously, a single newest but malformed record could be returned by a limit-one query and cause the signal to appear missing even when an older valid reading existed in the same window. The query remains bounded to seven days; no stale measurement is promoted and the body-battery score remains disabled pending calibration. Automated model QA and the iOS Simulator build passed for this change; live HealthKit behavior still requires device testing.
+
+
+## Deterministic selection of latest valid recovery measurement
+
+Latest HRV and resting-heart-rate selection is now extracted into a pure model helper shared by HealthStore and model QA. The helper chooses the newest finite, positive, non-future reading. Invalid or future-dated newer records are skipped, while an older valid record remains eligible so the normalization layer can explicitly classify it as stale when it exceeds the 48-hour freshness limit. Two model checks cover invalid/future-record filtering and an invalid reference clock. The HealthKit query continues to inspect only the recent seven-day window. Automated model QA and the iOS Simulator build are required for this change; live HealthKit behavior still requires device testing.
