@@ -141,3 +141,8 @@ A consistency review found that the HealthStore's descriptive baseline and perce
 ## Defensive observed-range summary and HealthKit read-access guidance
 
 The recovery observed-range summary now filters non-finite and non-positive daily values before sorting and percentile interpolation, and its displayed coverage count uses only the remaining valid values. Settings now explain where HealthKit read permissions for LUMA can be reviewed and clarify an important platform privacy limitation: HealthKit does not disclose to an app whether a user denied read access. Consequently, an empty query result cannot be presented as proof that no health records exist; it may also reflect unavailable read access. This is explanatory UI only and does not infer or claim authorization state. The change requires the iOS Simulator build to confirm compilation; no signed-device or live HealthKit permission test is claimed.
+
+
+## HealthKit authorization-request failure status
+
+If the system authorization request itself throws an error, HealthStore now exposes an explicit failed-request status in the Apple Health diagnostics view and resets the last-fetch label to indicate that no successful data fetch has occurred. This is intentionally distinct from an empty HealthKit query result: the app reports a failed authorization flow only when the request throws, and does not infer denied read permission from missing samples. The change requires the iOS Simulator build; live authorization behavior still requires device testing.
