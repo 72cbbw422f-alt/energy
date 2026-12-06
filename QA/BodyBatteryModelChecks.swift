@@ -8,6 +8,11 @@ struct BodyBatteryModelChecks {
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
 
         let anchor = date(2026, 1, 1, 12, calendar: calendar)
+
+        check(
+            "Even-sized median does not overflow for large finite values",
+            MedianStatistics.median(of: [Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude]) == Double.greatestFiniteMagnitude
+        )
         let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
         let now = latestDate.addingTimeInterval(60 * 60)
         let history = (0..<14).map { day in
