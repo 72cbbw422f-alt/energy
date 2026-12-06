@@ -210,3 +210,8 @@ General sleep-history aggregation now validates the final interval's wake timest
 ## Principal sleep calendar-boundary and overnight pairing QA
 
 Principal sleep-history aggregation now rejects a non-finite first-visible-day boundary and validates the normalized local wake date before emitting a night. A deterministic pairing test covers a session beginning before midnight and ending after midnight: the sleep duration is paired only with recovery data recorded on the local wake date, never the bedtime date. This preserves the explicit same-calendar-date pairing contract without shifting recovery measurements backward to an inferred overnight window.
+
+
+## Overflow-safe recovery summary medians
+
+The HealthStore's displayed baseline and percentage-deviation summaries now use the same shared overflow-safe median helper as the model. This closes a remaining presentation-layer path where adding two very large finite middle values could overflow before division, even though the underlying model aggregation was already protected. No thresholds, freshness rules, or score availability changed.
