@@ -416,20 +416,14 @@ final class HealthStore: ObservableObject {
             sleepRegularityDetail = "Sömnrytmen kunde inte beräknas eftersom en HealthKit-fråga misslyckades."
         }
 
-        let hrvQueryFailed = failedHealthQueries.contains("HRV history") ||
-            failedHealthQueries.contains("latest HRV reading")
-        let restingQueryFailed = failedHealthQueries.contains("resting heart rate history") ||
-            failedHealthQueries.contains("latest resting heart rate reading")
-        if hrvQueryFailed || restingQueryFailed {
-            let failedSignals: [String]
-            switch (hrvQueryFailed, restingQueryFailed) {
-            case (true, true): failedSignals = ["HRV", "vilopuls"]
-            case (true, false): failedSignals = ["HRV"]
-            case (false, true): failedSignals = ["vilopuls"]
-            case (false, false): failedSignals = []
-            }
-            let signalText = failedSignals.joined(separator: " och ")
-            recoveryMessage = "\(signalText) kunde inte hämtas från Apple Hälsa i den här uppdateringen. Det är ett hämtningsfel – inte bevis på att registrering saknas."
+        let failedRecoveryFetches = [
+            failedHealthQueries.contains("HRV history") ? "HRV-historik" : nil,
+            failedHealthQueries.contains("latest HRV reading") ? "senaste HRV-värdet" : nil,
+            failedHealthQueries.contains("resting heart rate history") ? "vilopulshistorik" : nil,
+            failedHealthQueries.contains("latest resting heart rate reading") ? "senaste vilopulsvärdet" : nil
+        ].compactMap { $0 }
+        if !failedRecoveryFetches.isEmpty {
+            recoveryMessage = "Kunde inte hämta: \(failedRecoveryFetches.joined(separator: ", ")). Övriga tillgängliga återhämtningsvärden visas separat. Ett hämtningsfel är inte bevis på att registrering saknas."
             if failedHealthQueries.contains("latest HRV reading"), results.0 == nil {
                 hrvFreshnessText = "HealthKit-fråga misslyckades"
             }
