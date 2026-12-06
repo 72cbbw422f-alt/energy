@@ -818,9 +818,17 @@ final class HealthStore: ObservableObject {
         }
         let baseline = MedianStatistics.median(ofSorted: values)
         guard baseline.isFinite, baseline > 0 else { return "Otillräcklig historik" }
-        let difference = ((latest - baseline) / baseline) * 100
-        let sign = difference > 0 ? "+" : ""
-        return "\(sign)\(Int(difference.rounded()))% jämfört med personlig median"
+        let difference = ((latest / baseline) - 1) * 100
+        // HealthKit values are normally within physiological ranges, but keep
+        // presentation safe even if a finite source value is extraordinarily large.
+        guard difference.isFinite,
+              difference >= Double(Int.min),
+              difference < Double(Int.max) else {
+            return "Kan inte visas · avvikelse utanför visningsområdet"
+        }
+        let roundedDifference = Int(difference.rounded())
+        let sign = roundedDifference > 0 ? "+" : ""
+        return "\(sign)\(roundedDifference)% jämfört med personlig median"
     }
 
     private func baselineDescription(samples: [Double], unit: String) -> String {
