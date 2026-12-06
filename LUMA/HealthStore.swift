@@ -300,12 +300,13 @@ final class HealthStore: ObservableObject {
             signal: .restingHeartRate, history: results.3, through: refreshNow,
             now: refreshNow, calendar: refreshCalendar
         )
-        let recoveryHistoryFailed = failedHealthQueries.contains("recovery history")
-        hrvTrendText = recoveryHistoryFailed
-            ? "Trenddata kunde inte hämtas från Apple Hälsa."
+        let hrvHistoryFailed = failedHealthQueries.contains("HRV history")
+        let restingHistoryFailed = failedHealthQueries.contains("resting heart rate history")
+        hrvTrendText = hrvHistoryFailed
+            ? "HRV-trenddata kunde inte hämtas från Apple Hälsa."
             : trendDescription(hrvTrend)
-        restingHeartRateTrendText = recoveryHistoryFailed
-            ? "Trenddata kunde inte hämtas från Apple Hälsa."
+        restingHeartRateTrendText = restingHistoryFailed
+            ? "Vilopulsens trenddata kunde inte hämtas från Apple Hälsa."
             : trendDescription(restingTrend)
 
         let sleepPairInputs = history.compactMap { day -> SleepRecoverySleepDay? in
