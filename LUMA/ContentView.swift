@@ -1152,8 +1152,6 @@ struct LumaSettingsView: View {
         let center = UNUserNotificationCenter.current()
         do {
             let identifiers = ["luma.morning", "luma.afternoon", "luma.evening"]
-            center.removePendingNotificationRequests(withIdentifiers: identifiers)
-
             let enabledCount = [morningEnabled, afternoonEnabled, eveningEnabled].filter { $0 }.count
             if enabledCount > 0 {
                 let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
@@ -1162,6 +1160,11 @@ struct LumaSettingsView: View {
                     return
                 }
             }
+
+            // Do not discard an existing schedule until authorization succeeds.
+            // If all reminders are switched off, removing the old requests is intentional.
+            center.removePendingNotificationRequests(withIdentifiers: identifiers)
+
             let schedules: [(Bool, Int, Int, String, String, String)] = [
                 (morningEnabled, 7, 0, "God morgon", "Din sömn och nattens återhämtning finns redo i LUMA.", "luma.morning"),
                 (afternoonEnabled, 14, 0, "Dags för en avstämning", "Ta en kort stund och känn efter hur dagen utvecklas.", "luma.afternoon"),
