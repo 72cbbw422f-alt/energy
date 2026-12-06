@@ -148,7 +148,9 @@ enum SleepSessionSelection {
     ) -> DetectedSleepSession? {
         guard minimumAsleepDuration.isFinite, minimumAsleepDuration >= 0 else { return nil }
         return sessions.compactMap { session -> DetectedSleepSession? in
-            guard let first = session.first, let last = session.last else { return nil }
+            guard let first = session.first, let last = session.last,
+                  first.start.timeIntervalSince1970.isFinite,
+                  last.end.timeIntervalSince1970.isFinite else { return nil }
             guard let duration = SleepDurationAggregation.sumPositiveFiniteIntervals(session),
                   duration >= minimumAsleepDuration else { return nil }
             return DetectedSleepSession(start: first.start, end: last.end, asleepDuration: duration)
