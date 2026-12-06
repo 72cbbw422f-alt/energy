@@ -488,7 +488,7 @@ struct BodyBatteryModelChecks {
         let selectedStages = SleepStageSourceSelection.resolve(stageRecords, within: stageWindow)
         let tiedStageSources = [
             SleepStageRecord(
-                stage: "Core", start: stageWindow.start, end: stageWindow.end,
+                stage: "REM", start: stageWindow.start, end: stageWindow.end,
                 sourceIdentifier: "zeta-source"
             ),
             SleepStageRecord(
