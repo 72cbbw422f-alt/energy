@@ -687,12 +687,22 @@ extension BodyBatteryModelV1 {
             )
         }
         let endDay = calendar.startOfDay(for: referenceDate)
-        let startDay = calendar.date(
-            byAdding: .day, value: -referenceWindowDays, to: endDay
-        ) ?? endDay
+        guard endDay.timeIntervalSince1970.isFinite,
+              let startDay = calendar.date(
+                byAdding: .day, value: -referenceWindowDays, to: endDay
+              ),
+              startDay.timeIntervalSince1970.isFinite else {
+            return SleepRecoveryAssociation(
+                availability: .insufficientPairs(
+                    required: minimumSleepRecoveryPairs, actual: 0
+                ),
+                spearmanRho: nil, pairedNights: 0
+            )
+        }
         let valid = observations.filter {
             $0.sleepDurationHours.isFinite && $0.sleepDurationHours > 0 &&
             $0.recoveryValue.isFinite && $0.recoveryValue > 0 &&
+            $0.wakeDate.timeIntervalSince1970.isFinite &&
             $0.wakeDate >= startDay && $0.wakeDate < endDay &&
             $0.wakeDate <= now
         }
