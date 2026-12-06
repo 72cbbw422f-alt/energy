@@ -350,10 +350,14 @@ struct SleepView: View {
                     historyAverage(title: "7-DAGARS SNITT", value: health.sleepAverage7Text)
                     historyAverage(title: "30-DAGARS SNITT", value: health.sleepAverage30Text)
                 }
-                if !health.sleepHistory.isEmpty {
+                if health.sleepHistoryUnavailable {
+                    Text("Sömnhistoriken kunde inte hämtas från Apple Hälsa. Diagrammet visas när hämtningen fungerar.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(LumaPalette.gold)
+                } else if !health.sleepHistory.isEmpty {
                     SleepHistoryBars(days: health.sleepHistory).frame(height: 84)
                 } else {
-                    Text("Sömnhistorik visas när Health har tillgängliga registreringar.")
+                    Text("Ingen sömnhistorik registrerad under perioden.")
                         .font(.system(size: 12))
                         .foregroundStyle(LumaPalette.muted)
                 }
@@ -722,10 +726,13 @@ struct TrendsView: View {
                     Spacer()
                     Image(systemName: "moon.stars.fill").font(.system(size: 25)).foregroundStyle(LumaPalette.gold)
                 }
-                if !health.sleepHistory.isEmpty {
+                if health.sleepHistoryUnavailable {
+                    Text("Sömnhistoriken kunde inte hämtas från Apple Hälsa.")
+                        .font(.system(size: 12)).foregroundStyle(LumaPalette.gold)
+                } else if !health.sleepHistory.isEmpty {
                     SleepHistoryBars(days: health.sleepHistory).frame(height: 90)
                 } else {
-                    Text("Sömndata visas när registreringar finns.")
+                    Text("Ingen sömnhistorik registrerad under perioden.")
                         .font(.system(size: 12)).foregroundStyle(LumaPalette.muted)
                 }
             }
@@ -733,8 +740,8 @@ struct TrendsView: View {
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
 
-            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms")
-            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
+            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
+            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("KORTSIKTIG UTVECKLING · 14 DAGAR")
@@ -847,6 +854,7 @@ struct RecoveryHistoryBars: View {
     let points: [RecoveryHistoryPoint]
     let tint: Color
     let unit: String
+    var historyUnavailable = false
 
     private var visibleDates: [Date] {
         let calendar = Calendar.current
@@ -896,11 +904,17 @@ struct RecoveryHistoryBars: View {
                     .tracking(1.5)
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
-                Text("\(validValues.count)/30 DAGAR")
+                Text(historyUnavailable ? "HÄMTNING MISSLYCKADES" : "\(validValues.count)/30 DAGAR")
                     .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(LumaPalette.muted)
+                    .foregroundStyle(historyUnavailable ? LumaPalette.gold : LumaPalette.muted)
             }
 
+            if historyUnavailable {
+                Text("Historiken kunde inte hämtas från Apple Hälsa. Tomma staplar visas därför inte som saknade mätningar.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(LumaPalette.gold.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(visibleDates, id: \.self) { date in
                     let reading = value(for: date)
@@ -936,6 +950,7 @@ struct RecoveryHistoryBars: View {
             }
             .font(.system(size: 8, weight: .medium, design: .rounded))
             .foregroundStyle(LumaPalette.muted)
+            }
         }
         .padding(16)
         .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
