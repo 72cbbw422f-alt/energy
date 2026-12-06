@@ -386,6 +386,17 @@ struct BodyBatteryModelChecks {
             (risingTrend.change ?? 0) > 0
         )
 
+        let futureReferenceTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: history,
+            through: now.addingTimeInterval(24 * 3600),
+            now: now, calendar: calendar
+        )
+        check(
+            "Trend analysis rejects a future reference date",
+            futureReferenceTrend.direction == .insufficientCoverage &&
+            futureReferenceTrend.change == nil
+        )
+
         let trendWithDuplicateAndIncompleteDay = BodyBatteryModelV1.assessTrend(
             signal: .hrvSDNN,
             history: history + [
@@ -1095,6 +1106,17 @@ struct BodyBatteryModelChecks {
             "Association includes the 30-day boundary but excludes older and current dates",
             boundaryAssociation.availability == .available &&
             boundaryAssociation.pairedNights == 10
+        )
+
+        let futureReferenceAssociation = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: boundaryObservations,
+            through: now.addingTimeInterval(24 * 3600),
+            now: now, calendar: calendar
+        )
+        check(
+            "Sleep/recovery association rejects a future reference date",
+            futureReferenceAssociation.availability == .insufficientPairs(required: 10, actual: 0) &&
+            futureReferenceAssociation.pairedNights == 0
         )
 
         let pairedObservations = (0..<12).map { day in
