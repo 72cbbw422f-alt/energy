@@ -930,7 +930,17 @@ final class HealthStore: ObservableObject {
         guard timestamp.isFinite else { return "Ogiltig tidsstämpel" }
         guard date <= now else { return "Framtidsdaterad mätning" }
 
-        let elapsed = Int(now.timeIntervalSince(date) / 60)
+        let elapsedSeconds = now.timeIntervalSince(date)
+        guard elapsedSeconds.isFinite, elapsedSeconds >= 0 else {
+            return "Mätningens ålder kan inte beräknas"
+        }
+        let elapsedMinutes = elapsedSeconds / 60
+        // Date values can be finite yet still exceed Int's representable
+        // range. Avoid a trapping Double-to-Int conversion for corrupt data.
+        guard elapsedMinutes < Double(Int.max) else {
+            return "Inaktuell · mycket gammal mätning"
+        }
+        let elapsed = Int(elapsedMinutes)
         let ageDescription: String
         if elapsed < 60 {
             ageDescription = "uppmätt för \(elapsed) min sedan"
@@ -942,7 +952,7 @@ final class HealthStore: ObservableObject {
 
         // Keep older readings visible for transparency, but never present them
         // as fresh recovery signals. The model's own freshness limit is 48 h.
-        return now.timeIntervalSince(date) > 48 * 60 * 60
+        return elapsedSeconds > 48 * 60 * 60
             ? "Inaktuell · \(ageDescription)"
             : ageDescription.capitalized
     }
