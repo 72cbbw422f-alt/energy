@@ -763,10 +763,7 @@ final class HealthStore: ObservableObject {
               latest > 0 else {
             return "Otillräcklig historik"
         }
-        let middle = values.count / 2
-        let baseline = values.count.isMultiple(of: 2)
-            ? (values[middle - 1] + values[middle]) / 2
-            : values[middle]
+        let baseline = MedianStatistics.median(ofSorted: values)
         guard baseline.isFinite, baseline > 0 else { return "Otillräcklig historik" }
         let difference = ((latest - baseline) / baseline) * 100
         let sign = difference > 0 ? "+" : ""
@@ -778,10 +775,7 @@ final class HealthStore: ObservableObject {
         guard values.count >= 7 else {
             return "\(values.count)/30 dagar registrerade · bygger upp"
         }
-        let middle = values.count / 2
-        let personalMedian = values.count.isMultiple(of: 2)
-            ? (values[middle - 1] + values[middle]) / 2
-            : values[middle]
+        let personalMedian = MedianStatistics.median(ofSorted: values)
         let label = values.count >= BodyBatteryModelV1.minimumHistoryDays
             ? "personlig median"
             : "preliminär median"
