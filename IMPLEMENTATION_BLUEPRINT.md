@@ -200,3 +200,8 @@ Latest principal-sleep selection now rejects non-finite outer session timestamps
 ## Sleep-history calendar query validation
 
 The sleep-history HealthKit query now captures one reference timestamp and validates the requested day count, visible-window start, and extra preceding-day query boundary before constructing the predicate. Failed calendar calculations return no history rather than silently substituting the current date and producing a misleading window. The query still includes the previous local calendar day so sessions beginning before the visible range can be assigned in full to their local wake date. Completed intervals are evaluated against the same captured query timestamp, avoiding a moving end boundary during one refresh. Existing model QA covers wake-date grouping across midnight, midnight as an exact session endpoint, and both daylight-saving transitions; the HealthStore query-window integration requires the iOS Simulator build and device-level HealthKit validation.
+
+
+## Wake-date validation before sleep-history grouping
+
+General sleep-history aggregation now validates the final interval's wake timestamp before passing it to calendar-day grouping. It also rejects a non-finite first-visible-day boundary and validates the normalized wake date. This prevents malformed timestamps from reaching calendar arithmetic or creating an invalid history bucket. A deterministic model QA case covers a non-finite wake date; valid sessions continue to be assigned to their local wake date.
