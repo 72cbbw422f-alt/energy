@@ -519,7 +519,12 @@ struct SleepStageTimeline: View {
     let segments: [SleepStageSegment]
 
     private var orderedSegments: [SleepStageSegment] {
-        segments.filter { $0.end > $0.start }.sorted {
+        segments.filter {
+            let start = $0.start.timeIntervalSince1970
+            let end = $0.end.timeIntervalSince1970
+            let duration = $0.end.timeIntervalSince($0.start)
+            return start.isFinite && end.isFinite && duration.isFinite && duration > 0
+        }.sorted {
             if $0.start == $1.start { return $0.end < $1.end }
             return $0.start < $1.start
         }
@@ -527,7 +532,10 @@ struct SleepStageTimeline: View {
 
     private var rangeStart: Date { orderedSegments.first?.start ?? .now }
     private var rangeEnd: Date { orderedSegments.map(\.end).max() ?? .now }
-    private var totalDuration: TimeInterval { max(rangeEnd.timeIntervalSince(rangeStart), 1) }
+    private var totalDuration: TimeInterval {
+        let duration = rangeEnd.timeIntervalSince(rangeStart)
+        return duration.isFinite && duration > 0 ? duration : 1
+    }
 
     private var accessibilitySummary: String {
         let labels = [
