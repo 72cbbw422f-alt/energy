@@ -346,6 +346,23 @@ enum BodyBatteryModelV1 {
     static let referenceWindowDays = 30
     static let maximumMeasurementAge: TimeInterval = 48 * 60 * 60
 
+    /// Selects the newest finite, positive, non-future measurement.
+    /// Staleness is intentionally assessed later by normalize(), so an old
+    /// but valid reading can still be reported as stale instead of missing.
+    static func latestValidMeasurement(
+        from readings: [LatestQuantityReading],
+        now: Date = .now
+    ) -> LatestQuantityReading? {
+        guard now.timeIntervalSince1970.isFinite else { return nil }
+        return readings
+            .filter {
+                $0.value.isFinite && $0.value > 0 &&
+                $0.date.timeIntervalSince1970.isFinite &&
+                $0.date <= now
+            }
+            .max { $0.date < $1.date }
+    }
+
     /// Builds a reference from completed calendar days before the latest
     /// measurement day, preventing today's value from influencing its own baseline.
     /// Multiple records on one day are collapsed to that day's median.
