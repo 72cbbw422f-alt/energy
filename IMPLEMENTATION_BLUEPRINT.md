@@ -205,3 +205,8 @@ The sleep-history HealthKit query now captures one reference timestamp and valid
 ## Wake-date validation before sleep-history grouping
 
 General sleep-history aggregation now validates the final interval's wake timestamp before passing it to calendar-day grouping. It also rejects a non-finite first-visible-day boundary and validates the normalized wake date. This prevents malformed timestamps from reaching calendar arithmetic or creating an invalid history bucket. A deterministic model QA case covers a non-finite wake date; valid sessions continue to be assigned to their local wake date.
+
+
+## Principal sleep calendar-boundary and overnight pairing QA
+
+Principal sleep-history aggregation now rejects a non-finite first-visible-day boundary and validates the normalized local wake date before emitting a night. A deterministic pairing test covers a session beginning before midnight and ending after midnight: the sleep duration is paired only with recovery data recorded on the local wake date, never the bedtime date. This preserves the explicit same-calendar-date pairing contract without shifting recovery measurements backward to an inferred overnight window.
