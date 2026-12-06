@@ -45,3 +45,16 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/LUMA-DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Archive LUMA for iOS device (unsigned validation)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project LUMA.xcodeproj \
+            -scheme LUMA \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/LUMA-Unsigned.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
