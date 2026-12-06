@@ -237,3 +237,8 @@ Sleep-stage source coverage now rejects non-finite or non-positive interval dura
 ## Distinct latest-sleep and sleep-stage query failures
 
 The latest sleep-session query and the sleep-stage query now have separate published failure states. A failed latest-session fetch no longer appears as an ordinary absence of a recent sleep session, and a failed sleep-stage fetch no longer appears as an empty stage timeline. The stage summary also identifies when stage evaluation could not proceed because the latest session itself was unavailable. The change was compiled and model QA passed in GitHub Actions run 47682531378; follow-up wording refinement is being validated separately. This is CI and simulator evidence only, not live HealthKit or physical-device validation.
+
+
+## Sleep-stage source tie-break QA and CI validation
+
+Sleep-stage source selection now has a regression case for two sources with identical union coverage and classified-stage coverage but different stage labels. The case verifies that the lexicographically stable source identifier determines the selected timeline and that reversing input-record order leaves the result unchanged. The QA harness currently contains 92 named checks. GitHub Actions run 47687334400 completed successfully: the Swift model checks and iOS Simulator build both passed. This does not establish signed IPA availability, physical-device behavior, or live HealthKit authorization and background-delivery behavior.
