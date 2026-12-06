@@ -176,3 +176,7 @@ The descriptive sleep/recovery association now validates its normalized calendar
 ## Overflow-safe sleep duration aggregation
 
 Sleep-session duration aggregation now validates each interval duration and stops a session summary if its accumulated total becomes non-finite. Daily history aggregation applies the same guard; if combining separate sessions for a wake date would overflow, that date is omitted rather than exposing an infinite total. A deterministic QA case covers an interval whose finite endpoints produce a non-finite duration. Normal sleep data and wake-date grouping are unchanged.
+
+## In-bed interval union
+
+Time-in-bed aggregation now uses a shared interval-union helper. Overlapping and contiguous in-bed samples are merged before duration is measured, preventing duplicate source records from inflating time in bed. Invalid timestamps and non-positive intervals are ignored, and a non-finite union total is rejected. The complete in-bed intervals remain intact around the main sleep session so time spent falling asleep and awake in bed is not discarded. QA covers overlap, contiguous boundaries, malformed dates, and overflow.
