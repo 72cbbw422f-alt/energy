@@ -131,3 +131,8 @@ The successful run proves source compilation for the iOS Simulator and the 65 mo
 ## Swedish recovery and sleep metric copy completion
 
 A follow-up source review found several English helper strings still visible in the Swedish recovery interface. Updated the recovery association label, baseline comparison, daily-median baseline summary, observed-range summary, and duration formatting to Swedish. Calculation inputs and thresholds are unchanged. This is a presentation-only change; the new commit still requires the automated model QA and iOS Simulator build to confirm compilation.
+
+
+## Recovery baseline display aligned with model statistics
+
+A consistency review found that the HealthStore's descriptive baseline and percentage comparison used the arithmetic mean of daily medians, while `BodyBatteryModelV1.normalize` uses the median of daily medians and MAD for robust normalization. Updated both displayed baseline center and percentage comparison to use the median, filtering invalid/non-positive values. The baseline label now distinguishes a preliminary median at 7–13 observed days from the model's 14-day minimum-history threshold. No score calculation or threshold was enabled; `bodyBattery` remains deliberately unavailable pending calibration. This change requires the automated QA and simulator build.
