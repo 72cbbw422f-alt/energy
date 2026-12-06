@@ -309,7 +309,9 @@ final class HealthStore: ObservableObject {
                 recordedStageDuration += duration
             }
         }
-        if sleepStagesUnavailable {
+        if latestSleepUnavailable {
+            sleepStageSummary = "Sömnstadierna kunde inte bedömas eftersom den senaste sömnsessionen inte kunde hämtas från Apple Hälsa."
+        } else if sleepStagesUnavailable {
             sleepStageSummary = "Sömnstadierna kunde inte hämtas från Apple Hälsa. En tom tidslinje betyder därför inte att registreringar saknas."
         } else if !stageTotalsValid {
             sleepStageSummary = "Sömnstadiernas sammanlagda varaktighet ligger utanför visningsområdet."
