@@ -168,10 +168,10 @@ extension SleepSessionSelection {
         guard minimumAsleepDuration.isFinite, minimumAsleepDuration >= 0 else { return [] }
         let candidates = sessions.compactMap { session -> DetectedSleepSession? in
             guard let first = session.first, let last = session.last else { return nil }
-            let duration = session.reduce(0.0) { partial, interval in
-                partial + interval.end.timeIntervalSince(interval.start)
-            }
-            guard duration.isFinite, duration >= minimumAsleepDuration else { return nil }
+            guard first.start.timeIntervalSince1970.isFinite,
+                  last.end.timeIntervalSince1970.isFinite,
+                  let duration = SleepDurationAggregation.sumPositiveFiniteIntervals(session),
+                  duration >= minimumAsleepDuration else { return nil }
             return DetectedSleepSession(start: first.start, end: last.end, asleepDuration: duration)
         }
         let byWakeDate = Dictionary(grouping: candidates) {
