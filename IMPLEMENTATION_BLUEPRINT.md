@@ -227,3 +227,8 @@ Each HealthStore refresh now captures one reference timestamp and one local Cale
 
 
 The sleep-average display also receives the refresh's captured reference date and Calendar. This closes the remaining date-boundary inconsistency in which the HealthKit sleep-history query could use one refresh snapshot while the 7-/30-day average independently evaluated `.now` and `.current` after the query completed. The source-balanced daily HRV and resting-heart-rate medians, trend assessments, exact-wake-date sleep/recovery pairing, and association assessments also receive that same captured timestamp and Calendar explicitly; no model helper in this refresh path falls back to its own `.now` or `.current` defaults.
+
+
+## Latest recovery-analysis guards and executed QA
+
+Sleep-stage source coverage now rejects non-finite or non-positive interval durations and stops accumulating when a finite total cannot be represented. Recovery trend and sleep/recovery association calculations reject a reference date later than the captured current time; both return their existing insufficient-coverage/insufficient-pairs state without publishing a result. The QA harness now contains 91 named checks, including explicit future-reference-date regression cases and an extreme sleep-stage coverage case. GitHub Actions run `47675427900` executed the model checks and completed the iOS Simulator build successfully. This is CI and simulator evidence only; it is not signed-device or live HealthKit validation.
