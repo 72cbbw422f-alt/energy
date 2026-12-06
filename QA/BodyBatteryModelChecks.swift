@@ -90,6 +90,19 @@ struct BodyBatteryModelChecks {
                 for: shortNap, calendar: calendar, firstVisibleDay: anchor
             ).count == 1
         )
+
+        let malformedWakeDate = [[
+            SleepInterval(
+                start: anchor,
+                end: Date(timeIntervalSince1970: .nan)
+            )
+        ]]
+        check(
+            "General sleep history rejects non-finite wake dates before calendar grouping",
+            SleepHistoryAggregation.totals(
+                for: malformedWakeDate, calendar: calendar, firstVisibleDay: anchor
+            ).isEmpty
+        )
         let malformedBoundarySession = [[
             SleepInterval(
                 start: Date(timeIntervalSince1970: .nan),
