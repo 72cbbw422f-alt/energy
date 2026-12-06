@@ -232,3 +232,8 @@ The sleep-average display also receives the refresh's captured reference date an
 ## Latest recovery-analysis guards and executed QA
 
 Sleep-stage source coverage now rejects non-finite or non-positive interval durations and stops accumulating when a finite total cannot be represented. Recovery trend and sleep/recovery association calculations reject a reference date later than the captured current time; both return their existing insufficient-coverage/insufficient-pairs state without publishing a result. The QA harness now contains 91 named checks, including explicit future-reference-date regression cases and an extreme sleep-stage coverage case. GitHub Actions run `47675427900` executed the model checks and completed the iOS Simulator build successfully. This is CI and simulator evidence only; it is not signed-device or live HealthKit validation.
+
+
+## Distinct latest-sleep and sleep-stage query failures
+
+The latest sleep-session query and the sleep-stage query now have separate published failure states. A failed latest-session fetch no longer appears as an ordinary absence of a recent sleep session, and a failed sleep-stage fetch no longer appears as an empty stage timeline. The stage summary also identifies when stage evaluation could not proceed because the latest session itself was unavailable. The change was compiled and model QA passed in GitHub Actions run 47682531378; follow-up wording refinement is being validated separately. This is CI and simulator evidence only, not live HealthKit or physical-device validation.
