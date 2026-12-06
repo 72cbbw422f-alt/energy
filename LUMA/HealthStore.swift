@@ -71,7 +71,6 @@ final class HealthStore: ObservableObject {
     private var refreshAgainRequested = false
     private var healthObservers: [HKObserverQuery] = []
     private var backgroundObserversStarted = false
-    private var backgroundDeliveryResponses = Set<String>()
     private var backgroundDeliveryFailures = Set<String>()
     private var backgroundDeliveryConfigured = Set<String>()
     private var backgroundDeliveryInFlight = Set<String>()
@@ -144,17 +143,18 @@ final class HealthStore: ObservableObject {
             }
         }
 
+        let expectedIdentifiers = Set(observedTypes.map(\.identifier))
         for sampleType in observedTypes {
             let identifier = sampleType.identifier
             guard !backgroundDeliveryConfigured.contains(identifier),
                   !backgroundDeliveryInFlight.contains(identifier) else { continue }
             backgroundDeliveryInFlight.insert(identifier)
+            healthUpdateMonitoringText = "Bakgrundsuppdatering av Hälsa konfigureras…"
 
             store.enableBackgroundDelivery(for: sampleType, frequency: .hourly) { [weak self] success, error in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     self.backgroundDeliveryInFlight.remove(identifier)
-                    self.backgroundDeliveryResponses.insert(identifier)
                     if success && error == nil {
                         self.backgroundDeliveryConfigured.insert(identifier)
                         self.backgroundDeliveryFailures.remove(identifier)
@@ -163,11 +163,16 @@ final class HealthStore: ObservableObject {
                         self.backgroundDeliveryFailures.insert(identifier)
                     }
 
-                    guard self.backgroundDeliveryResponses.count >= observedTypes.count else { return }
-                    if !self.backgroundDeliveryFailures.isEmpty {
+                    // A retry of one failed type must not make an old response
+                    // count look like every HealthKit type has now responded.
+                    // Report success only when every expected type is configured.
+                    if expectedIdentifiers.isSubset(of: self.backgroundDeliveryConfigured) {
+                        self.healthUpdateMonitoringText = "Hälsodata bevakas · iOS styr när uppdateringar levereras"
+                    } else if self.backgroundDeliveryInFlight.isEmpty &&
+                                !self.backgroundDeliveryFailures.isEmpty {
                         self.healthUpdateMonitoringText = "Vissa bakgrundsuppdateringar behöver försöka igen · uppdatering när appen används fungerar"
                     } else {
-                        self.healthUpdateMonitoringText = "Hälsodata bevakas · iOS styr när uppdateringar levereras"
+                        self.healthUpdateMonitoringText = "Bakgrundsuppdatering av Hälsa konfigureras…"
                     }
                 }
             }
