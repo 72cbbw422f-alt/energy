@@ -58,3 +58,21 @@ jobs:
             -archivePath "$RUNNER_TEMP/LUMA-Unsigned.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             archive
+
+      - name: Upload unsigned device archive for inspection
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUMA-unsigned-device-archive
+          path: ${{ runner.temp }}/LUMA-Unsigned.xcarchive
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload iOS Simulator app for inspection
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUMA-ios-simulator-app
+          path: ${{ runner.temp }}/LUMA-DerivedData/Build/Products/Debug-iphonesimulator/LUMA.app
+          if-no-files-found: error
+          retention-days: 7
