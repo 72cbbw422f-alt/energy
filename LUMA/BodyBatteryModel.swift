@@ -27,6 +27,32 @@ enum SleepDurationAggregation {
         }
         return total > 0 ? total : nil
     }
+
+    /// Measures the union of valid intervals, so overlapping in-bed samples
+    /// from multiple sources cannot count the same minute more than once.
+    static func unionDuration(of intervals: [SleepInterval]) -> Double? {
+        let sorted = intervals.filter {
+            $0.start.timeIntervalSince1970.isFinite &&
+            $0.end.timeIntervalSince1970.isFinite && $0.end > $0.start
+        }.sorted { $0.start < $1.start }
+        guard var current = sorted.first else { return nil }
+        var total = 0.0
+        for interval in sorted.dropFirst() {
+            if interval.start <= current.end {
+                current = SleepInterval(start: current.start, end: max(current.end, interval.end))
+            } else {
+                let duration = current.end.timeIntervalSince(current.start)
+                guard duration.isFinite, duration > 0 else { return nil }
+                total += duration
+                guard total.isFinite else { return nil }
+                current = interval
+            }
+        }
+        let finalDuration = current.end.timeIntervalSince(current.start)
+        guard finalDuration.isFinite, finalDuration > 0 else { return nil }
+        total += finalDuration
+        return total.isFinite && total > 0 ? total : nil
+    }
 }
 
 struct SleepInterval {
