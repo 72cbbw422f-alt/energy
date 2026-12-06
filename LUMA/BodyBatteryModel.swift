@@ -204,15 +204,19 @@ enum SleepAverageAggregation {
         now: Date = .now,
         calendar: Calendar = .current
     ) -> SleepAverageSummary? {
-        guard days > 0 else { return nil }
+        guard days > 0, now.timeIntervalSince1970.isFinite else { return nil }
         let today = calendar.startOfDay(for: now)
-        guard let firstDay = calendar.date(byAdding: .day, value: -(days - 1), to: today) else {
+        guard today.timeIntervalSince1970.isFinite,
+              let firstDay = calendar.date(byAdding: .day, value: -(days - 1), to: today),
+              firstDay.timeIntervalSince1970.isFinite else {
             return nil
         }
         let valid = totals.filter {
-            $0.duration.isFinite && $0.duration > 0 &&
-            calendar.startOfDay(for: $0.date) >= firstDay &&
-            calendar.startOfDay(for: $0.date) <= today
+            guard $0.duration.isFinite, $0.duration > 0,
+                  $0.date.timeIntervalSince1970.isFinite else { return false }
+            let wakeDay = calendar.startOfDay(for: $0.date)
+            return wakeDay.timeIntervalSince1970.isFinite &&
+                wakeDay >= firstDay && wakeDay <= today
         }
         let byWakeDate = Dictionary(grouping: valid) {
             calendar.startOfDay(for: $0.date)
