@@ -31,6 +31,20 @@ struct BodyBatteryModelChecks {
             SleepClockAggregation.typicalMinuteOfDay(from: [-1, 24 * 60]) == nil
         )
 
+
+        let overflowingPrincipalSession = [[
+            SleepInterval(
+                start: Date(timeIntervalSince1970: -Double.greatestFiniteMagnitude),
+                end: Date(timeIntervalSince1970: Double.greatestFiniteMagnitude)
+            )
+        ]]
+        check(
+            "Principal sleep selection rejects an overflowing session duration",
+            SleepSessionSelection.representativeSessionsPerWakeDate(
+                from: overflowingPrincipalSession, calendar: calendar
+            ).isEmpty
+        )
+
         let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
         let now = latestDate.addingTimeInterval(60 * 60)
         let history = (0..<14).map { day in
