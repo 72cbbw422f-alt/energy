@@ -431,7 +431,7 @@ final class HealthStore: ObservableObject {
             }
         }
         let sign = rho > 0 ? "+" : ""
-        return "Spearman ρ \(sign)\(String(format: "%.2f", rho)) · \(result.pairedNights) paired days"
+        return "Spearman ρ \(sign)\(String(format: "%.2f", rho)) · \(result.pairedNights) matchande dagar"
     }
 
     private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
@@ -596,7 +596,7 @@ final class HealthStore: ObservableObject {
 
     private func durationText(_ interval: TimeInterval) -> String {
         let minutes = max(0, Int(interval / 60))
-        return "\(minutes / 60)h \(minutes % 60)m"
+        return "\(minutes / 60) tim \(minutes % 60) min"
     }
 
     private func latestSleepSession() async -> SleepSession? {
@@ -764,21 +764,21 @@ final class HealthStore: ObservableObject {
         guard baseline > 0 else { return "Otillräcklig historik" }
         let difference = ((latest - baseline) / baseline) * 100
         let sign = difference > 0 ? "+" : ""
-        return "\(sign)\(Int(difference.rounded()))% vs baseline"
+        return "\(sign)\(Int(difference.rounded()))% jämfört med baslinjen"
     }
 
     private func baselineDescription(samples: [Double], unit: String) -> String {
         guard samples.count >= 7 else {
-            return "\(samples.count)/30 days recorded · building"
+            return "\(samples.count)/30 dagar registrerade · bygger upp"
         }
         let dailyMedianMean = samples.reduce(0, +) / Double(samples.count)
-        return "\(samples.count)/30 days · daily median avg \(Int(dailyMedianMean.rounded())) \(unit)"
+        return "\(samples.count)/30 dagar · medel av dygnsmedianer \(Int(dailyMedianMean.rounded())) \(unit)"
     }
 
     /// Describes the central 80% of observed daily medians; this is not a clinical reference range.
     private func observedRangeDescription(samples: [Double], unit: String) -> String {
         guard samples.count >= 14 else {
-            return "\(samples.count)/14 days · building observed range"
+            return "\(samples.count)/14 dagar · bygger observerat intervall"
         }
         let sorted = samples.sorted()
         func percentile(_ fraction: Double) -> Double {
@@ -790,7 +790,7 @@ final class HealthStore: ObservableObject {
         }
         let lower = Int(percentile(0.10).rounded())
         let upper = Int(percentile(0.90).rounded())
-        return "Central observed 80% · \(lower)–\(upper) \(unit)"
+        return "Centrala 80 % av mätningarna · \(lower)–\(upper) \(unit)"
     }
 
     private func sampleAgeText(_ date: Date) -> String {
