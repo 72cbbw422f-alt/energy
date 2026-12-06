@@ -1,5 +1,19 @@
 import Foundation
 
+/// Shared median implementation that avoids overflow when averaging two large finite values.
+enum MedianStatistics {
+    static func median(ofSorted values: [Double]) -> Double {
+        precondition(!values.isEmpty)
+        let middle = values.count / 2
+        guard values.count.isMultiple(of: 2) else { return values[middle] }
+        return values[middle - 1] / 2 + values[middle] / 2
+    }
+
+    static func median(of values: [Double]) -> Double {
+        median(ofSorted: values.sorted())
+    }
+}
+
 struct SleepInterval {
     let start: Date
     let end: Date
@@ -374,10 +388,7 @@ enum BodyBatteryModelV1 {
         calendar: Calendar = .current
     ) -> NormalizedRecoverySignal {
         func median(_ sorted: [Double]) -> Double {
-            let middle = sorted.count / 2
-            return sorted.count.isMultiple(of: 2)
-                ? (sorted[middle - 1] + sorted[middle]) / 2
-                : sorted[middle]
+            MedianStatistics.median(ofSorted: sorted)
         }
 
         let age = now.timeIntervalSince(latest.date)
@@ -559,11 +570,7 @@ extension BodyBatteryModelV1 {
         calendar: Calendar = .current
     ) -> [RecoveryHistoryPoint] {
         func median(_ values: [Double]) -> Double {
-            let sorted = values.sorted()
-            let middle = sorted.count / 2
-            return sorted.count.isMultiple(of: 2)
-                ? (sorted[middle - 1] + sorted[middle]) / 2
-                : sorted[middle]
+            MedianStatistics.median(of: values)
         }
 
         let valid = samples.filter {
@@ -618,10 +625,7 @@ extension BodyBatteryModelV1 {
             let sleepValues = sleepEntries.map { $0.sleepDuration / 3600 }.sorted()
             let recoveryValues = recoveryEntries.map(\.value).sorted()
             func median(_ values: [Double]) -> Double {
-                let middle = values.count / 2
-                return values.count.isMultiple(of: 2)
-                    ? (values[middle - 1] + values[middle]) / 2
-                    : values[middle]
+                MedianStatistics.median(ofSorted: values)
             }
             return SleepRecoveryObservation(
                 wakeDate: day,
@@ -643,11 +647,7 @@ extension BodyBatteryModelV1 {
         calendar: Calendar = .current
     ) -> SleepRecoveryAssociation {
         func median(_ values: [Double]) -> Double {
-            let sorted = values.sorted()
-            let middle = sorted.count / 2
-            return sorted.count.isMultiple(of: 2)
-                ? (sorted[middle - 1] + sorted[middle]) / 2
-                : sorted[middle]
+            MedianStatistics.median(of: values)
         }
 
         func averageRanks(_ values: [Double]) -> [Double] {
@@ -742,11 +742,7 @@ extension BodyBatteryModelV1 {
         calendar: Calendar = .current
     ) -> RecoveryTrendAssessment {
         func median(_ values: [Double]) -> Double {
-            let sorted = values.sorted()
-            let middle = sorted.count / 2
-            return sorted.count.isMultiple(of: 2)
-                ? (sorted[middle - 1] + sorted[middle]) / 2
-                : sorted[middle]
+            MedianStatistics.median(of: values)
         }
 
         guard referenceDate.timeIntervalSince1970.isFinite,
