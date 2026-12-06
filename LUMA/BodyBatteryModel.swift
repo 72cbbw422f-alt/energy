@@ -14,6 +14,21 @@ enum MedianStatistics {
     }
 }
 
+/// Adds valid positive sleep durations without allowing an overflowing total
+/// to leak into session summaries or history aggregation.
+enum SleepDurationAggregation {
+    static func sumPositiveFiniteIntervals(_ intervals: [SleepInterval]) -> Double? {
+        var total = 0.0
+        for interval in intervals {
+            let duration = interval.end.timeIntervalSince(interval.start)
+            guard duration.isFinite, duration > 0 else { continue }
+            total += duration
+            guard total.isFinite else { return nil }
+        }
+        return total > 0 ? total : nil
+    }
+}
+
 struct SleepInterval {
     let start: Date
     let end: Date
@@ -92,10 +107,8 @@ enum SleepSessionSelection {
         guard minimumAsleepDuration.isFinite, minimumAsleepDuration >= 0 else { return nil }
         return sessions.compactMap { session -> DetectedSleepSession? in
             guard let first = session.first, let last = session.last else { return nil }
-            let duration = session.reduce(0.0) { partial, interval in
-                partial + interval.end.timeIntervalSince(interval.start)
-            }
-            guard duration.isFinite, duration >= minimumAsleepDuration else { return nil }
+            guard let duration = SleepDurationAggregation.sumPositiveFiniteIntervals(session),
+                  duration >= minimumAsleepDuration else { return nil }
             return DetectedSleepSession(start: first.start, end: last.end, asleepDuration: duration)
         }.max { $0.end < $1.end }
     }
@@ -174,12 +187,13 @@ enum SleepHistoryAggregation {
             guard let finalInterval = session.last else { continue }
             let wakeDate = calendar.startOfDay(for: finalInterval.end)
             guard wakeDate >= firstVisibleDay else { continue }
-            let duration = session.reduce(0.0) { partial, interval in
-                let value = interval.end.timeIntervalSince(interval.start)
-                return partial + (value.isFinite && value > 0 ? value : 0)
+            guard let duration = SleepDurationAggregation.sumPositiveFiniteIntervals(session) else { continue }
+            let combined = totals[wakeDate, default: 0] + duration
+            guard combined.isFinite else {
+                totals.removeValue(forKey: wakeDate)
+                continue
             }
-            guard duration.isFinite, duration > 0 else { continue }
-            totals[wakeDate, default: 0] += duration
+            totals[wakeDate] = combined
         }
         return totals.keys.sorted().compactMap { day in
             guard let duration = totals[day], duration.isFinite, duration > 0 else { return nil }
