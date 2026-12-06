@@ -161,3 +161,8 @@ Latest HRV and resting-heart-rate selection is now extracted into a pure model h
 ## Overflow-safe median aggregation
 
 Shared median calculations now average the two middle values as half of each value before addition. This avoids an intermediate overflow for even-sized arrays containing very large finite positive values, while preserving the median result. Recovery normalization, source-balanced daily aggregation, same-date sleep/recovery pairing, Spearman preparation, and trend summaries use the shared implementation. A deterministic QA case covers two `Double.greatestFiniteMagnitude` values. The test is committed and requires the next GitHub Actions run; this does not change model thresholds or enable a body-battery score.
+
+
+## Overflow-safe sleep averages
+
+The sleep-history average now uses an incremental mean rather than summing every daily duration before division. This preserves a finite average when each input duration is valid but the intermediate total would overflow. A deterministic model check covers two maximum finite durations. Ordinary sleep values and the rule of counting each wake date once are unchanged; this is defensive aggregation hardening, not a change to sleep interpretation.
