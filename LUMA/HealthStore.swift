@@ -840,7 +840,9 @@ final class HealthStore: ObservableObject {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: queryNow)
         return await withCheckedContinuation { continuation in
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { [weak self] _, samples, error in
+            // Fetch the complete recent window so an invalid newest record
+            // cannot hide an older, valid measurement behind limit: 1.
+            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { [weak self] _, samples, error in
                 if error != nil {
                     // Record the failure before resuming the awaiting refresh.
                     // This removes the race where an empty result was interpreted
@@ -855,19 +857,17 @@ final class HealthStore: ObservableObject {
                     }
                     return
                 }
-                let sample = (samples as? [HKQuantitySample])?.first
-                let value = sample?.quantity.doubleValue(for: unit)
-                let reading = sample.flatMap { sample -> LatestQuantityReading? in
+                let readings = (samples as? [HKQuantitySample] ?? []).compactMap { sample -> LatestQuantityReading? in
+                    let value = sample.quantity.doubleValue(for: unit)
                     let startTimestamp = sample.startDate.timeIntervalSince1970
                     let endTimestamp = sample.endDate.timeIntervalSince1970
-                    guard let value,
-                          value.isFinite, value > 0,
+                    guard value.isFinite, value > 0,
                           startTimestamp.isFinite, endTimestamp.isFinite,
                           sample.endDate >= sample.startDate,
                           sample.endDate <= queryNow else { return nil }
                     return LatestQuantityReading(value: value, date: sample.endDate)
                 }
-                continuation.resume(returning: reading)
+                continuation.resume(returning: readings.first)
             }
             store.execute(query)
         }
