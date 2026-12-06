@@ -166,3 +166,7 @@ Shared median calculations now average the two middle values as half of each val
 ## Overflow-safe sleep averages
 
 The sleep-history average now uses an incremental mean rather than summing every daily duration before division. This preserves a finite average when each input duration is valid but the intermediate total would overflow. A deterministic model check covers two maximum finite durations. Ordinary sleep values and the rule of counting each wake date once are unchanged; this is defensive aggregation hardening, not a change to sleep interpretation.
+
+## Sleep average timestamp validation
+
+Sleep-average aggregation now validates the reference clock, normalized calendar-day boundaries, and each wake-date timestamp before calendar grouping. Non-finite dates are excluded rather than being passed into calendar arithmetic, and an invalid reference clock returns no summary. Two deterministic model checks cover malformed wake dates and a non-finite reference time. Valid sleep durations, inclusive calendar-window behavior, and daily de-duplication are unchanged.
