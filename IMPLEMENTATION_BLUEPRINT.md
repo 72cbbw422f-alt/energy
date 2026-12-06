@@ -146,3 +146,8 @@ The recovery observed-range summary now filters non-finite and non-positive dail
 ## HealthKit authorization-request failure status
 
 If the system authorization request itself throws an error, HealthStore now exposes an explicit failed-request status in the Apple Health diagnostics view and resets the last-fetch label to indicate that no successful data fetch has occurred. This is intentionally distinct from an empty HealthKit query result: the app reports a failed authorization flow only when the request throws, and does not infer denied read permission from missing samples. The change requires the iOS Simulator build; live authorization behavior still requires device testing.
+
+
+## Latest valid HealthKit recovery measurement
+
+The latest HRV and resting-heart-rate queries now inspect the full recent seven-day sample window and select the newest valid positive finite reading. Previously, a single newest but malformed record could be returned by a limit-one query and cause the signal to appear missing even when an older valid reading existed in the same window. The query remains bounded to seven days; no stale measurement is promoted and the body-battery score remains disabled pending calibration. Automated model QA and the iOS Simulator build passed for this change; live HealthKit behavior still requires device testing.
