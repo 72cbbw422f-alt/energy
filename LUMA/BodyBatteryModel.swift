@@ -208,13 +208,15 @@ enum SleepHistoryAggregation {
         firstVisibleDay: Date,
         minimumAsleepDuration: TimeInterval = 3 * 60 * 60
     ) -> [SleepWakeDayTotal] {
-        SleepSessionSelection.representativeSessionsPerWakeDate(
+        guard firstVisibleDay.timeIntervalSince1970.isFinite else { return [] }
+        return SleepSessionSelection.representativeSessionsPerWakeDate(
             from: sessions,
             calendar: calendar,
             minimumAsleepDuration: minimumAsleepDuration
         ).compactMap { session in
             let wakeDate = calendar.startOfDay(for: session.end)
-            guard wakeDate >= firstVisibleDay,
+            guard wakeDate.timeIntervalSince1970.isFinite,
+                  wakeDate >= firstVisibleDay,
                   session.asleepDuration.isFinite,
                   session.asleepDuration > 0 else { return nil }
             return SleepWakeDayTotal(date: wakeDate, duration: session.asleepDuration)
