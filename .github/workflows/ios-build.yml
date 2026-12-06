@@ -59,6 +59,25 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
+      - name: Package unsigned IPA for FlareStore
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/FlareStore-Payload/Payload"
+          cp -R "$RUNNER_TEMP/LUMA-Unsigned.xcarchive/Products/Applications/LUMA.app" \
+            "$RUNNER_TEMP/FlareStore-Payload/Payload/LUMA.app"
+          cd "$RUNNER_TEMP/FlareStore-Payload"
+          /usr/bin/zip -qry "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" Payload
+          test -s "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa"
+
+      - name: Upload unsigned IPA for FlareStore signing
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUMA-FlareStore-unsigned-IPA
+          path: ${{ runner.temp }}/LUMA-FlareStore-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload unsigned device archive for inspection
         if: success()
         uses: actions/upload-artifact@v4
