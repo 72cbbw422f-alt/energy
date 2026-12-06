@@ -261,8 +261,12 @@ final class HealthStore: ObservableObject {
         }
 
         sleepHistory = history
-        sleepAverage7Text = averageSleepText(history: history, days: 7, referenceDate: refreshNow, calendar: refreshCalendar)
-        sleepAverage30Text = averageSleepText(history: history, days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
+        sleepAverage7Text = sleepHistoryUnavailable
+            ? "Kan inte beräknas"
+            : averageSleepText(history: history, days: 7, referenceDate: refreshNow, calendar: refreshCalendar)
+        sleepAverage30Text = sleepHistoryUnavailable
+            ? "Kan inte beräknas"
+            : averageSleepText(history: history, days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         typicalBedtimeText = regularity.bedtime
         typicalWakeTimeText = regularity.wakeTime
         sleepRegularityDetail = regularity.detail
@@ -339,16 +343,20 @@ final class HealthStore: ObservableObject {
             observations: restingPairs, through: refreshNow,
             now: refreshNow, calendar: refreshCalendar
         )
-        sleepHRVAssociationText = associationDescription(hrvAssociation)
-        sleepRestingHeartRateAssociationText = associationDescription(restingAssociation)
+        sleepHRVAssociationText = sleepHistoryUnavailable || hrvHistoryUnavailable
+            ? "Kan inte beräknas · historik kunde inte hämtas"
+            : associationDescription(hrvAssociation)
+        sleepRestingHeartRateAssociationText = sleepHistoryUnavailable || restingHeartRateHistoryUnavailable
+            ? "Kan inte beräknas · historik kunde inte hämtas"
+            : associationDescription(restingAssociation)
         let hrvDailyValues = hrvBaselineHistory.map(\.value)
         let restingDailyValues = restingBaselineHistory.map(\.value)
-        hrvBaselineText = baselineDescription(samples: hrvDailyValues, unit: "ms")
-        restingHeartRateBaselineText = baselineDescription(samples: restingDailyValues, unit: "bpm")
-        hrvObservedRangeText = observedRangeDescription(samples: hrvDailyValues, unit: "ms")
-        restingHeartRateObservedRangeText = observedRangeDescription(samples: restingDailyValues, unit: "bpm")
-        hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues)
-        restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues)
+        hrvBaselineText = hrvHistoryUnavailable ? "Historik kunde inte hämtas" : baselineDescription(samples: hrvDailyValues, unit: "ms")
+        restingHeartRateBaselineText = restingHeartRateHistoryUnavailable ? "Historik kunde inte hämtas" : baselineDescription(samples: restingDailyValues, unit: "bpm")
+        hrvObservedRangeText = hrvHistoryUnavailable ? "Historik kunde inte hämtas" : observedRangeDescription(samples: hrvDailyValues, unit: "ms")
+        restingHeartRateObservedRangeText = restingHeartRateHistoryUnavailable ? "Historik kunde inte hämtas" : observedRangeDescription(samples: restingDailyValues, unit: "bpm")
+        hrvDeviationText = hrvHistoryUnavailable ? "Kan inte jämföras · historik saknas" : deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues)
+        restingHeartRateDeviationText = restingHeartRateHistoryUnavailable ? "Kan inte jämföras · historik saknas" : deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues)
         let hrvHistoryCoverage = failedHealthQueries.contains("HRV history")
             ? "HRV: hämtning misslyckades"
             : "HRV: \(hrvHistory.count)/30 dagar"
