@@ -406,6 +406,35 @@ struct BodyBatteryModelChecks {
             sparseTrend.change == nil
         )
 
+        let threeRecentDays = history.filter {
+            $0.date < calendar.date(byAdding: .day, value: 10, to: anchor)!
+        }
+        let oneSidedTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: threeRecentDays,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Strong earlier coverage cannot compensate for only three recent days",
+            oneSidedTrend.direction == .insufficientCoverage &&
+            oneSidedTrend.earlierDays == 7 &&
+            oneSidedTrend.recentDays == 3 &&
+            oneSidedTrend.change == nil
+        )
+
+        let fourPerWindow = history.enumerated().compactMap { index, point in
+            index % 7 < 4 ? point : nil
+        }
+        let minimumCoverageTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: fourPerWindow,
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Exactly four observed days in each seven-day window are sufficient",
+            minimumCoverageTrend.direction == .increased &&
+            minimumCoverageTrend.earlierDays == 4 &&
+            minimumCoverageTrend.recentDays == 4
+        )
+
         let invalidReferenceTrend = BodyBatteryModelV1.assessTrend(
             signal: .hrvSDNN, history: history,
             through: Date(timeIntervalSince1970: .nan),
