@@ -251,8 +251,8 @@ final class HealthStore: ObservableObject {
         }
 
         sleepHistory = history
-        sleepAverage7Text = averageSleepText(history: history, days: 7)
-        sleepAverage30Text = averageSleepText(history: history, days: 30)
+        sleepAverage7Text = averageSleepText(history: history, days: 7, referenceDate: refreshNow, calendar: refreshCalendar)
+        sleepAverage30Text = averageSleepText(history: history, days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         typicalBedtimeText = regularity.bedtime
         typicalWakeTimeText = regularity.wakeTime
         sleepRegularityDetail = regularity.detail
@@ -440,13 +440,13 @@ final class HealthStore: ObservableObject {
         return "Spearman ρ \(sign)\(String(format: "%.2f", rho)) · \(result.pairedNights) matchande dagar"
     }
 
-    private func averageSleepText(history: [SleepDaySummary], days: Int) -> String {
+    private func averageSleepText(history: [SleepDaySummary], days: Int, referenceDate: Date, calendar: Calendar) -> String {
         let totals = history.compactMap { day -> SleepWakeDayTotal? in
             guard let duration = day.asleepDuration else { return nil }
             return SleepWakeDayTotal(date: day.date, duration: duration)
         }
         guard let summary = SleepAverageAggregation.summary(
-            from: totals, days: days, now: .now, calendar: .current
+            from: totals, days: days, now: referenceDate, calendar: calendar
         ) else { return "—" }
         return "\(durationText(summary.averageDuration)) · \(summary.recordedWakeDates) nätter"
     }
