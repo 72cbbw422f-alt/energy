@@ -183,14 +183,17 @@ enum SleepHistoryAggregation {
         firstVisibleDay: Date
     ) -> [SleepWakeDayTotal] {
         var totals: [Date: TimeInterval] = [:]
+        var invalidWakeDates = Set<Date>()
         for session in sessions {
             guard let finalInterval = session.last else { continue }
             let wakeDate = calendar.startOfDay(for: finalInterval.end)
-            guard wakeDate >= firstVisibleDay else { continue }
+            guard wakeDate >= firstVisibleDay,
+                  !invalidWakeDates.contains(wakeDate) else { continue }
             guard let duration = SleepDurationAggregation.sumPositiveFiniteIntervals(session) else { continue }
             let combined = totals[wakeDate, default: 0] + duration
             guard combined.isFinite else {
                 totals.removeValue(forKey: wakeDate)
+                invalidWakeDates.insert(wakeDate)
                 continue
             }
             totals[wakeDate] = combined
