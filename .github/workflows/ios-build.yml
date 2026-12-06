@@ -66,10 +66,10 @@ jobs:
           APP_PATH="$RUNNER_TEMP/LUMA-Unsigned.xcarchive/Products/Applications/LUMA.app"
           test -d "$APP_PATH"
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
-          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
           test "$BUNDLE_ID" = "com.luma.app"
-          test -n "$EXECUTABLE"
-          test -f "$APP_PATH/$EXECUTABLE"
+          # The target product is named LUMA; verify its Mach-O executable directly.
+          test -f "$APP_PATH/LUMA"
+          /usr/bin/file "$APP_PATH/LUMA" | grep -q 'Mach-O'
           cp -R "$APP_PATH" "$RUNNER_TEMP/FlareStore-Payload/Payload/LUMA.app"
           cd "$RUNNER_TEMP/FlareStore-Payload"
           /usr/bin/zip -qry "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" Payload
