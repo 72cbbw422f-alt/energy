@@ -490,6 +490,33 @@ struct BodyBatteryModelChecks {
         )
 
 
+        let extremeStageWindow = SleepInterval(
+            start: Date(timeIntervalSince1970: -1.0e308),
+            end: Date(timeIntervalSince1970: 1.0e308)
+        )
+        let extremeStageRecords = [
+            SleepStageRecord(
+                stage: "Unspecified",
+                start: extremeStageWindow.start,
+                end: extremeStageWindow.end,
+                sourceIdentifier: "overflow-source"
+            ),
+            SleepStageRecord(
+                stage: "Core",
+                start: anchor,
+                end: anchor.addingTimeInterval(3600),
+                sourceIdentifier: "finite-source"
+            )
+        ]
+        let extremeCoverageSelection = SleepStageSourceSelection.resolve(
+            extremeStageRecords, within: extremeStageWindow
+        )
+        check(
+            "Overflowing sleep-stage coverage cannot outrank finite valid coverage",
+            extremeCoverageSelection.count == 1 &&
+            extremeCoverageSelection.first?.stage == "Core"
+        )
+
         let clippedStageWindow = SleepInterval(
             start: anchor.addingTimeInterval(2 * 3600),
             end: anchor.addingTimeInterval(6 * 3600)
