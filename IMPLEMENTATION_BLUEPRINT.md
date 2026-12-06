@@ -174,3 +174,7 @@ Sleep-average aggregation now validates the reference clock, normalized calendar
 ## Sleep/recovery association date validation
 
 The descriptive sleep/recovery association now validates its normalized calendar-day boundaries and rejects non-finite wake-date timestamps before grouping observations by local date. Calendar-window construction failure returns an insufficient-pairs result instead of silently substituting the reference date as the window start. A model check verifies that malformed wake dates cannot change the paired-night count or Spearman coefficient. The ten-pair minimum and non-causal interpretation are unchanged.
+
+## Overflow-safe sleep duration aggregation
+
+Sleep-session duration aggregation now validates each interval duration and stops a session summary if its accumulated total becomes non-finite. Daily history aggregation applies the same guard; if combining separate sessions for a wake date would overflow, that date is omitted rather than exposing an infinite total. A deterministic QA case covers an interval whose finite endpoints produce a non-finite duration. Normal sleep data and wake-date grouping are unchanged.
