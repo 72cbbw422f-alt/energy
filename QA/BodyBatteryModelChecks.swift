@@ -408,6 +408,25 @@ struct BodyBatteryModelChecks {
             reversedOverlapResolved.map(\.end) == overlapResolved.map(\.end)
         )
 
+        let inBedAnchor = date(2026, 1, 1, 22, calendar: calendar)
+        let inBedUnion = SleepDurationAggregation.unionDuration(of: [
+            SleepInterval(start: inBedAnchor, end: inBedAnchor.addingTimeInterval(4 * 3600)),
+            SleepInterval(start: inBedAnchor.addingTimeInterval(2 * 3600), end: inBedAnchor.addingTimeInterval(5 * 3600)),
+            SleepInterval(start: inBedAnchor.addingTimeInterval(5 * 3600), end: inBedAnchor.addingTimeInterval(6 * 3600)),
+            SleepInterval(start: Date(timeIntervalSince1970: .nan), end: inBedAnchor.addingTimeInterval(8 * 3600))
+        ])
+        check(
+            "Overlapping and contiguous in-bed intervals count their union once",
+            inBedUnion == 6 * 3600
+        )
+        check(
+            "In-bed union rejects an overflowing total",
+            SleepDurationAggregation.unionDuration(of: [
+                SleepInterval(start: Date(timeIntervalSince1970: -1.2e308), end: Date(timeIntervalSince1970: 0)),
+                SleepInterval(start: Date(timeIntervalSince1970: 1), end: Date(timeIntervalSince1970: 1.2e308))
+            ]) == nil
+        )
+
         let overflowingInterval = SleepInterval(
             start: Date(timeIntervalSince1970: -1.0e308),
             end: Date(timeIntervalSince1970: 1.0e308)
