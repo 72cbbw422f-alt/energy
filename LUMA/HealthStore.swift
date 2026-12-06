@@ -788,16 +788,19 @@ final class HealthStore: ObservableObject {
 
     /// Describes the central 80% of observed daily medians; this is not a clinical reference range.
     private func observedRangeDescription(samples: [Double], unit: String) -> String {
-        guard samples.count >= 14 else {
-            return "\(samples.count)/14 dagar · bygger observerat intervall"
+        // Keep this presentation layer defensive even though HealthKit aggregation
+        // already filters invalid values. A malformed value must not poison sorting,
+        // percentile interpolation or the displayed coverage count.
+        let sorted = samples.filter { $0.isFinite && $0 > 0 }.sorted()
+        guard sorted.count >= 14 else {
+            return "\(sorted.count)/14 dagar · bygger observerat intervall"
         }
-        let sorted = samples.sorted()
         func percentile(_ fraction: Double) -> Double {
             let position = Double(sorted.count - 1) * fraction
-            let lower = Int(position.rounded(.down))
-            let upper = Int(position.rounded(.up))
-            let weight = position - Double(lower)
-            return sorted[lower] * (1 - weight) + sorted[upper] * weight
+            let lowerIndex = Int(position.rounded(.down))
+            let upperIndex = Int(position.rounded(.up))
+            let weight = position - Double(lowerIndex)
+            return sorted[lowerIndex] * (1 - weight) + sorted[upperIndex] * weight
         }
         let lower = Int(percentile(0.10).rounded())
         let upper = Int(percentile(0.90).rounded())
