@@ -1223,7 +1223,6 @@ struct LumaSettingsView: View {
 
         let center = UNUserNotificationCenter.current()
         do {
-            let identifiers = ["luma.morning", "luma.afternoon", "luma.evening"]
             let enabledCount = [morningEnabled, afternoonEnabled, eveningEnabled].filter { $0 }.count
             if enabledCount > 0 {
                 let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
