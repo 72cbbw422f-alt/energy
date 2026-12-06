@@ -67,9 +67,13 @@ jobs:
           test -d "$APP_PATH"
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
           test "$BUNDLE_ID" = "com.luma.app"
-          # The target product is named LUMA; verify its Mach-O executable directly.
-          test -f "$APP_PATH/LUMA"
-          /usr/bin/file "$APP_PATH/LUMA" | grep -q 'Mach-O'
+          BUNDLE_EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
+          test "$BUNDLE_EXECUTABLE" = "LUMA"
+          BUNDLE_PACKAGE_TYPE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$APP_PATH/Info.plist")
+          test "$BUNDLE_PACKAGE_TYPE" = "APPL"
+          # The bundle metadata must point to the actual Mach-O executable.
+          test -f "$APP_PATH/$BUNDLE_EXECUTABLE"
+          /usr/bin/file "$APP_PATH/$BUNDLE_EXECUTABLE" | grep -q 'Mach-O'
           /usr/bin/plutil -lint "$APP_PATH/Info.plist"
           cp -R "$APP_PATH" "$RUNNER_TEMP/FlareStore-Payload/Payload/LUMA.app"
           cd "$RUNNER_TEMP/FlareStore-Payload"
@@ -78,6 +82,9 @@ jobs:
           /usr/bin/unzip -t "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa"
           /usr/bin/unzip -Z1 "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" | grep -qx 'Payload/LUMA.app/Info.plist'
           /usr/bin/unzip -Z1 "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" | grep -qx 'Payload/LUMA.app/LUMA'
+          /usr/bin/unzip -p "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" Payload/LUMA.app/Info.plist > "$RUNNER_TEMP/IPA-Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$RUNNER_TEMP/IPA-Info.plist" | grep -qx 'LUMA'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$RUNNER_TEMP/IPA-Info.plist" | grep -qx 'APPL'
 
       - name: Upload unsigned IPA for FlareStore signing
         if: success()
