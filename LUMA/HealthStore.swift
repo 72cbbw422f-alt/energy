@@ -272,18 +272,45 @@ final class HealthStore: ObservableObject {
         sleepRegularityDetail = regularity.detail
 
         sleepStageSegments = stages
-        let stageTotals = Dictionary(grouping: stages, by: { $0.stage }).mapValues {
-            $0.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }
+        let groupedStages = Dictionary(grouping: stages, by: { $0.stage })
+        var stageTotals: [String: Double] = [:]
+        var stageTotalsValid = true
+        for (stage, segments) in groupedStages {
+            var total = 0.0
+            for segment in segments {
+                let duration = segment.end.timeIntervalSince(segment.start)
+                guard duration.isFinite, duration > 0,
+                      total <= Double.greatestFiniteMagnitude - duration else {
+                    stageTotalsValid = false
+                    break
+                }
+                total += duration
+            }
+            guard stageTotalsValid else { break }
+            stageTotals[stage] = total
         }
         let stageLabels = ["Core": "Lätt sömn", "Deep": "Djupsömn", "REM": "REM", "Unspecified": "Ej specificerat"]
-        let recordedStageDuration = stageTotals.values.reduce(0, +)
-        if stageTotals.isEmpty {
+        var recordedStageDuration = 0.0
+        if stageTotalsValid {
+            for duration in stageTotals.values {
+                guard duration.isFinite, duration >= 0,
+                      recordedStageDuration <= Double.greatestFiniteMagnitude - duration else {
+                    stageTotalsValid = false
+                    break
+                }
+                recordedStageDuration += duration
+            }
+        }
+        if !stageTotalsValid {
+            sleepStageSummary = "Sömnstadiernas sammanlagda varaktighet ligger utanför visningsområdet."
+        } else if stageTotals.isEmpty {
             sleepStageSummary = sleepSession == nil
                 ? "Inga sömnstadier eller någon sömnsession kunde visas för den senaste perioden."
                 : "Sömnsessionen finns registrerad, men inga sömnstadier är tillgängliga från den valda Health-källan."
         } else {
             let totalsText = stageTotals.keys.sorted().map { stage in
-                "\(stageLabels[stage] ?? stage): \(Int(((stageTotals[stage] ?? 0) / 60).rounded())) min"
+                let minutes = roundedInteger((stageTotals[stage] ?? 0) / 60)
+                return "\(stageLabels[stage] ?? stage): \(minutes.map(String.init) ?? "utanför visningsområdet") min"
             }.joined(separator: "  ·  ")
             sleepStageSummary = "Registrerade fasintervall: \(durationText(recordedStageDuration)). \(totalsText). Luckor i registreringen lämnas tomma."
         }
