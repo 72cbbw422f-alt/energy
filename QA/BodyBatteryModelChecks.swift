@@ -87,7 +87,8 @@ struct BodyBatteryModelChecks {
         check(
             "A two-hour nap remains available to general sleep history",
             SleepHistoryAggregation.totals(
-                for: shortNap, calendar: calendar, firstVisibleDay: anchor
+                for: shortNap, calendar: calendar,
+                firstVisibleDay: calendar.startOfDay(for: anchor)
             ).count == 1
         )
 
