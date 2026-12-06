@@ -190,3 +190,8 @@ Sleep regularity now computes representative bedtime and wake time with a midnig
 ## Principal sleep duration overflow guard
 
 Representative principal-sleep selection now uses the shared validated interval-duration aggregator instead of summing raw interval durations directly. A session whose duration total overflows is excluded from principal-sleep summaries and sleep-regularity observations, rather than allowing an infinite duration to qualify. The selected session's outer timestamps are also checked for finite values. A deterministic QA case covers an interval with finite endpoints whose elapsed duration is not representable. This is defensive input validation; the three-hour minimum principal-session threshold is unchanged.
+
+
+## Principal sleep session boundary QA
+
+Latest principal-sleep selection now rejects non-finite outer session timestamps before creating a summary. Session-grouping QA explicitly covers a gap of exactly 90 minutes versus a gap one second longer, preserving the configured merge boundary. Additional checks verify that a two-hour sleep episode is excluded from principal-sleep selection while remaining available to general sleep history, and that malformed session boundaries are rejected. The existing three-hour principal-sleep threshold and 90-minute session gap are unchanged.
