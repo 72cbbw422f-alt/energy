@@ -3,6 +3,7 @@ import SwiftUI
 struct EnergyOrb: View {
     let score: Int?
     var compact = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animate = false
 
     private var progress: CGFloat { CGFloat(score ?? 0) / 100 }
@@ -96,7 +97,7 @@ struct EnergyOrb: View {
                         .rotationEffect(.degrees(-90))
                         .frame(width: diameter * 1.08, height: diameter * 1.08)
                         .shadow(color: LumaPalette.amber.opacity(0.72), radius: 11)
-                        .animation(.easeInOut(duration: 1.3), value: score)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 1.3), value: score)
                 } else {
                     Circle()
                         .trim(from: 0.04, to: 0.30)
@@ -132,14 +133,23 @@ struct EnergyOrb: View {
                 .padding(.horizontal, 12)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
-                    animate = true
-                }
+            .onAppear { updateAnimation(for: reduceMotion) }
+            .onChange(of: reduceMotion) { _, isReduced in
+                updateAnimation(for: isReduced)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Återhämtning, personlig baslinje byggs")
+    }
+
+    private func updateAnimation(for isReduced: Bool) {
+        guard !isReduced else {
+            animate = false
+            return
+        }
+        withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
+            animate = true
+        }
     }
 }
 
