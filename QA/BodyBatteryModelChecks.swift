@@ -18,6 +18,27 @@ struct BodyBatteryModelChecks {
         }
         let latest = LatestQuantityReading(value: 58, date: latestDate)
 
+        let validReadingSelection = BodyBatteryModelV1.latestValidMeasurement(
+            from: [
+                LatestQuantityReading(value: 55, date: latestDate.addingTimeInterval(-3600)),
+                LatestQuantityReading(value: .nan, date: latestDate),
+                LatestQuantityReading(value: 0, date: latestDate.addingTimeInterval(1800)),
+                LatestQuantityReading(value: 999, date: now.addingTimeInterval(60))
+            ],
+            now: now
+        )
+        check(
+            "Latest valid measurement skips invalid and future-dated newer records",
+            validReadingSelection?.value == 55 &&
+            validReadingSelection?.date == latestDate.addingTimeInterval(-3600)
+        )
+        check(
+            "Latest valid measurement returns nil when the reference clock is invalid",
+            BodyBatteryModelV1.latestValidMeasurement(
+                from: [latest], now: Date(timeIntervalSince1970: .nan)
+            ) == nil
+        )
+
         check(
             "14 completed days produce a normalized signal",
             BodyBatteryModelV1.normalize(
