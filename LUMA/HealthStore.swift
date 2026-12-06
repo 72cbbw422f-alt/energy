@@ -863,11 +863,12 @@ final class HealthStore: ObservableObject {
                     let endTimestamp = sample.endDate.timeIntervalSince1970
                     guard value.isFinite, value > 0,
                           startTimestamp.isFinite, endTimestamp.isFinite,
-                          sample.endDate >= sample.startDate,
-                          sample.endDate <= queryNow else { return nil }
+                          sample.endDate >= sample.startDate else { return nil }
                     return LatestQuantityReading(value: value, date: sample.endDate)
                 }
-                continuation.resume(returning: readings.first)
+                continuation.resume(
+                    returning: BodyBatteryModelV1.latestValidMeasurement(from: readings, now: queryNow)
+                )
             }
             store.execute(query)
         }
