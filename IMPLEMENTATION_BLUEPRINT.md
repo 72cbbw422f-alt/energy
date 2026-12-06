@@ -185,3 +185,8 @@ Time-in-bed aggregation now uses a shared interval-union helper. Overlapping and
 ## Sleep regularity clock and query-window validation
 
 Sleep regularity now computes representative bedtime and wake time with a midnight-aware median. Clock values before noon are unwrapped into the following day before the median is calculated, then normalized back to local minutes since midnight; this avoids a false noon result when otherwise consistent nights straddle midnight. Invalid clock components are excluded, and no typical time is shown when no valid values remain. The regularity query also validates its positive day-window and calendar start date rather than silently replacing a failed date calculation with the current time. Four deterministic model checks cover midnight crossing, invalid clock values, and empty valid input. The HealthKit integration still requires a simulator build and device-level validation.
+
+
+## Principal sleep duration overflow guard
+
+Representative principal-sleep selection now uses the shared validated interval-duration aggregator instead of summing raw interval durations directly. A session whose duration total overflows is excluded from principal-sleep summaries and sleep-regularity observations, rather than allowing an infinite duration to qualify. The selected session's outer timestamps are also checked for finite values. A deterministic QA case covers an interval with finite endpoints whose elapsed duration is not representable. This is defensive input validation; the three-hour minimum principal-session threshold is unchanged.
