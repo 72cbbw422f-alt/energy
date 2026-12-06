@@ -946,6 +946,25 @@ struct BodyBatteryModelChecks {
             invalidReferenceAssociation.spearmanRho == nil
         )
 
+        let malformedAssociationDates = BodyBatteryModelV1.assessSleepRecoveryAssociation(
+            observations: pairedObservations + [
+                SleepRecoveryObservation(
+                    wakeDate: Date(timeIntervalSince1970: .nan),
+                    sleepDurationHours: 9, recoveryValue: 100
+                ),
+                SleepRecoveryObservation(
+                    wakeDate: Date(timeIntervalSince1970: .infinity),
+                    sleepDurationHours: 9, recoveryValue: 100
+                )
+            ],
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Non-finite sleep wake dates cannot enter the association sample",
+            malformedAssociationDates.pairedNights == positiveAssociation.pairedNights &&
+            malformedAssociationDates.spearmanRho == positiveAssociation.spearmanRho
+        )
+
         let noVariationObservations = pairedObservations.map {
             SleepRecoveryObservation(
                 wakeDate: $0.wakeDate,
