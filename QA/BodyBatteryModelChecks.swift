@@ -929,6 +929,36 @@ struct BodyBatteryModelChecks {
             }
         )
 
+        var overnightCalendar = Calendar(identifier: .gregorian)
+        overnightCalendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let overnightSleep = [
+            SleepRecoverySleepDay(
+                wakeDate: date(2026, 1, 2, 0, calendar: overnightCalendar).addingTimeInterval(2 * 3600),
+                sleepDuration: 7 * 3600
+            )
+        ]
+        let overnightRecovery = [
+            RecoveryHistoryPoint(
+                date: date(2026, 1, 1, 23, calendar: overnightCalendar),
+                value: 10
+            ),
+            RecoveryHistoryPoint(
+                date: date(2026, 1, 2, 8, calendar: overnightCalendar),
+                value: 80
+            )
+        ]
+        let overnightPairs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
+            sleepDays: overnightSleep, recoveryHistory: overnightRecovery,
+            now: date(2026, 1, 2, 12, calendar: overnightCalendar),
+            calendar: overnightCalendar
+        )
+        check(
+            "A night crossing midnight pairs with recovery on its wake date, not its bedtime date",
+            overnightPairs.count == 1 &&
+            overnightCalendar.component(.day, from: overnightPairs[0].wakeDate) == 2 &&
+            overnightPairs[0].recoveryValue == 80
+        )
+
         let invalidPairInputs = BodyBatteryModelV1.pairSleepWithSameDateRecovery(
             sleepDays: sleepDays + [
                 SleepRecoverySleepDay(wakeDate: Date(timeIntervalSince1970: .nan), sleepDuration: 8 * 3600),
