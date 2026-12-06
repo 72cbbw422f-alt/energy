@@ -277,6 +277,19 @@ struct BodyBatteryModelChecks {
         )
         check("Flat personal history does not divide by zero", flatResult.availability == .invalidMeasurement)
 
+        let overflowingDeviation = BodyBatteryModelV1.normalize(
+            signal: .hrvSDNN,
+            history: history,
+            latest: LatestQuantityReading(value: Double.greatestFiniteMagnitude, date: latestDate),
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "A finite input that overflows its normalized deviation is rejected",
+            overflowingDeviation.availability == .invalidMeasurement &&
+            overflowingDeviation.normalizedDeviation == nil
+        )
+
         let independent = BodyBatteryModelV1.assess(
             hrvHistory: history,
             hrvLatest: latest,
