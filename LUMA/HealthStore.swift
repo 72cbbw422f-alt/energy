@@ -30,6 +30,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepSessionText = "Ingen registrerad sömn ännu"
     @Published private(set) var sleepHistory: [SleepDaySummary] = []
     @Published private(set) var sleepHistoryUnavailable = false
+    @Published private(set) var latestSleepUnavailable = false
+    @Published private(set) var sleepStagesUnavailable = false
     @Published private(set) var sleepAverage7Text = "—"
     @Published private(set) var sleepAverage30Text = "—"
     @Published private(set) var typicalBedtimeText = "—"
@@ -224,6 +226,8 @@ final class HealthStore: ObservableObject {
         activeRefreshGeneration = UUID()
         failedHealthQueries.removeAll()
         sleepHistoryUnavailable = false
+        latestSleepUnavailable = false
+        sleepStagesUnavailable = false
         hrvHistoryUnavailable = false
         restingHeartRateHistoryUnavailable = false
         dataQueryStatusText = "Hämtar hälsodata…"
@@ -245,6 +249,8 @@ final class HealthStore: ObservableObject {
         let results = await (hrv, resting, hrvHistorySamples, restingHistorySamples)
         // Keep transport failures distinct from a successful query with no samples.
         sleepHistoryUnavailable = failedHealthQueries.contains("sleep history")
+        latestSleepUnavailable = failedHealthQueries.contains("latest sleep")
+        sleepStagesUnavailable = failedHealthQueries.contains("sleep stages")
         hrvHistoryUnavailable = failedHealthQueries.contains("HRV history")
         restingHeartRateHistoryUnavailable = failedHealthQueries.contains("resting heart rate history")
 
@@ -257,7 +263,9 @@ final class HealthStore: ObservableObject {
             sleepDurationText = "—"
             timeInBedText = "—"
             sleepSessionText = "Ingen registrerad sömn"
-            sleepMessage = "Ingen sömnsession hittades under de senaste 36 timmarna. Saknade data tolkas inte som noll."
+            sleepMessage = latestSleepUnavailable
+                ? "Senaste sömnsessionen kunde inte hämtas från Apple Hälsa. Det går därför inte att avgöra om en registrering saknas."
+                : "Ingen sömnsession hittades under de senaste 36 timmarna. Saknade data tolkas inte som noll."
         }
 
         sleepHistory = history
@@ -301,7 +309,9 @@ final class HealthStore: ObservableObject {
                 recordedStageDuration += duration
             }
         }
-        if !stageTotalsValid {
+        if sleepStagesUnavailable {
+            sleepStageSummary = "Sömnstadierna kunde inte hämtas från Apple Hälsa. En tom tidslinje betyder därför inte att registreringar saknas."
+        } else if !stageTotalsValid {
             sleepStageSummary = "Sömnstadiernas sammanlagda varaktighet ligger utanför visningsområdet."
         } else if stageTotals.isEmpty {
             sleepStageSummary = sleepSession == nil
