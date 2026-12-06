@@ -180,3 +180,8 @@ Sleep-session duration aggregation now validates each interval duration and stop
 ## In-bed interval union
 
 Time-in-bed aggregation now uses a shared interval-union helper. Overlapping and contiguous in-bed samples are merged before duration is measured, preventing duplicate source records from inflating time in bed. Invalid timestamps and non-positive intervals are ignored, and a non-finite union total is rejected. The complete in-bed intervals remain intact around the main sleep session so time spent falling asleep and awake in bed is not discarded. QA covers overlap, contiguous boundaries, malformed dates, and overflow.
+
+
+## Sleep regularity clock and query-window validation
+
+Sleep regularity now computes representative bedtime and wake time with a midnight-aware median. Clock values before noon are unwrapped into the following day before the median is calculated, then normalized back to local minutes since midnight; this avoids a false noon result when otherwise consistent nights straddle midnight. Invalid clock components are excluded, and no typical time is shown when no valid values remain. The regularity query also validates its positive day-window and calendar start date rather than silently replacing a failed date calculation with the current time. Four deterministic model checks cover midnight crossing, invalid clock values, and empty valid input. The HealthKit integration still requires a simulator build and device-level validation.
