@@ -441,11 +441,25 @@ struct SleepHistoryBars: View {
     }
 
     private func duration(for date: Date) -> TimeInterval? {
-        days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.asleepDuration
+        guard let value = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.asleepDuration,
+              value.isFinite, value > 0 else { return nil }
+        return value
     }
 
     private var maximum: TimeInterval {
         max(visibleDates.compactMap { duration(for: $0) }.max() ?? 1, 1)
+    }
+
+    private func formattedDurationMinutes(_ value: TimeInterval) -> String {
+        guard value.isFinite, value >= 0,
+              value / 60 < Double(Int.max) else { return "Utanför visningsområdet" }
+        return Int(value / 60).formatted()
+    }
+
+    private func formattedHours(_ value: TimeInterval) -> String {
+        guard value.isFinite, value >= 0,
+              value / 3600 < Double(Int.max) else { return "—" }
+        return "\(Int(value / 3600))h"
     }
 
     private var recordedCount: Int {
@@ -470,7 +484,7 @@ struct SleepHistoryBars: View {
                     let value = duration(for: date)
                     VStack(spacing: 5) {
                         if let value {
-                            Text("\(Int((value / 3600).rounded(.down)))h")
+                            Text(formattedHours(value))
                                 .font(.system(size: 8, weight: .medium, design: .rounded).monospacedDigit())
                                 .foregroundStyle(LumaPalette.gold)
                                 .lineLimit(1)
@@ -483,7 +497,7 @@ struct SleepHistoryBars: View {
 
                         RoundedRectangle(cornerRadius: 4)
                             .fill(value == nil ? Color.white.opacity(0.07) : LumaPalette.amber.opacity(0.9))
-                            .frame(height: value.map { max(4, CGFloat($0 / maximum) * 48) } ?? 3)
+                            .frame(height: value.map { min(48, max(4, CGFloat($0 / maximum) * 48)) } ?? 3)
 
                         Text(date.formatted(.dateTime.weekday(.narrow)))
                             .font(.system(size: 9, weight: .medium, design: .rounded))
@@ -492,7 +506,7 @@ struct SleepHistoryBars: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(value.map {
-                        "\(date.formatted(date: .abbreviated, time: .omitted)): \(Int($0 / 60)) minuter sömn"
+                        "\(date.formatted(date: .abbreviated, time: .omitted)): \(formattedDurationMinutes($0)) minuter sömn"
                     } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen registrering")
                 }
             }
@@ -898,9 +912,12 @@ struct RecoveryHistoryBars: View {
         return max(paddedMaximum, lowerBound + 1)
     }
 
-    private var displayRange: Double {
-        let range = upperBound - lowerBound
-        return range.isFinite && range > 0 ? range : 1
+    private func normalizedHeight(for value: Double) -> CGFloat {
+        guard value.isFinite, upperBound.isFinite, upperBound > 0 else { return 4 }
+        let lower = lowerBound / upperBound
+        let normalized = ((value / upperBound) - lower) / (1 - lower)
+        guard normalized.isFinite else { return 4 }
+        return min(54, max(4, CGFloat(normalized) * 54))
     }
 
     private func formattedValue(_ value: Double) -> String {
@@ -935,9 +952,7 @@ struct RecoveryHistoryBars: View {
                     RoundedRectangle(cornerRadius: 2)
                         .fill(reading == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
                         .frame(maxWidth: .infinity)
-                        .frame(height: reading.map {
-                            max(4, CGFloat(($0 - lowerBound) / displayRange) * 54)
-                        } ?? 3)
+                        .frame(height: reading.map { normalizedHeight(for: $0) } ?? 3)
                         .accessibilityLabel(reading.map {
                             "\(date.formatted(date: .abbreviated, time: .omitted)): \(formattedValue($0)) \(unit)"
                         } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen mätning")
