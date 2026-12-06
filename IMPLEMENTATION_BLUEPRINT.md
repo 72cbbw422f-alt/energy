@@ -220,3 +220,6 @@ The HealthStore's displayed baseline and percentage-deviation summaries now use 
 ## Single refresh time and calendar snapshot
 
 Each HealthStore refresh now captures one reference timestamp and one local Calendar snapshot before starting HealthKit queries. The latest sleep session, sleep history, sleep regularity, latest HRV/resting-heart-rate readings, and both daily recovery-history queries all use those same references for their query predicates and date calculations. Trend and sleep/recovery association windows also use the captured refresh timestamp. This prevents a refresh that crosses local midnight from combining sleep data from one date window with recovery data from the next. The existing refresh coordinator still detects a calendar, time-zone, or day change during the asynchronous work and schedules a fresh pass. Automated model QA and the iOS Simulator build are required for this integration change; live HealthKit behavior still requires device testing.
+
+
+The sleep-average display also receives the refresh's captured reference date and Calendar. This closes the remaining date-boundary inconsistency in which the HealthKit sleep-history query could use one refresh snapshot while the 7-/30-day average independently evaluated `.now` and `.current` after the query completed.
