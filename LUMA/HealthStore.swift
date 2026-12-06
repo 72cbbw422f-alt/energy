@@ -368,20 +368,35 @@ final class HealthStore: ObservableObject {
         let hasRecovery = results.0 != nil || results.1 != nil || !results.2.isEmpty || !results.3.isEmpty
         let hasAnyPersonalBaseline = hrvBaselineHistory.count >= 7 || restingBaselineHistory.count >= 7
         let hasBothPersonalBaselines = hrvBaselineHistory.count >= 7 && restingBaselineHistory.count >= 7
+        let hrvHistoryFailed = failedHealthQueries.contains("HRV history")
+        let restingHistoryFailed = failedHealthQueries.contains("resting heart rate history")
+        let anyRecoveryHistoryFailed = hrvHistoryFailed || restingHistoryFailed
+        let failedHistorySignals = [
+            hrvHistoryFailed ? "HRV" : nil,
+            restingHistoryFailed ? "vilopuls" : nil
+        ].compactMap { $0 }
         recoveryText = hasAnyPersonalBaseline
             ? (hasBothPersonalBaselines ? "Personliga referensvärden tillgängliga" : "Delvis personligt referensvärde tillgängligt")
+            : anyRecoveryHistoryFailed ? "Historiken kunde inte hämtas"
             : hasRecovery ? "Personlig baslinje byggs upp" : "Väntar på hälsodata"
-        recoveryMessage = hasRecovery
+        let recoveryMessageBase = hasRecovery
             ? (hasBothPersonalBaselines
                 ? "Både HRV och vilopuls har tillräckligt många registrerade dagar för preliminära personliga jämförelser. Detta är beskrivande trender, inte medicinska bedömningar."
                 : hasAnyPersonalBaseline
                     ? "En återhämtningssignal har tillräckligt många registrerade dagar för en preliminär personlig jämförelse. Den andra behöver mer historik."
                     : "Det här är dina tillgängliga mätvärden. LUMA behöver minst sju olika dagar för en preliminär personlig jämförelse och fyller aldrig luckor med påhittade värden.")
-            : "Ingen historik för HRV eller vilopuls hittades under den valda perioden. LUMA hittar inte på värden när data saknas."
+            : anyRecoveryHistoryFailed
+                ? "LUMA kunde inte avgöra om HRV- eller vilopulshistorik finns eftersom hämtningen misslyckades."
+                : "Ingen historik för HRV eller vilopuls hittades under den valda perioden. LUMA hittar inte på värden när data saknas."
+        recoveryMessage = anyRecoveryHistoryFailed
+            ? "\(recoveryMessageBase) Hämtningen misslyckades för: \(failedHistorySignals.joined(separator: " och "))."
+            : recoveryMessageBase
 
         insight = hasRecovery || sleepSession != nil
             ? "Dina hälsosignaler är anslutna. LUMA samlar in en sammanhängande historik innan ett meningsfullt energivärde kan beräknas."
-            : "LUMA är redo. Ge åtkomst till Apple Hälsa och använd din Apple Watch för att börja bygga din personliga hälsobild."
+            : anyRecoveryHistoryFailed
+                ? "LUMA kunde inte hämta all återhämtningshistorik från Apple Hälsa. Försök uppdatera igen."
+                : "LUMA är redo. Ge åtkomst till Apple Hälsa och använd din Apple Watch för att börja bygga din personliga hälsobild."
 
         // Every query-error path records its diagnostic on MainActor before
         // resuming its continuation, so no scheduling yield is needed here.
