@@ -156,3 +156,8 @@ The latest HRV and resting-heart-rate queries now inspect the full recent seven-
 ## Deterministic selection of latest valid recovery measurement
 
 Latest HRV and resting-heart-rate selection is now extracted into a pure model helper shared by HealthStore and model QA. The helper chooses the newest finite, positive, non-future reading. Invalid or future-dated newer records are skipped, while an older valid record remains eligible so the normalization layer can explicitly classify it as stale when it exceeds the 48-hour freshness limit. Two model checks cover invalid/future-record filtering and an invalid reference clock. The HealthKit query continues to inspect only the recent seven-day window. Automated model QA and the iOS Simulator build are required for this change; live HealthKit behavior still requires device testing.
+
+
+## Overflow-safe median aggregation
+
+Shared median calculations now average the two middle values as half of each value before addition. This avoids an intermediate overflow for even-sized arrays containing very large finite positive values, while preserving the median result. Recovery normalization, source-balanced daily aggregation, same-date sleep/recovery pairing, Spearman preparation, and trend summaries use the shared implementation. A deterministic QA case covers two `Double.greatestFiniteMagnitude` values. The test is committed and requires the next GitHub Actions run; this does not change model thresholds or enable a body-battery score.
