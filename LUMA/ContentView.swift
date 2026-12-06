@@ -645,8 +645,8 @@ struct RecoveryView: View {
                 RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.amber)
             }
 
-            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms")
-            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm")
+            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
+            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("DIN PERSONLIGA REFERENS")
