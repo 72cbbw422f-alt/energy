@@ -195,3 +195,8 @@ Representative principal-sleep selection now uses the shared validated interval-
 ## Principal sleep session boundary QA
 
 Latest principal-sleep selection now rejects non-finite outer session timestamps before creating a summary. Session-grouping QA explicitly covers a gap of exactly 90 minutes versus a gap one second longer, preserving the configured merge boundary. Additional checks verify that a two-hour sleep episode is excluded from principal-sleep selection while remaining available to general sleep history, and that malformed session boundaries are rejected. The existing three-hour principal-sleep threshold and 90-minute session gap are unchanged.
+
+
+## Sleep-history calendar query validation
+
+The sleep-history HealthKit query now captures one reference timestamp and validates the requested day count, visible-window start, and extra preceding-day query boundary before constructing the predicate. Failed calendar calculations return no history rather than silently substituting the current date and producing a misleading window. The query still includes the previous local calendar day so sessions beginning before the visible range can be assigned in full to their local wake date. Completed intervals are evaluated against the same captured query timestamp, avoiding a moving end boundary during one refresh. Existing model QA covers wake-date grouping across midnight, midnight as an exact session endpoint, and both daylight-saving transitions; the HealthStore query-window integration requires the iOS Simulator build and device-level HealthKit validation.
