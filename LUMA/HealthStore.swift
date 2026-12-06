@@ -100,7 +100,9 @@ final class HealthStore: ObservableObject {
             startHealthUpdateObservers(for: readTypes)
             await refresh()
         } catch {
-            insight = "Åtkomst till Apple Hälsa kunde inte begäras. Försök igen via Inställningar."
+            insight = "Åtkomst till Apple Hälsa kunde inte begäras. Försök igen."
+            dataQueryStatusText = "Förfrågan om HealthKit-åtkomst misslyckades"
+            lastUpdatedText = "INGEN DATA ÄNNU"
         }
     }
 
