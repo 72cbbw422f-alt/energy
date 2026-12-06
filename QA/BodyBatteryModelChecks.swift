@@ -554,6 +554,26 @@ struct BodyBatteryModelChecks {
             ) == nil
         )
 
+        let malformedDateAverage = SleepAverageAggregation.summary(
+            from: averageInputs + [
+                SleepWakeDayTotal(date: Date(timeIntervalSince1970: .nan), duration: 24 * 3600),
+                SleepWakeDayTotal(date: Date(timeIntervalSince1970: .infinity), duration: 24 * 3600)
+            ],
+            days: 7, now: averageWindowNow, calendar: wakeCalendar
+        )
+        check(
+            "Non-finite sleep wake dates are excluded from average coverage",
+            malformedDateAverage?.recordedWakeDates == averageSummary?.recordedWakeDates &&
+            malformedDateAverage?.averageDuration == averageSummary?.averageDuration
+        )
+        check(
+            "Sleep average rejects a non-finite reference clock",
+            SleepAverageAggregation.summary(
+                from: averageInputs, days: 7,
+                now: Date(timeIntervalSince1970: .nan), calendar: wakeCalendar
+            ) == nil
+        )
+
         let extremeSleepAverage = SleepAverageAggregation.summary(
             from: [
                 SleepWakeDayTotal(date: date(2026, 1, 2, 0, calendar: wakeCalendar),
