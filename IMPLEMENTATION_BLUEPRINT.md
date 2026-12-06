@@ -215,3 +215,8 @@ Principal sleep-history aggregation now rejects a non-finite first-visible-day b
 ## Overflow-safe recovery summary medians
 
 The HealthStore's displayed baseline and percentage-deviation summaries now use the same shared overflow-safe median helper as the model. This closes a remaining presentation-layer path where adding two very large finite middle values could overflow before division, even though the underlying model aggregation was already protected. No thresholds, freshness rules, or score availability changed.
+
+
+## Single refresh time and calendar snapshot
+
+Each HealthStore refresh now captures one reference timestamp and one local Calendar snapshot before starting HealthKit queries. The latest sleep session, sleep history, sleep regularity, latest HRV/resting-heart-rate readings, and both daily recovery-history queries all use those same references for their query predicates and date calculations. Trend and sleep/recovery association windows also use the captured refresh timestamp. This prevents a refresh that crosses local midnight from combining sleep data from one date window with recovery data from the next. The existing refresh coordinator still detects a calendar, time-zone, or day change during the asynchronous work and schedules a fresh pass. Automated model QA and the iOS Simulator build are required for this integration change; live HealthKit behavior still requires device testing.
