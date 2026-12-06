@@ -357,11 +357,17 @@ enum SleepStageSourceSelection {
                         sourceIdentifier: first.sourceIdentifier
                     )
                 } else {
-                    total += first.end.timeIntervalSince(first.start)
+                    let duration = first.end.timeIntervalSince(first.start)
+                    guard duration.isFinite, duration > 0 else { return 0 }
+                    total += duration
+                    guard total.isFinite else { return 0 }
                     first = item
                 }
             }
-            return total + first.end.timeIntervalSince(first.start)
+            let finalDuration = first.end.timeIntervalSince(first.start)
+            guard finalDuration.isFinite, finalDuration > 0 else { return 0 }
+            total += finalDuration
+            return total.isFinite ? total : 0
         }
         let selectedSource = grouped.keys.sorted().max { lhs, rhs in
             let left = grouped[lhs] ?? []
