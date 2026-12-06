@@ -1,3 +1,5 @@
+## Independent recovery query diagnostics
+
 HealthKit query failures are tracked independently for HRV history and resting-heart-rate history. A failure in one stream must not mark the other stream as failed: coverage labels, trend diagnostics and the shared recovery warning now preserve that distinction, while still allowing the available signal to contribute its own history.
 
 ## Recovery chart window and units
