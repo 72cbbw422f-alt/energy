@@ -1022,6 +1022,38 @@ struct LumaSettingsView: View {
                             )
                         }
 
+                        VStack(alignment: .leading, spacing: 9) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "heart.text.square")
+                                    .foregroundStyle(LumaPalette.gold)
+                                Text("APPLE HÄLSA")
+                                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                    .tracking(1.7)
+                                    .foregroundStyle(LumaPalette.gold)
+                            }
+                            Text("Kontrollera LUMA:s läsbehörighet")
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.white)
+                            Text("LUMA läser sömnanalys, HRV och vilopuls från Apple Hälsa. Du kan ändra åtkomsten i appen Hälsa under profilbilden → Appar och tjänster → LUMA.")
+                                .font(.system(size: 11))
+                                .foregroundStyle(LumaPalette.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .lineSpacing(3)
+                            Text("Viktigt: iOS visar inte för appar om läsbehörighet har nekats. Om ett värde saknas kan det därför bero på att åtkomst saknas eller att Apple Hälsa ännu inte har någon registrering.")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.82))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .lineSpacing(3)
+                        }
+                        .padding(15)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            LinearGradient(colors: [LumaPalette.amber.opacity(0.10), .white.opacity(0.025)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 18)
+                        )
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.075), lineWidth: 1))
+
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "info.circle")
                                 .foregroundStyle(LumaPalette.gold)
