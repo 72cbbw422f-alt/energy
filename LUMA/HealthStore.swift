@@ -843,8 +843,12 @@ final class HealthStore: ObservableObject {
                     }
                     return
                 }
-                let sourceSamples = (samples as? [HKQuantitySample] ?? []).map { sample in
-                    SourceRecoveryHistoryPoint(
+                let sourceSamples = (samples as? [HKQuantitySample] ?? []).compactMap { sample -> SourceRecoveryHistoryPoint? in
+                    let startTimestamp = sample.startDate.timeIntervalSince1970
+                    let endTimestamp = sample.endDate.timeIntervalSince1970
+                    guard startTimestamp.isFinite, endTimestamp.isFinite,
+                          sample.endDate >= sample.startDate else { return nil }
+                    return SourceRecoveryHistoryPoint(
                         date: sample.endDate,
                         value: sample.quantity.doubleValue(for: unit),
                         sourceIdentifier: sample.sourceRevision.source.bundleIdentifier
