@@ -368,8 +368,6 @@ final class HealthStore: ObservableObject {
         let hasRecovery = results.0 != nil || results.1 != nil || !results.2.isEmpty || !results.3.isEmpty
         let hasAnyPersonalBaseline = hrvBaselineHistory.count >= 7 || restingBaselineHistory.count >= 7
         let hasBothPersonalBaselines = hrvBaselineHistory.count >= 7 && restingBaselineHistory.count >= 7
-        let hrvHistoryFailed = failedHealthQueries.contains("HRV history")
-        let restingHistoryFailed = failedHealthQueries.contains("resting heart rate history")
         let anyRecoveryHistoryFailed = hrvHistoryFailed || restingHistoryFailed
         let failedHistorySignals = [
             hrvHistoryFailed ? "HRV" : nil,
