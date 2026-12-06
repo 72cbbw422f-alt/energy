@@ -554,6 +554,21 @@ struct BodyBatteryModelChecks {
             ) == nil
         )
 
+        let extremeSleepAverage = SleepAverageAggregation.summary(
+            from: [
+                SleepWakeDayTotal(date: date(2026, 1, 2, 0, calendar: wakeCalendar),
+                                  duration: Double.greatestFiniteMagnitude),
+                SleepWakeDayTotal(date: date(2026, 1, 3, 0, calendar: wakeCalendar),
+                                  duration: Double.greatestFiniteMagnitude)
+            ],
+            days: 7, now: averageWindowNow, calendar: wakeCalendar
+        )
+        check(
+            "Sleep average remains finite when the sum of valid durations would overflow",
+            extremeSleepAverage?.averageDuration == Double.greatestFiniteMagnitude &&
+            extremeSleepAverage?.recordedWakeDates == 2
+        )
+
         var utcCalendar = Calendar(identifier: .gregorian)
         utcCalendar.timeZone = TimeZone(secondsFromGMT: 0)!
         var losAngelesCalendar = Calendar(identifier: .gregorian)
