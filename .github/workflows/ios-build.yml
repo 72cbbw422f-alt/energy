@@ -70,10 +70,14 @@ jobs:
           # The target product is named LUMA; verify its Mach-O executable directly.
           test -f "$APP_PATH/LUMA"
           /usr/bin/file "$APP_PATH/LUMA" | grep -q 'Mach-O'
+          /usr/bin/plutil -lint "$APP_PATH/Info.plist"
           cp -R "$APP_PATH" "$RUNNER_TEMP/FlareStore-Payload/Payload/LUMA.app"
           cd "$RUNNER_TEMP/FlareStore-Payload"
           /usr/bin/zip -qry "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" Payload
           test -s "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa"
+          /usr/bin/unzip -t "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa"
+          /usr/bin/unzip -Z1 "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" | grep -qx 'Payload/LUMA.app/Info.plist'
+          /usr/bin/unzip -Z1 "$RUNNER_TEMP/LUMA-FlareStore-unsigned.ipa" | grep -qx 'Payload/LUMA.app/LUMA'
 
       - name: Upload unsigned IPA for FlareStore signing
         if: success()
