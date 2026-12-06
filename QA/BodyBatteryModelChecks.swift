@@ -102,7 +102,8 @@ struct BodyBatteryModelChecks {
                 from: malformedBoundarySession, minimumAsleepDuration: 0
             ) == nil
         )
-\n        let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
+
+        let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
         let now = latestDate.addingTimeInterval(60 * 60)
         let history = (0..<14).map { day in
             RecoveryHistoryPoint(
