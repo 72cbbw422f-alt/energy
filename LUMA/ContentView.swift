@@ -61,6 +61,7 @@ enum LumaPalette {
 struct HomeView: View {
     @ObservedObject var health: HealthStore
     @Binding var showingSettings: Bool
+    @State private var isRetryingHealthData = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -165,17 +166,26 @@ struct HomeView: View {
 
                     if health.dataQueryStatusText.contains("misslyckades") {
                         Button {
-                            Task { await health.refresh() }
+                            Task { await retryHealthData() }
                         } label: {
-                            Label("Försök hämta HealthKit igen", systemImage: "arrow.clockwise")
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                                .foregroundStyle(LumaPalette.gold)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                                .background(LumaPalette.amber.opacity(0.10), in: Capsule())
-                                .overlay(Capsule().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1))
+                            HStack(spacing: 8) {
+                                if isRetryingHealthData {
+                                    ProgressView().tint(LumaPalette.gold)
+                                    Text("Hämtar hälsodata…")
+                                } else {
+                                    Label("Försök hämta HealthKit igen", systemImage: "arrow.clockwise")
+                                }
+                            }
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(LumaPalette.gold)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(LumaPalette.amber.opacity(0.10), in: Capsule())
+                            .overlay(Capsule().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
+                        .disabled(isRetryingHealthData)
+                        .opacity(isRetryingHealthData ? 0.72 : 1)
                     }
                 }
                 .padding(.top, 2)
@@ -195,6 +205,14 @@ struct HomeView: View {
             }
             .ignoresSafeArea()
         )
+    }
+
+    @MainActor
+    private func retryHealthData() async {
+        guard !isRetryingHealthData else { return }
+        isRetryingHealthData = true
+        defer { isRetryingHealthData = false }
+        await health.refresh()
     }
 
     private var header: some View {
