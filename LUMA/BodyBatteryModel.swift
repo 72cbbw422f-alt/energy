@@ -521,6 +521,13 @@ enum BodyBatteryModelV1 {
         }
 
         let z = (latest.value - center) / scale
+        guard z.isFinite else {
+            return NormalizedRecoverySignal(
+                signal: signal, latestValue: latest.value, latestDate: latest.date,
+                personalMedian: center, robustScale: scale, normalizedDeviation: nil,
+                availability: .invalidMeasurement
+            )
+        }
         return NormalizedRecoverySignal(
             signal: signal, latestValue: latest.value, latestDate: latest.date,
             personalMedian: center, robustScale: scale, normalizedDeviation: z,
