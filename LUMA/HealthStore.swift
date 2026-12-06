@@ -29,6 +29,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var timeInBedText = "—"
     @Published private(set) var sleepSessionText = "Ingen registrerad sömn ännu"
     @Published private(set) var sleepHistory: [SleepDaySummary] = []
+    @Published private(set) var sleepHistoryUnavailable = false
     @Published private(set) var sleepAverage7Text = "—"
     @Published private(set) var sleepAverage30Text = "—"
     @Published private(set) var typicalBedtimeText = "—"
@@ -42,6 +43,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var restingHeartRateFreshnessText = "Ingen aktuell mätning"
     @Published private(set) var hrvHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
+    @Published private(set) var hrvHistoryUnavailable = false
+    @Published private(set) var restingHeartRateHistoryUnavailable = false
     @Published private(set) var hrvBaselineText = "Personlig baslinje byggs"
     @Published private(set) var restingHeartRateBaselineText = "Personlig baslinje byggs"
     @Published private(set) var hrvObservedRangeText = "Observerat intervall byggs"
@@ -220,6 +223,9 @@ final class HealthStore: ObservableObject {
     private func performRefresh() async {
         activeRefreshGeneration = UUID()
         failedHealthQueries.removeAll()
+        sleepHistoryUnavailable = false
+        hrvHistoryUnavailable = false
+        restingHeartRateHistoryUnavailable = false
         dataQueryStatusText = "Hämtar hälsodata…"
         // One clock and calendar snapshot governs every query in this refresh.
         // This prevents a refresh crossing midnight from mixing date windows.
@@ -237,6 +243,10 @@ final class HealthStore: ObservableObject {
         async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
         async let restingHistorySamples = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
         let results = await (hrv, resting, hrvHistorySamples, restingHistorySamples)
+        // Keep transport failures distinct from a successful query with no samples.
+        sleepHistoryUnavailable = failedHealthQueries.contains("sleep history")
+        hrvHistoryUnavailable = failedHealthQueries.contains("HRV history")
+        restingHeartRateHistoryUnavailable = failedHealthQueries.contains("resting heart rate history")
 
         if let session = sleepSession {
             sleepDurationText = durationText(session.asleepDuration)
