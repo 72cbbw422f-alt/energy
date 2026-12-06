@@ -22,47 +22,19 @@ struct EnergyOrb: View {
                     .blur(radius: 26)
                     .offset(y: 12)
 
-                // Atmospheric horizon: a warm sunrise behind layered mountain silhouettes.
+                // Keep the gauge transparent so the full-screen LUMA landscape
+                // remains visible through the ring, matching the approved reference.
                 Circle()
                     .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.09, green: 0.12, blue: 0.18),
-                                Color(red: 0.30, green: 0.17, blue: 0.13),
-                                Color(red: 0.92, green: 0.43, blue: 0.18).opacity(0.88),
-                                Color(red: 0.08, green: 0.09, blue: 0.12)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
+                        RadialGradient(
+                            colors: [LumaPalette.amber.opacity(0.13), .clear],
+                            center: .center,
+                            startRadius: diameter * 0.12,
+                            endRadius: diameter * 0.62
                         )
                     )
-                    .frame(width: diameter * 0.94, height: diameter * 0.94)
-                    .overlay {
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [LumaPalette.gold.opacity(0.72), LumaPalette.amber.opacity(0.20), .clear],
-                                    center: .init(x: 0.52, y: 0.70),
-                                    startRadius: 2,
-                                    endRadius: diameter * 0.46
-                                )
-                            )
-                    }
-                    .overlay {
-                        MountainRidge()
-                            .fill(Color(red: 0.035, green: 0.055, blue: 0.075).opacity(0.96))
-                            .scaleEffect(x: 1, y: 0.82, anchor: .bottom)
-                            .offset(y: diameter * 0.18)
-                    }
-                    .overlay {
-                        MountainRidge()
-                            .fill(Color(red: 0.018, green: 0.028, blue: 0.040).opacity(0.96))
-                            .scaleEffect(x: 1.12, y: 0.54, anchor: .bottom)
-                            .offset(y: diameter * 0.29)
-                    }
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.14), lineWidth: 0.8))
-                    .shadow(color: .black.opacity(0.55), radius: 26, y: 16)
+                    .frame(width: diameter * 1.28, height: diameter * 1.28)
+                    .blur(radius: 18)
 
                 // Fine atmospheric wave lines sit beneath the central information.
                 ForEach(0..<5) { index in
