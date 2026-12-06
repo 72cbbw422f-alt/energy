@@ -338,10 +338,10 @@ final class HealthStore: ObservableObject {
         restingHeartRateObservedRangeText = observedRangeDescription(samples: restingDailyValues, unit: "bpm")
         hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues)
         restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues)
-        let hrvHistoryCoverage = failedHealthQueries.contains("recovery history")
+        let hrvHistoryCoverage = failedHealthQueries.contains("HRV history")
             ? "HRV: hämtning misslyckades"
             : "HRV: \(hrvHistory.count)/30 dagar"
-        let restingHistoryCoverage = failedHealthQueries.contains("recovery history")
+        let restingHistoryCoverage = failedHealthQueries.contains("resting heart rate history")
             ? "Vilopuls: hämtning misslyckades"
             : "Vilopuls: \(restingHeartRateHistory.count)/30 dagar"
         recoveryCoverageText = "\(hrvHistoryCoverage) · \(restingHistoryCoverage)"
@@ -384,7 +384,8 @@ final class HealthStore: ObservableObject {
             sleepRegularityDetail = "Sömnrytmen kunde inte beräknas eftersom en HealthKit-fråga misslyckades."
         }
 
-        let recoveryQueryFailed = failedHealthQueries.contains("recovery history") ||
+        let recoveryQueryFailed = failedHealthQueries.contains("HRV history") ||
+            failedHealthQueries.contains("resting heart rate history") ||
             failedHealthQueries.contains("latest HRV reading") ||
             failedHealthQueries.contains("latest resting heart rate reading")
         if recoveryQueryFailed {
@@ -415,7 +416,8 @@ final class HealthStore: ObservableObject {
             case "sleep history": return "sömnhistorik"
             case "sleep regularity": return "sömnrutiner"
             case "sleep stages": return "sömnstadier"
-            case "recovery history": return "återhämtningshistorik"
+            case "HRV history": return "HRV-historik"
+            case "resting heart rate history": return "vilopulshistorik"
             case "latest HRV reading": return "senaste HRV-värdet"
             case "latest resting heart rate reading": return "senaste vilopulsvärdet"
             default: return label
@@ -743,7 +745,11 @@ final class HealthStore: ObservableObject {
                     // This removes the race where an empty result was interpreted
                     // before the MainActor diagnostic task had executed.
                     Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure("recovery history", generation: queryGeneration)
+                        self?.recordHealthQueryFailure(
+                            identifier == .heartRateVariabilitySDNN
+                                ? "HRV history" : "resting heart rate history",
+                            generation: queryGeneration
+                        )
                         continuation.resume(returning: [])
                     }
                     return
