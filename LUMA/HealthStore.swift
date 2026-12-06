@@ -324,8 +324,8 @@ final class HealthStore: ObservableObject {
         restingHeartRateBaselineText = baselineDescription(samples: restingDailyValues, unit: "bpm")
         hrvObservedRangeText = observedRangeDescription(samples: hrvDailyValues, unit: "ms")
         restingHeartRateObservedRangeText = observedRangeDescription(samples: restingDailyValues, unit: "bpm")
-        hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues, unit: "ms")
-        restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues, unit: "bpm")
+        hrvDeviationText = deviationDescription(latest: results.0?.value, baselineSamples: hrvDailyValues)
+        restingHeartRateDeviationText = deviationDescription(latest: results.1?.value, baselineSamples: restingDailyValues)
         let hrvHistoryCoverage = failedHealthQueries.contains("recovery history")
             ? "HRV: hämtning misslyckades"
             : "HRV: \(hrvHistory.count)/30 dagar"
@@ -753,7 +753,7 @@ final class HealthStore: ObservableObject {
 
     /// Reports a neutral percentage difference from the rolling personal baseline.
     /// No positive/negative recovery interpretation is inferred from this number.
-    private func deviationDescription(latest: Double?, baselineSamples: [Double], unit: String) -> String {
+    private func deviationDescription(latest: Double?, baselineSamples: [Double]) -> String {
         let values = baselineSamples.filter { $0.isFinite && $0 > 0 }.sorted()
         guard values.count >= 7,
               let latest,
