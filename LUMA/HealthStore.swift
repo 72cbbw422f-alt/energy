@@ -288,8 +288,8 @@ final class HealthStore: ObservableObject {
             sleepStageSummary = "Registrerade fasintervall: \(durationText(recordedStageDuration)). \(totalsText). Luckor i registreringen lämnas tomma."
         }
 
-        hrvText = results.0.map { "\(Int($0.value.rounded())) ms" } ?? "—"
-        restingHeartRateText = results.1.map { "\(Int($0.value.rounded())) bpm" } ?? "—"
+        hrvText = results.0.flatMap { roundedInteger($0.value).map { "\($0) ms" } } ?? "—"
+        restingHeartRateText = results.1.flatMap { roundedInteger($0.value).map { "\($0) bpm" } } ?? "—"
         hrvFreshnessText = results.0.map { sampleAgeText($0.date) } ?? "Ingen aktuell mätning"
         restingHeartRateFreshnessText = results.1.map { sampleAgeText($0.date) } ?? "Ingen aktuell mätning"
 
@@ -652,8 +652,19 @@ final class HealthStore: ObservableObject {
         }
     }
 
+    private func roundedInteger(_ value: Double) -> Int? {
+        guard value.isFinite,
+              value >= Double(Int.min),
+              value < Double(Int.max) else { return nil }
+        return Int(value.rounded())
+    }
+
     private func durationText(_ interval: TimeInterval) -> String {
-        let minutes = max(0, Int(interval / 60))
+        guard interval.isFinite, interval >= 0,
+              interval / 60 < Double(Int.max) else {
+            return "Kan inte visas · ogiltig varaktighet"
+        }
+        let minutes = Int(interval / 60)
         return "\(minutes / 60) tim \(minutes % 60) min"
     }
 
@@ -837,10 +848,13 @@ final class HealthStore: ObservableObject {
             return "\(values.count)/30 dagar registrerade · bygger upp"
         }
         let personalMedian = MedianStatistics.median(ofSorted: values)
+        guard let displayedMedian = roundedInteger(personalMedian) else {
+            return "Baslinjen ligger utanför visningsområdet"
+        }
         let label = values.count >= BodyBatteryModelV1.minimumHistoryDays
             ? "personlig median"
             : "preliminär median"
-        return "\(values.count)/30 dagar · \(label) \(Int(personalMedian.rounded())) \(unit)"
+        return "\(values.count)/30 dagar · \(label) \(displayedMedian) \(unit)"
     }
 
     /// Describes the central 80% of observed daily medians; this is not a clinical reference range.
@@ -859,8 +873,10 @@ final class HealthStore: ObservableObject {
             let weight = position - Double(lowerIndex)
             return sorted[lowerIndex] * (1 - weight) + sorted[upperIndex] * weight
         }
-        let lower = Int(percentile(0.10).rounded())
-        let upper = Int(percentile(0.90).rounded())
+        guard let lower = roundedInteger(percentile(0.10)),
+              let upper = roundedInteger(percentile(0.90)) else {
+            return "Observerat intervall ligger utanför visningsområdet"
+        }
         return "Centrala 80 % av mätningarna · \(lower)–\(upper) \(unit)"
     }
 
