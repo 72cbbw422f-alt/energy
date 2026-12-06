@@ -845,7 +845,8 @@ extension BodyBatteryModelV1 {
         }
 
         guard referenceDate.timeIntervalSince1970.isFinite,
-              now.timeIntervalSince1970.isFinite else {
+              now.timeIntervalSince1970.isFinite,
+              referenceDate <= now else {
             return RecoveryTrendAssessment(
                 signal: signal, direction: .insufficientCoverage,
                 earlierMedian: nil, recentMedian: nil, change: nil,
