@@ -504,8 +504,13 @@ final class HealthStore: ObservableObject {
             return ("—", "—", "Sömntider är inte tillgängliga.")
         }
         let calendar = Calendar.current
-        let queryStart = calendar.date(byAdding: .day, value: -days, to: .now) ?? .now
-        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: .now)
+        let queryNow = Date.now
+        guard days > 0, queryNow.timeIntervalSince1970.isFinite,
+              let queryStart = calendar.date(byAdding: .day, value: -days, to: queryNow),
+              queryStart.timeIntervalSince1970.isFinite else {
+            return ("—", "—", "Sömnfönstret kunde inte beräknas.")
+        }
+        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: queryNow)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
                 if error != nil {
@@ -544,25 +549,25 @@ final class HealthStore: ObservableObject {
                     return
                 }
 
-                let bedMinutes = mainSessions.map { session -> Double in
+                let bedMinutes = mainSessions.compactMap { session -> Int? in
                     let parts = calendar.dateComponents([.hour, .minute], from: session.start)
-                    var minutes = Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
-                    if minutes < 12 * 60 { minutes += 24 * 60 }
-                    return minutes
-                }.sorted()
-                let wakeMinutes = mainSessions.map { session -> Double in
-                    let parts = calendar.dateComponents([.hour, .minute], from: session.end)
-                    return Double((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
-                }.sorted()
-
-                func median(_ values: [Double]) -> Double {
-                    let middle = values.count / 2
-                    return values.count.isMultiple(of: 2)
-                        ? (values[middle - 1] + values[middle]) / 2
-                        : values[middle]
+                    guard let hour = parts.hour, let minute = parts.minute,
+                          (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
+                    return hour * 60 + minute
                 }
-                func clockText(_ rawMinutes: Double) -> String {
-                    let minutes = (Int(rawMinutes.rounded()) % (24 * 60) + 24 * 60) % (24 * 60)
+                let wakeMinutes = mainSessions.compactMap { session -> Int? in
+                    let parts = calendar.dateComponents([.hour, .minute], from: session.end)
+                    guard let hour = parts.hour, let minute = parts.minute,
+                          (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
+                    return hour * 60 + minute
+                }
+                guard let typicalBedtime = SleepClockAggregation.typicalMinuteOfDay(from: bedMinutes),
+                      let typicalWakeTime = SleepClockAggregation.typicalMinuteOfDay(from: wakeMinutes) else {
+                    continuation.resume(returning: ("—", "—", "För få giltiga sömntider för att beräkna ett mönster."))
+                    return
+                }
+
+                func clockText(_ minutes: Int) -> String {
                     var components = DateComponents()
                     components.year = 2001
                     components.month = 1
@@ -574,8 +579,8 @@ final class HealthStore: ObservableObject {
                 }
 
                 continuation.resume(returning: (
-                    clockText(median(bedMinutes)),
-                    clockText(median(wakeMinutes)),
+                    clockText(typicalBedtime),
+                    clockText(typicalWakeTime),
                     "Median för läggtid och uppvaknande från \(mainSessions.count) registrerade nätter · senaste \(days) dagarna"
                 ))
             }
