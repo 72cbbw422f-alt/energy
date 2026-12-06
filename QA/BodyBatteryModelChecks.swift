@@ -45,7 +45,64 @@ struct BodyBatteryModelChecks {
             ).isEmpty
         )
 
-        let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
+
+        let exactMergeGapSessions = SleepIntervalProcessing.sessions(
+            from: [
+                SleepInterval(start: anchor, end: anchor.addingTimeInterval(2 * 3600)),
+                SleepInterval(
+                    start: anchor.addingTimeInterval(3.5 * 3600),
+                    end: anchor.addingTimeInterval(5.5 * 3600)
+                )
+            ],
+            maximumGap: 90 * 60
+        )
+        check(
+            "Sleep intervals separated by exactly 90 minutes remain one session",
+            exactMergeGapSessions.count == 1 && exactMergeGapSessions[0].count == 2
+        )
+        let beyondMergeGapSessions = SleepIntervalProcessing.sessions(
+            from: [
+                SleepInterval(start: anchor, end: anchor.addingTimeInterval(2 * 3600)),
+                SleepInterval(
+                    start: anchor.addingTimeInterval(3.5 * 3600 + 1),
+                    end: anchor.addingTimeInterval(5.5 * 3600)
+                )
+            ],
+            maximumGap: 90 * 60
+        )
+        check(
+            "Sleep intervals separated by more than 90 minutes split into sessions",
+            beyondMergeGapSessions.count == 2
+        )
+        let shortNap = [[
+            SleepInterval(start: anchor, end: anchor.addingTimeInterval(2 * 3600))
+        ]]
+        check(
+            "A two-hour nap is not selected as principal sleep",
+            SleepSessionSelection.latestMainSession(from: shortNap) == nil &&
+            SleepSessionSelection.representativeSessionsPerWakeDate(
+                from: shortNap, calendar: calendar
+            ).isEmpty
+        )
+        check(
+            "A two-hour nap remains available to general sleep history",
+            SleepHistoryAggregation.totals(
+                for: shortNap, calendar: calendar, firstVisibleDay: anchor
+            ).count == 1
+        )
+        let malformedBoundarySession = [[
+            SleepInterval(
+                start: Date(timeIntervalSince1970: .nan),
+                end: anchor.addingTimeInterval(4 * 3600)
+            )
+        ]]
+        check(
+            "Latest principal sleep rejects a non-finite session boundary",
+            SleepSessionSelection.latestMainSession(
+                from: malformedBoundarySession, minimumAsleepDuration: 0
+            ) == nil
+        )
+\n        let latestDate = calendar.date(byAdding: .day, value: 14, to: anchor)!
         let now = latestDate.addingTimeInterval(60 * 60)
         let history = (0..<14).map { day in
             RecoveryHistoryPoint(
