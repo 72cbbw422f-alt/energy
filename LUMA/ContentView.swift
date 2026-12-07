@@ -13,7 +13,7 @@ struct ContentView: View {
             LumaPalette.background.ignoresSafeArea()
 
             TabView(selection: $selectedTab) {
-                HomeView(health: health, showingSettings: $showingSettings)
+                HomeView(health: health, showingSettings: $showingSettings, selectedTab: $selectedTab)
                     .tabItem { Label("Hem", systemImage: "house.fill") }
                     .tag(0)
                 SleepView(health: health)
@@ -61,6 +61,7 @@ enum LumaPalette {
 struct HomeView: View {
     @ObservedObject var health: HealthStore
     @Binding var showingSettings: Bool
+    @Binding var selectedTab: Int
     @State private var isRetryingHealthData = false
 
     var body: some View {
@@ -215,44 +216,50 @@ struct HomeView: View {
     }
 
     private var dailyFocus: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(LumaPalette.amber.opacity(0.20))
-                    .frame(width: 48, height: 48)
-                Circle()
-                    .stroke(LumaPalette.amber.opacity(0.42), lineWidth: 1)
-                    .frame(width: 34, height: 34)
-                Image(systemName: "scope")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(LumaPalette.gold)
-                    .shadow(color: LumaPalette.amber.opacity(0.65), radius: 8)
+        Button {
+            selectedTab = 2
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(LumaPalette.amber.opacity(0.20))
+                        .frame(width: 48, height: 48)
+                    Circle()
+                        .stroke(LumaPalette.amber.opacity(0.42), lineWidth: 1)
+                        .frame(width: 34, height: 34)
+                    Image(systemName: "scope")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(LumaPalette.gold)
+                        .shadow(color: LumaPalette.amber.opacity(0.65), radius: 8)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Dagens fokus")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text(health.insight)
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundStyle(.white.opacity(0.82))
+                        .lineLimit(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 2)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.88))
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Dagens fokus")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
-                Text(health.insight)
-                    .font(.system(size: 11, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.82))
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 2)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.88))
+            .padding(14)
+            .background(
+                LinearGradient(colors: [
+                    Color(red: 0.07, green: 0.15, blue: 0.19).opacity(0.96),
+                    Color(red: 0.13, green: 0.12, blue: 0.12).opacity(0.96),
+                    LumaPalette.amber.opacity(0.34)
+                ], startPoint: .leading, endPoint: .trailing),
+                in: RoundedRectangle(cornerRadius: 21)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.19), lineWidth: 1))
         }
-        .padding(14)
-        .background(
-            LinearGradient(colors: [
-                Color(red: 0.07, green: 0.15, blue: 0.19).opacity(0.96),
-                Color(red: 0.13, green: 0.12, blue: 0.12).opacity(0.96),
-                LumaPalette.amber.opacity(0.34)
-            ], startPoint: .leading, endPoint: .trailing),
-            in: RoundedRectangle(cornerRadius: 21)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.19), lineWidth: 1))
+        .buttonStyle(.plain)
+        .accessibilityLabel("Dagens fokus. Öppna återhämtning")
     }
 
     @MainActor
