@@ -69,39 +69,38 @@ struct HomeView: View {
             let atmosphere = LumaAtmosphere.forDate(timeline.date)
             ZStack {
                 GeometryReader { proxy in
-                    if let landscapeImage = UIImage(
-                        contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "jpg") ?? ""
-                    ) {
-                        Image(uiImage: landscapeImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: proxy.size.width, height: proxy.size.height)
-                            .clipped()
-                            .overlay(atmosphere.tint.opacity(atmosphere.tintOpacity))
-                            .overlay(
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: .black.opacity(0.52), location: 0.0),
-                                        .init(color: .black.opacity(0.10), location: 0.24),
-                                        .init(color: .clear, location: 0.48),
-                                        .init(color: .black.opacity(0.48), location: 0.76),
-                                        .init(color: .black.opacity(0.97), location: 1.0)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
+                    ZStack {
+                        if let landscapeImage = UIImage(
+                            contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "jpg") ?? ""
+                        ) {
+                            Image(uiImage: landscapeImage)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: proxy.size.width, height: proxy.size.height)
+                                .clipped()
+                                .overlay(atmosphere.tint.opacity(atmosphere.tintOpacity))
+                                .overlay(
+                                    LinearGradient(
+                                        stops: [
+                                            .init(color: .black.opacity(0.52), location: 0.0),
+                                            .init(color: .black.opacity(0.10), location: 0.24),
+                                            .init(color: .clear, location: 0.48),
+                                            .init(color: .black.opacity(0.48), location: 0.76),
+                                            .init(color: .black.opacity(0.97), location: 1.0)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
                                 )
+                        } else {
+                            LinearGradient(
+                                colors: [LumaPalette.background, LumaPalette.surface, LumaPalette.background],
+                                startPoint: .top,
+                                endPoint: .bottom
                             )
-                    } else {
-                        LinearGradient(
-                            colors: [LumaPalette.background, LumaPalette.surface, LumaPalette.background],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
+                        }
                     }
-                    /* Landscape image is loaded from the app bundle, not the asset catalog. */
-                    EmptyView()
-                        .overlay(
-                    } 
+                    .frame(width: proxy.size.width, height: proxy.size.height)
                 }
                 .ignoresSafeArea()
 
