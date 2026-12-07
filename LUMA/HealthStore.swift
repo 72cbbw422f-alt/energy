@@ -108,10 +108,21 @@ final class HealthStore: ObservableObject {
             // HealthKit does not reveal whether read access was granted. It can,
             // however, positively report a limited-history boundary for each type.
             do {
-                let earliestDates = try await store.earliestAuthorizedSampleDate(for: readTypes)
+                let earliestDates: [HKObjectType: Date] = try await withCheckedThrowingContinuation { continuation in
+                    store.getEarliestAuthorizedSampleDate(for: readTypes) { dates, error in
+                        if let error {
+                            continuation.resume(throwing: error)
+                        } else {
+                            continuation.resume(returning: dates ?? [:])
+                        }
+                    }
+                }
                 let limitedDates = earliestDates.values.sorted()
                 if let earliest = limitedDates.first {
-                    healthHistoryAccessText = "Begränsad historik · åtkomst från \(earliest.formatted(date: .abbreviated, time: .omitted))"
+                    let formatter = DateFormatter()
+                    formatter.dateStyle = .medium
+                    formatter.timeStyle = .none
+                    healthHistoryAccessText = "Begränsad historik · åtkomst från \(formatter.string(from: earliest))"
                 } else {
                     healthHistoryAccessText = "Ingen begränsad period rapporterad · full åtkomst och nekad läsning kan inte skiljas åt av iOS"
                 }
