@@ -20,7 +20,7 @@ struct ContentView: View {
                     .tabItem { Label("Sömn", systemImage: "moon.zzz") }
                     .tag(1)
                 RecoveryView(health: health)
-                    .tabItem { Label("Återhämtning", systemImage: "heart") }
+                    .tabItem { Label("Återhämtning", systemImage: "waveform.path.ecg") }
                     .tag(2)
                 TrendsView(health: health)
                     .tabItem { Label("Trender", systemImage: "chart.bar.xaxis") }
@@ -69,25 +69,39 @@ struct HomeView: View {
             let atmosphere = LumaAtmosphere.forDate(timeline.date)
             ZStack {
                 GeometryReader { proxy in
-                    Image("LumaLandscape")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .clipped()
-                        .overlay(atmosphere.tint.opacity(atmosphere.tintOpacity))
-                        .overlay(
-                            LinearGradient(
-                                stops: [
-                                    .init(color: .black.opacity(0.52), location: 0.0),
-                                    .init(color: .black.opacity(0.10), location: 0.24),
-                                    .init(color: .clear, location: 0.48),
-                                    .init(color: .black.opacity(0.48), location: 0.76),
-                                    .init(color: .black.opacity(0.97), location: 1.0)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
+                    if let landscapeImage = UIImage(
+                        contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "jpg") ?? ""
+                    ) {
+                        Image(uiImage: landscapeImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                            .clipped()
+                            .overlay(atmosphere.tint.opacity(atmosphere.tintOpacity))
+                            .overlay(
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black.opacity(0.52), location: 0.0),
+                                        .init(color: .black.opacity(0.10), location: 0.24),
+                                        .init(color: .clear, location: 0.48),
+                                        .init(color: .black.opacity(0.48), location: 0.76),
+                                        .init(color: .black.opacity(0.97), location: 1.0)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
                             )
+                    } else {
+                        LinearGradient(
+                            colors: [LumaPalette.background, LumaPalette.surface, LumaPalette.background],
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
+                    }
+                    /* Landscape image is loaded from the app bundle, not the asset catalog. */
+                    EmptyView()
+                        .overlay(
+                    } 
                 }
                 .ignoresSafeArea()
 
@@ -272,8 +286,8 @@ struct HomeView: View {
 
     private var header: some View {
         HStack {
-            Image(systemName: "waveform.path")
-                .font(.system(size: 24, weight: .medium))
+            Image(systemName: "chart.bar.fill")
+                .font(.system(size: 21, weight: .medium))
                 .foregroundStyle(LumaPalette.amber)
                 .shadow(color: LumaPalette.amber.opacity(0.65), radius: 10)
                 .frame(width: 42, height: 42)
