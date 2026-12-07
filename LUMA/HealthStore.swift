@@ -105,30 +105,10 @@ final class HealthStore: ObservableObject {
             try await store.requestAuthorization(toShare: [], read: readTypes)
             hasHealthAccessFlowCompleted = true
 
-            // HealthKit does not reveal whether read access was granted. It can,
-            // however, positively report a limited-history boundary for each type.
-            do {
-                let earliestDates: [HKObjectType: Date] = try await withCheckedThrowingContinuation { continuation in
-                    store.getEarliestAuthorizedSampleDate(for: readTypes) { dates, error in
-                        if let error {
-                            continuation.resume(throwing: error)
-                        } else {
-                            continuation.resume(returning: dates ?? [:])
-                        }
-                    }
-                }
-                let limitedDates = earliestDates.values.sorted()
-                if let earliest = limitedDates.first {
-                    let formatter = DateFormatter()
-                    formatter.dateStyle = .medium
-                    formatter.timeStyle = .none
-                    healthHistoryAccessText = "Begränsad historik · åtkomst från \(formatter.string(from: earliest))"
-                } else {
-                    healthHistoryAccessText = "Ingen begränsad period rapporterad · full åtkomst och nekad läsning kan inte skiljas åt av iOS"
-                }
-            } catch {
-                healthHistoryAccessText = "Historikens åtkomstperiod kunde inte kontrolleras"
-            }
+            // HealthKit controls the selectable history window in its own
+            // authorization UI. Read authorization itself is intentionally
+            // opaque to apps, so do not infer full access or denial here.
+            healthHistoryAccessText = "Historikens omfattning hanteras i Apple Hälsa"
 
             startHealthUpdateObservers(for: readTypes)
             await refresh()
