@@ -958,7 +958,7 @@ final class HealthStore: ObservableObject {
         // as fresh recovery signals. The model's own freshness limit is 48 h.
         return elapsedSeconds > 48 * 60 * 60
             ? "Inaktuell · \(ageDescription)"
-            : ageDescription.capitalized
+            : ageDescription
     }
 
     private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, referenceDate: Date, calendar: Calendar) async -> LatestQuantityReading? {

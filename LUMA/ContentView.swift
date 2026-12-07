@@ -104,7 +104,7 @@ struct HomeView: View {
                         .padding(.top, 1)
 
                         EnergyOrb(score: health.bodyBattery)
-                            .frame(height: 320)
+                            .frame(height: 280)
                             .padding(.top, -5)
                             .padding(.bottom, -2)
 
