@@ -92,11 +92,18 @@ struct EnergyOrb: View {
                         .font(.system(size: compact ? 8 : 10, weight: .semibold, design: .rounded))
                         .tracking(2.2)
                         .foregroundStyle(.white.opacity(0.72))
-                    Text(score.map(String.init) ?? "—")
-                        .font(.system(size: compact ? 48 : 68, weight: .ultraLight, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
-                        .shadow(color: LumaPalette.gold.opacity(0.22), radius: 16)
+                    HStack(alignment: .firstTextBaseline, spacing: 1) {
+                        Text(score.map(String.init) ?? "—")
+                            .font(.system(size: compact ? 48 : 68, weight: .ultraLight, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .shadow(color: LumaPalette.gold.opacity(0.22), radius: 16)
+                        if score != nil {
+                            Text("%")
+                                .font(.system(size: compact ? 19 : 27, weight: .light, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.92))
+                        }
+                    }
                     Text(score == nil ? "PERSONLIG BASLINJE BYGGS" : score! >= 75 ? "HÖG ENERGI" : score! >= 45 ? "HITTA DIN RYTM" : "DAGS ATT ÅTERHÄMTA")
                         .font(.system(size: compact ? 7 : 9, weight: .semibold, design: .rounded))
                         .tracking(1.6)
