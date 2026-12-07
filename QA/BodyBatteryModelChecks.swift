@@ -166,6 +166,12 @@ struct BodyBatteryModelChecks {
             shortHistory.availability == .insufficientHistory(requiredDays: 14, actualDays: 13)
         )
 
+        check(
+            "Personal-baseline presentation uses the same 14-day threshold as normalization",
+            !BodyBatteryModelV1.hasSufficientHistory(completedDays: 13) &&
+            BodyBatteryModelV1.hasSufficientHistory(completedDays: 14)
+        )
+
         let olderThanWindow = (0..<14).map { day in
             RecoveryHistoryPoint(
                 date: calendar.date(byAdding: .day, value: day - 50, to: latestDate)!,

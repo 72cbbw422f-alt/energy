@@ -441,6 +441,11 @@ enum BodyBatteryModelV1 {
     static let referenceWindowDays = 30
     static let maximumMeasurementAge: TimeInterval = 48 * 60 * 60
 
+    /// One shared threshold for every personal-baseline presentation and model assessment.
+    static func hasSufficientHistory(completedDays: Int) -> Bool {
+        completedDays >= minimumHistoryDays
+    }
+
     /// Selects the newest finite, positive, non-future measurement.
     /// Staleness is intentionally assessed later by normalize(), so an old
     /// but valid reading can still be reported as stale instead of missing.

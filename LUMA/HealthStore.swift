@@ -410,8 +410,8 @@ final class HealthStore: ObservableObject {
         recoveryCoverageText = "\(hrvHistoryCoverage) · \(restingHistoryCoverage)"
 
         let hasRecovery = results.0 != nil || results.1 != nil || !results.2.isEmpty || !results.3.isEmpty
-        let hasAnyPersonalBaseline = hrvBaselineHistory.count >= 7 || restingBaselineHistory.count >= 7
-        let hasBothPersonalBaselines = hrvBaselineHistory.count >= 7 && restingBaselineHistory.count >= 7
+        let hasAnyPersonalBaseline = BodyBatteryModelV1.hasSufficientHistory(completedDays: hrvBaselineHistory.count) || BodyBatteryModelV1.hasSufficientHistory(completedDays: restingBaselineHistory.count)
+        let hasBothPersonalBaselines = BodyBatteryModelV1.hasSufficientHistory(completedDays: hrvBaselineHistory.count) && BodyBatteryModelV1.hasSufficientHistory(completedDays: restingBaselineHistory.count)
         let anyRecoveryHistoryFailed = hrvHistoryFailed || restingHistoryFailed
         let failedHistorySignals = [
             hrvHistoryFailed ? "HRV" : nil,
@@ -426,7 +426,7 @@ final class HealthStore: ObservableObject {
                 ? "Både HRV och vilopuls har tillräckligt många registrerade dagar för preliminära personliga jämförelser. Detta är beskrivande trender, inte medicinska bedömningar."
                 : hasAnyPersonalBaseline
                     ? "En återhämtningssignal har tillräckligt många registrerade dagar för en preliminär personlig jämförelse. Den andra behöver mer historik."
-                    : "Det här är dina tillgängliga mätvärden. LUMA behöver minst sju olika dagar för en preliminär personlig jämförelse och fyller aldrig luckor med påhittade värden.")
+                    : "Det här är dina tillgängliga mätvärden. LUMA behöver minst 14 olika dagar för en personlig jämförelse och fyller aldrig luckor med påhittade värden.")
             : anyRecoveryHistoryFailed
                 ? "LUMA kunde inte avgöra om HRV- eller vilopulshistorik finns eftersom hämtningen misslyckades."
                 : "Ingen historik för HRV eller vilopuls hittades under den valda perioden. LUMA hittar inte på värden när data saknas."
@@ -869,7 +869,7 @@ final class HealthStore: ObservableObject {
     /// No positive/negative recovery interpretation is inferred from this number.
     private func deviationDescription(latest: Double?, baselineSamples: [Double]) -> String {
         let values = baselineSamples.filter { $0.isFinite && $0 > 0 }.sorted()
-        guard values.count >= 7,
+        guard BodyBatteryModelV1.hasSufficientHistory(completedDays: values.count),
               let latest,
               latest.isFinite,
               latest > 0 else {
@@ -892,17 +892,14 @@ final class HealthStore: ObservableObject {
 
     private func baselineDescription(samples: [Double], unit: String) -> String {
         let values = samples.filter { $0.isFinite && $0 > 0 }.sorted()
-        guard values.count >= 7 else {
-            return "\(values.count)/30 dagar registrerade · bygger upp"
+        guard BodyBatteryModelV1.hasSufficientHistory(completedDays: values.count) else {
+            return "\(values.count)/14 dagar registrerade · bygger personlig baslinje"
         }
         let personalMedian = MedianStatistics.median(ofSorted: values)
         guard let displayedMedian = roundedInteger(personalMedian) else {
             return "Baslinjen ligger utanför visningsområdet"
         }
-        let label = values.count >= BodyBatteryModelV1.minimumHistoryDays
-            ? "personlig median"
-            : "preliminär median"
-        return "\(values.count)/30 dagar · \(label) \(displayedMedian) \(unit)"
+        return "\(values.count)/30 dagar · personlig median \(displayedMedian) \(unit)"
     }
 
     /// Describes the central 80% of observed daily medians; this is not a clinical reference range.
