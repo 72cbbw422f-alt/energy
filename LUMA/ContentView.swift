@@ -822,6 +822,19 @@ struct RecoveryView: View {
             RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
             VStack(alignment: .leading, spacing: 13) {
+                sectionEyebrow("MODELLENS DATAGRUND")
+                baselineLine(title: "HRV · BEDÖMNING", value: health.hrvModelStatusText)
+                baselineLine(title: "VILOPULS · BEDÖMNING", value: health.restingHeartRateModelStatusText)
+                Text("Bedömningen visar om mätvärdena kan jämföras med din egen historik. Den är inte en medicinsk bedömning och innebär inte att en viss nivå är bra eller dålig.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+                    .lineSpacing(3)
+            }
+            .padding(18)
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+
+            VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("DIN PERSONLIGA REFERENS")
                 baselineLine(title: "HRV · SDNN", value: health.hrvBaselineText)
                 baselineLine(title: "HRV OBSERVERAT INTERVALL", value: health.hrvObservedRangeText)

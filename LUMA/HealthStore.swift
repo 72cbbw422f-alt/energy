@@ -25,6 +25,8 @@ struct SleepDaySummary: Identifiable {
 @MainActor
 final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
+    @Published private(set) var hrvModelStatusText = "Väntar på HRV-underlag"
+    @Published private(set) var restingHeartRateModelStatusText = "Väntar på vilopulsunderlag"
     @Published private(set) var sleepDurationText = "—"
     @Published private(set) var timeInBedText = "—"
     @Published private(set) var sleepSessionText = "Ingen registrerad sömn ännu"
@@ -395,6 +397,26 @@ final class HealthStore: ObservableObject {
             : associationDescription(restingAssociation)
         let hrvDailyValues = hrvBaselineHistory.map(\.value)
         let restingDailyValues = restingBaselineHistory.map(\.value)
+
+        // Run the validated model assessment against the same HealthKit snapshot
+        // used by the visible history and baseline summaries. This exposes
+        // availability only; it does not manufacture a recovery score.
+        let modelAssessment = BodyBatteryModelV1.assess(
+            hrvHistory: results.2,
+            hrvLatest: results.0,
+            restingHeartRateHistory: results.3,
+            restingHeartRateLatest: results.1,
+            now: refreshNow,
+            calendar: refreshCalendar
+        )
+        hrvModelStatusText = modelSignalStatus(
+            modelAssessment.hrv,
+            historyUnavailable: hrvHistoryFailed
+        )
+        restingHeartRateModelStatusText = modelSignalStatus(
+            modelAssessment.restingHeartRate,
+            historyUnavailable: restingHistoryFailed
+        )
         hrvBaselineText = hrvHistoryUnavailable ? "Historik kunde inte hämtas" : baselineDescription(samples: hrvDailyValues, unit: "ms")
         restingHeartRateBaselineText = restingHeartRateHistoryUnavailable ? "Historik kunde inte hämtas" : baselineDescription(samples: restingDailyValues, unit: "bpm")
         hrvObservedRangeText = hrvHistoryUnavailable ? "Historik kunde inte hämtas" : observedRangeDescription(samples: hrvDailyValues, unit: "ms")
@@ -680,6 +702,27 @@ final class HealthStore: ObservableObject {
                 ))
             }
             store.execute(query)
+        }
+    }
+
+    private func modelSignalStatus(
+        _ assessment: RecoverySignalAssessment,
+        historyUnavailable: Bool
+    ) -> String {
+        if historyUnavailable {
+            return "Historiken kunde inte hämtas"
+        }
+        switch assessment.availability {
+        case .available:
+            return "Jämförbar med personlig baslinje"
+        case .missingMeasurement:
+            return "Ingen aktuell mätning"
+        case .insufficientHistory(let required, let actual):
+            return "Bygger baslinje · \(actual)/\(required) dagar"
+        case .staleMeasurement:
+            return "Senaste mätningen är inaktuell"
+        case .invalidMeasurement:
+            return "Underlaget kan inte jämföras"
         }
     }
 
