@@ -31,7 +31,7 @@ struct ContentView: View {
             }
             .tint(LumaPalette.amber)
         }
-        .task { await health.requestAccessAndRefresh() }
+        .task { await health.refresh() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await health.refresh() }
@@ -45,7 +45,7 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             Task { await health.refresh() }
         }
-        .sheet(isPresented: $showingSettings) { LumaSettingsView() }
+        .sheet(isPresented: $showingSettings) { LumaSettingsView(health: health) }
     }
 }
 
@@ -1225,12 +1225,14 @@ struct DetailScaffold<Content: View>: View {
 
 
 struct LumaSettingsView: View {
+    @ObservedObject var health: HealthStore
     @Environment(\.dismiss) private var dismiss
     @AppStorage("luma.morningEnabled") private var morningEnabled = true
     @AppStorage("luma.afternoonEnabled") private var afternoonEnabled = false
     @AppStorage("luma.eveningEnabled") private var eveningEnabled = true
     @State private var permissionMessage = "Aviseringar är frivilliga och kan ändras när du vill."
     @State private var isSaving = false
+    @State private var isRequestingHealthAccess = false
 
     var body: some View {
         NavigationStack {
@@ -1285,19 +1287,60 @@ struct LumaSettingsView: View {
                                     .tracking(1.7)
                                     .foregroundStyle(LumaPalette.gold)
                             }
-                            Text("Kontrollera LUMA:s läsbehörighet")
+                            Text("Anslut Apple Hälsa")
                                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white)
-                            Text("LUMA läser sömnanalys, HRV och vilopuls från Apple Hälsa. Du kan ändra åtkomsten i appen Hälsa under profilbilden → Appar och tjänster → LUMA.")
+                            Text("Ge LUMA möjlighet att läsa sömnanalys, HRV, vilopuls och puls. Själva läsbehörigheten styrs alltid av Apple Hälsa.")
                                 .font(.system(size: 11))
                                 .foregroundStyle(LumaPalette.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .lineSpacing(3)
-                            Text("Viktigt: iOS visar inte för appar om läsbehörighet har nekats. Om ett värde saknas kan det därför bero på att åtkomst saknas eller att Apple Hälsa ännu inte har någon registrering.")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.82))
+
+                            HStack(spacing: 8) {
+                                Image(systemName: health.hasHealthAccessFlowCompleted ? "checkmark.circle" : "info.circle")
+                                    .foregroundStyle(health.hasHealthAccessFlowCompleted ? LumaPalette.teal : LumaPalette.gold)
+                                Text(health.hasHealthAccessFlowCompleted
+                                     ? "Behörighetsförfrågan genomförd · lässtatus visas inte av iOS"
+                                     : "Inte begärt ännu · tryck för att ansluta")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.82))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
+                            Button {
+                                guard !isRequestingHealthAccess else { return }
+                                isRequestingHealthAccess = true
+                                Task {
+                                    await health.requestAccessAndRefresh()
+                                    isRequestingHealthAccess = false
+                                }
+                            } label: {
+                                HStack(spacing: 9) {
+                                    if isRequestingHealthAccess {
+                                        ProgressView().tint(.black)
+                                    } else {
+                                        Image(systemName: "heart.text.square.fill")
+                                    }
+                                    Text(isRequestingHealthAccess ? "Ansluter…" : "Anslut / kontrollera Apple Hälsa")
+                                }
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.black)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(LumaPalette.gold, in: Capsule())
+                            }
+                            .disabled(isRequestingHealthAccess || !health.isHealthDataAvailable)
+
+                            Text("Om inga värden visas: öppna appen Hälsa → din profilbild → Appar och tjänster → LUMA. Kontrollera att läsbehörigheterna är aktiverade. Apple visar inte för appar om läsning har nekats, så ett tomt värde kan också betyda att mätdata saknas.")
+                                .font(.system(size: 10))
+                                .foregroundStyle(LumaPalette.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .lineSpacing(3)
+
+                            Text("Status: \(health.dataQueryStatusText) · Senaste hämtning: \(health.lastUpdatedText)")
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.82))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(15)
                         .frame(maxWidth: .infinity, alignment: .leading)
