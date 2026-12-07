@@ -652,6 +652,27 @@ struct BodyBatteryInputAssessment {
         return .opposingDirections
     }
 
+    /// User-facing description of how the two signals compare with their own baselines.
+    /// This describes direction only; it does not label either direction as healthy or unhealthy.
+    var relationshipSummary: String {
+        switch signalRelationship {
+        case .noComparableSignals:
+            return "Det finns ännu inte tillräckligt med jämförbara personliga mätvärden."
+        case .hrvOnly:
+            return "HRV kan jämföras med din personliga median. Vilopuls saknar tillräckligt underlag."
+        case .restingHeartRateOnly:
+            return "Vilopuls kan jämföras med din personliga median. HRV saknar tillräckligt underlag."
+        case .bothAbovePersonalMedian:
+            return "Både HRV och vilopuls ligger över sina respektive personliga medianer."
+        case .bothBelowPersonalMedian:
+            return "Både HRV och vilopuls ligger under sina respektive personliga medianer."
+        case .opposingDirections:
+            return "HRV och vilopuls avviker åt olika håll jämfört med sina personliga medianer."
+        case .oneAtPersonalMedian:
+            return "En signal ligger vid sin personliga median medan den andra avviker."
+        }
+    }
+}
 
 extension BodyBatteryModelV1 {
     /// Produces one daily value while giving each contributing HealthKit source
