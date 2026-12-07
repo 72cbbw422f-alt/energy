@@ -2,6 +2,7 @@ import SwiftUI
 
 struct EnergyOrb: View {
     let score: Int?
+    var statusText: String = "Personlig baslinje byggs upp"
     var compact = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animate = false
@@ -109,10 +110,13 @@ struct EnergyOrb: View {
                             .foregroundStyle(.white.opacity(0.82))
                             .padding(.vertical, compact ? 2 : 7)
                     }
-                    Text(score == nil ? "PERSONLIG BASLINJE BYGGS" : score! >= 75 ? "HÖG ENERGI" : score! >= 45 ? "HITTA DIN RYTM" : "DAGS ATT ÅTERHÄMTA")
+                    Text(score == nil ? statusText.uppercased() : score! >= 75 ? "HÖG ENERGI" : score! >= 45 ? "HITTA DIN RYTM" : "DAGS ATT ÅTERHÄMTA")
                         .font(.system(size: compact ? 7 : 9, weight: .semibold, design: .rounded))
-                        .tracking(1.6)
+                        .tracking(1.2)
                         .foregroundStyle(LumaPalette.gold)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.72)
                 }
                 .padding(.horizontal, 12)
             }
@@ -123,7 +127,7 @@ struct EnergyOrb: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Återhämtning, personlig baslinje byggs")
+        .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Återhämtning, \\(statusText)")
     }
 
     private func updateAnimation(for isReduced: Bool) {

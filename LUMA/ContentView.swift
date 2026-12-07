@@ -117,7 +117,7 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 1)
 
-                        EnergyOrb(score: health.bodyBattery)
+                        EnergyOrb(score: health.bodyBattery, statusText: health.recoveryText)
                             .frame(height: 280)
                             .padding(.top, -5)
                             .padding(.bottom, -2)
@@ -205,9 +205,7 @@ struct HomeView: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                Text(health.bodyBattery == nil
-                     ? "Anslut Apple Hälsa och låt LUMA bygga din personliga baslinje."
-                     : health.insight)
+                Text(health.insight)
                     .font(.system(size: 11, weight: .regular))
                     .foregroundStyle(.white.opacity(0.78))
                     .lineLimit(2)
