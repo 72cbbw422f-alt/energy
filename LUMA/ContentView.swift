@@ -1337,6 +1337,11 @@ struct LumaSettingsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .lineSpacing(3)
 
+                            Text("Behörighetskontroll: \(health.healthAuthorizationRequestStatusText)")
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(LumaPalette.gold)
+                                .fixedSize(horizontal: false, vertical: true)
+
                             Text("Status: \(health.dataQueryStatusText) · Senaste hämtning: \(health.lastUpdatedText)")
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.82))
