@@ -64,6 +64,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             archive
 
+      - name: Verify compiled LUMA app icon
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/LUMA-Unsigned.xcarchive/Products/Applications/LUMA.app"
+          test -s "$APP_PATH/Assets.car"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist" | grep -qx 'com.luma.app'
+          echo "Compiled asset catalog is present in the iOS archive."
+
       - name: Package unsigned IPA for FlareStore
         run: |
           set -euo pipefail
