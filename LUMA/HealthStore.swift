@@ -66,6 +66,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var recoveryMessage = "Återhämtningsbilden blir tydligare när LUMA har byggt upp din personliga baslinje."
     @Published private(set) var lastUpdatedText = "INGEN DATA ÄNNU"
     @Published private(set) var hasHealthAccessFlowCompleted = false
+    @Published private(set) var healthHistoryAccessText = "Historikens åtkomst har inte kontrollerats ännu"
 
     private let store = HKHealthStore()
     private var accessRequestInProgress = false
@@ -103,6 +104,21 @@ final class HealthStore: ObservableObject {
         do {
             try await store.requestAuthorization(toShare: [], read: readTypes)
             hasHealthAccessFlowCompleted = true
+
+            // HealthKit does not reveal whether read access was granted. It can,
+            // however, positively report a limited-history boundary for each type.
+            do {
+                let earliestDates = try await store.earliestAuthorizedSampleDate(for: readTypes)
+                let limitedDates = earliestDates.values.sorted()
+                if let earliest = limitedDates.first {
+                    healthHistoryAccessText = "Begränsad historik · åtkomst från \(earliest.formatted(date: .abbreviated, time: .omitted))"
+                } else {
+                    healthHistoryAccessText = "Ingen begränsad period rapporterad · full åtkomst och nekad läsning kan inte skiljas åt av iOS"
+                }
+            } catch {
+                healthHistoryAccessText = "Historikens åtkomstperiod kunde inte kontrolleras"
+            }
+
             startHealthUpdateObservers(for: readTypes)
             await refresh()
         } catch {
