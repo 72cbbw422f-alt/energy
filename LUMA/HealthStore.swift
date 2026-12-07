@@ -67,6 +67,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var lastUpdatedText = "INGEN DATA ÄNNU"
     @Published private(set) var hasHealthAccessFlowCompleted = false
     @Published private(set) var healthHistoryAccessText = "Historikens åtkomst har inte kontrollerats ännu"
+    @Published private(set) var healthAuthorizationRequestStatusText = "Behörighetsstatus har inte kontrollerats"
 
     private let store = HKHealthStore()
     private var accessRequestInProgress = false
@@ -102,6 +103,23 @@ final class HealthStore: ObservableObject {
         ]
         let readTypes = Set(identifiers.compactMap { $0 })
         do {
+            // This status predicts whether HealthKit will present its sheet;
+            // it does not disclose whether read access was granted.
+            let requestStatus: HKAuthorizationRequestStatus = await withCheckedContinuation { continuation in
+                store.getRequestStatusForAuthorization(toShare: [], read: readTypes) { status, error in
+                    continuation.resume(returning: error == nil ? status : .unknown)
+                }
+            }
+            switch requestStatus {
+            case .shouldRequest:
+                healthAuthorizationRequestStatusText = "iOS anger att en behörighetsdialog behövs"
+            case .unnecessary:
+                healthAuthorizationRequestStatusText = "iOS anger att behörighetsfrågan redan har hanterats"
+            case .unknown:
+                healthAuthorizationRequestStatusText = "iOS kunde inte avgöra om en ny behörighetsdialog behövs"
+            @unknown default:
+                healthAuthorizationRequestStatusText = "Okänd status från Apple Hälsa"
+            }
             try await store.requestAuthorization(toShare: [], read: readTypes)
             hasHealthAccessFlowCompleted = true
 
