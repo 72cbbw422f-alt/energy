@@ -825,6 +825,7 @@ struct RecoveryView: View {
                 sectionEyebrow("MODELLENS DATAGRUND")
                 baselineLine(title: "HRV · BEDÖMNING", value: health.hrvModelStatusText)
                 baselineLine(title: "VILOPULS · BEDÖMNING", value: health.restingHeartRateModelStatusText)
+                baselineLine(title: "SIGNALERNAS SAMSPEL", value: health.recoveryRelationshipText)
                 Text("Bedömningen visar om mätvärdena kan jämföras med din egen historik. Den är inte en medicinsk bedömning och innebär inte att en viss nivå är bra eller dålig.")
                     .font(.system(size: 10))
                     .foregroundStyle(LumaPalette.muted)

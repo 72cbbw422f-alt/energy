@@ -354,6 +354,10 @@ struct BodyBatteryModelChecks {
             "Opposing normalized directions are explicitly identified",
             opposing.signalRelationship == .opposingDirections
         )
+        check(
+            "Opposing signals receive a neutral user-facing explanation",
+            opposing.relationshipSummary == "HRV och vilopuls avviker åt olika håll jämfört med sina personliga medianer."
+        )
 
         let bothAbove = BodyBatteryModelV1.assess(
             hrvHistory: history,

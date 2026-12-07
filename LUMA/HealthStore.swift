@@ -27,6 +27,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
     @Published private(set) var hrvModelStatusText = "Väntar på HRV-underlag"
     @Published private(set) var restingHeartRateModelStatusText = "Väntar på vilopulsunderlag"
+    @Published private(set) var recoveryRelationshipText = "Personlig jämförelse väntar på tillräckligt underlag."
     @Published private(set) var sleepDurationText = "—"
     @Published private(set) var timeInBedText = "—"
     @Published private(set) var sleepSessionText = "Ingen registrerad sömn ännu"
@@ -442,6 +443,7 @@ final class HealthStore: ObservableObject {
             modelAssessment.restingHeartRate,
             historyUnavailable: restingHistoryFailed
         )
+        recoveryRelationshipText = modelAssessment.relationshipSummary
         hrvBaselineText = hrvHistoryUnavailable ? "Historik kunde inte hämtas" : baselineDescription(samples: hrvDailyValues, unit: "ms")
         restingHeartRateBaselineText = restingHeartRateHistoryUnavailable ? "Historik kunde inte hämtas" : baselineDescription(samples: restingDailyValues, unit: "bpm")
         hrvObservedRangeText = hrvHistoryUnavailable ? "Historik kunde inte hämtas" : observedRangeDescription(samples: hrvDailyValues, unit: "ms")
