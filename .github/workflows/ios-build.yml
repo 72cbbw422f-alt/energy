@@ -25,6 +25,11 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Generate LUMA app icon
+        run: |
+          swift scripts/GenerateAppIcon.swift
+          test -s LUMA/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
       - name: Compile and run model checks
         run: |
           swiftc -swift-version 5 \
