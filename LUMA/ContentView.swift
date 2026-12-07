@@ -71,7 +71,7 @@ struct HomeView: View {
                 GeometryReader { proxy in
                     ZStack {
                         if let landscapeImage = UIImage(
-                            contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "jpg") ?? ""
+                            contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "PNG") ?? ""
                         ) {
                             Image(uiImage: landscapeImage)
                                 .resizable()
