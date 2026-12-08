@@ -589,11 +589,13 @@ private func historyAverage(title: String, value: String) -> some View {
 
 struct SleepHistoryBars: View {
     let days: [SleepDaySummary]
+    var visibleDayCount: Int = 7
 
     private var visibleDates: [Date] {
         let calendar = Calendar.current
-        return (0..<7).compactMap { offset in
-            calendar.date(byAdding: .day, value: -(6 - offset), to: calendar.startOfDay(for: .now))
+        let count = min(90, max(1, visibleDayCount))
+        return (0..<count).compactMap { offset in
+            calendar.date(byAdding: .day, value: -(count - 1 - offset), to: calendar.startOfDay(for: .now))
         }
     }
 
@@ -626,23 +628,25 @@ struct SleepHistoryBars: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("SÖMN PER NATT")
+                Text("SÖMN PER NATT · SENASTE \(visibleDates.count) DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.4)
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
-                Text("\(recordedCount)/7 NÄTTER")
+                Text("\(recordedCount)/\(visibleDates.count) NÄTTER")
                     .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(LumaPalette.muted)
             }
 
-            HStack(alignment: .bottom, spacing: 8) {
+            HStack(alignment: .bottom, spacing: visibleDayCount > 30 ? 2 : 5) {
                 ForEach(visibleDates, id: \.self) { date in
                     let value = duration(for: date)
                     VStack(spacing: 5) {
                         if let value {
-                            Text(formattedHours(value))
-                                .font(.system(size: 8, weight: .medium, design: .rounded).monospacedDigit())
+                            if visibleDayCount <= 14 {
+                                Text(formattedHours(value))
+                                    .font(.system(size: 8, weight: .medium, design: .rounded).monospacedDigit())
+                            }
                                 .foregroundStyle(LumaPalette.gold)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -656,9 +660,13 @@ struct SleepHistoryBars: View {
                             .fill(value == nil ? Color.white.opacity(0.07) : LumaPalette.amber.opacity(0.9))
                             .frame(height: value.map { min(48, max(4, CGFloat($0 / maximum) * 48)) } ?? 3)
 
-                        Text(date.formatted(.dateTime.weekday(.narrow)))
-                            .font(.system(size: 9, weight: .medium, design: .rounded))
-                            .foregroundStyle(LumaPalette.muted)
+                        if visibleDayCount <= 14 || (visibleDayCount <= 30 && Calendar.current.component(.day, from: date) % 5 == 0) {
+                                Text(visibleDayCount <= 14
+                                    ? date.formatted(.dateTime.weekday(.narrow))
+                                    : date.formatted(.dateTime.day()))
+                                    .font(.system(size: 8, weight: .medium, design: .rounded))
+                                    .foregroundStyle(LumaPalette.muted)
+                            }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .accessibilityElement(children: .ignore)
@@ -667,7 +675,7 @@ struct SleepHistoryBars: View {
                     } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen registrering")
                 }
             }
-            .frame(height: 76)
+            .frame(height: visibleDayCount > 30 ? 66 : 76)
         }
     }
 }
@@ -912,19 +920,37 @@ struct TrendsView: View {
     var body: some View {
         DetailScaffold(title: "Trender", subtitle: "Mönster som växer fram över tid.", symbol: "chart.xyaxis.line") {
             VStack(alignment: .leading, spacing: 14) {
-                sectionEyebrow("SÖMN · 7 DAGAR")
-                HStack {
-                    Text(health.sleepAverage7Text)
-                        .font(.system(size: 30, weight: .light, design: .rounded))
-                        .foregroundStyle(.white)
+                sectionEyebrow("SÖMN · PERSONLIG UTVECKLING")
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("7-NÄTTERS SNITT")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundStyle(LumaPalette.muted)
+                        Text(health.sleepAverage7Text)
+                            .font(.system(size: 27, weight: .light, design: .rounded))
+                            .foregroundStyle(.white)
+                    }
                     Spacer()
-                    Image(systemName: "moon.stars.fill").font(.system(size: 25)).foregroundStyle(LumaPalette.gold)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("30-NÄTTERS SNITT")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundStyle(LumaPalette.muted)
+                        Text(health.sleepAverage30Text)
+                            .font(.system(size: 20, weight: .light, design: .rounded))
+                            .foregroundStyle(LumaPalette.gold)
+                    }
                 }
                 if health.sleepHistoryUnavailable {
                     Text("Sömnhistoriken kunde inte hämtas från Apple Hälsa.")
                         .font(.system(size: 12)).foregroundStyle(LumaPalette.gold)
                 } else if !health.sleepHistory.isEmpty {
-                    SleepHistoryBars(days: health.sleepHistory).frame(height: 90)
+                    SleepHistoryBars(days: health.sleepHistory, visibleDayCount: 30)
+                        .frame(height: 90)
+                    SleepHistoryBars(days: health.sleepHistory, visibleDayCount: 90)
+                        .frame(height: 82)
+                        .padding(.top, 5)
                 } else {
                     Text("Ingen sömnhistorik registrerad under perioden.")
                         .font(.system(size: 12)).foregroundStyle(LumaPalette.muted)

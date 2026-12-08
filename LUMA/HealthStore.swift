@@ -275,9 +275,9 @@ final class HealthStore: ObservableObject {
 
         let sleepSession = await latestSleepSession(referenceDate: refreshNow, calendar: refreshCalendar)
         let stages = await latestSleepStages(for: sleepSession)
-        // Keep 31 calendar dates (30 completed dates plus today) so the
-        // association window can include all 30 days before today.
-        let history = await sleepHistoryDays(days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
+        // Keep 91 calendar dates (90 completed dates plus today) so long-range
+        // sleep charts and 30-day associations use the same source history.
+        let history = await sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
         let regularity = await sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
