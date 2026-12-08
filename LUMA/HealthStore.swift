@@ -483,11 +483,29 @@ final class HealthStore: ObservableObject {
             ? "\(recoveryMessageBase) Hämtningen misslyckades för: \(failedHistorySignals.joined(separator: " och "))."
             : recoveryMessageBase
 
-        insight = hasRecovery || sleepSession != nil
-            ? "Dina hälsosignaler är anslutna. LUMA samlar in en sammanhängande historik innan ett meningsfullt energivärde kan beräknas."
-            : anyRecoveryHistoryFailed
-                ? "LUMA kunde inte hämta all återhämtningshistorik från Apple Hälsa. Försök uppdatera igen."
-                : "LUMA är redo. Ge åtkomst till Apple Hälsa och använd din Apple Watch för att börja bygga din personliga hälsobild."
+        let hrvDays = hrvBaselineHistory.count
+        let restingDays = restingBaselineHistory.count
+        let minimumDays = BodyBatteryModelV1.minimumBaselineDays
+        let hrvReady = BodyBatteryModelV1.hasSufficientHistory(completedDays: hrvDays)
+        let restingReady = BodyBatteryModelV1.hasSufficientHistory(completedDays: restingDays)
+
+        if anyRecoveryHistoryFailed {
+            insight = "LUMA kunde inte hämta hela återhämtningshistoriken från Apple Hälsa. Kontrollera anslutningen och försök uppdatera igen."
+        } else if hrvReady && restingReady {
+            insight = "Både HRV och vilopuls har minst \(minimumDays) registrerade dagar. LUMA kan nu jämföra signalerna med dina personliga referensvärden."
+        } else if hasRecovery || sleepSession != nil {
+            let hrvProgress = "HRV \(min(hrvDays, minimumDays))/\(minimumDays) dagar"
+            let restingProgress = "vilopuls \(min(restingDays, minimumDays))/\(minimumDays) dagar"
+            if hrvReady {
+                insight = "HRV har tillräcklig personlig historik. \(restingProgress) behövs innan båda återhämtningssignalerna kan vägas samman."
+            } else if restingReady {
+                insight = "Vilopulsen har tillräcklig personlig historik. \(hrvProgress) behövs innan båda återhämtningssignalerna kan vägas samman."
+            } else {
+                insight = "Personlig återhämtning byggs upp. \(hrvProgress) · \(restingProgress) har samlats in hittills."
+            }
+        } else {
+            insight = "LUMA väntar på hälsodata. Anslut Apple Hälsa och registrera sömn och hjärtmätningar för att börja bygga din personliga historik."
+        }
 
         // Every query-error path records its diagnostic on MainActor before
         // resuming its continuation, so no scheduling yield is needed here.
