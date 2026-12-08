@@ -1217,9 +1217,12 @@ struct DetailScaffold<Content: View>: View {
                 }
                 content
             }
-            .padding(22)
-            .padding(.top, 20)
+            .padding(.horizontal, 22)
+            .padding(.top, 14)
+            .padding(.bottom, 22)
         }
+        // Keep detail-page headings clear of the iOS status bar and Dynamic Island.
+        .safeAreaPadding(.top, 28)
         .background(LumaPalette.background.ignoresSafeArea())
     }
 }
