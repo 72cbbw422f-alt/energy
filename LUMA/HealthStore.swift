@@ -490,13 +490,17 @@ final class HealthStore: ObservableObject {
         let restingReadyForInsight = BodyBatteryModelV1.hasSufficientHistory(completedDays: restingDaysForInsight)
 
         if anyRecoveryHistoryFailed {
-            insight = "Återhämtningshistoriken kunde inte hämtas helt från Apple Hälsa. Kontrollera anslutningen och försök uppdatera igen."
+            insight = "Återhämtningshistoriken kunde inte hämtas helt från Apple Hälsa. Senaste värden visas separat, men jämförelsen kan vara ofullständig."
         } else if hrvReadyForInsight && restingReadyForInsight {
-            insight = "Både HRV och vilopuls har minst \(requiredDaysForInsight) registrerade dagar. LUMA jämför nu signalerna med dina personliga referensvärden."
+            let sleepContext = sleepSession.map { "Senaste sömn: \(durationText($0.asleepDuration))." } ?? "Senaste sömnsession saknas."
+            let sleepAverageContext = sleepAverage7Text == "—" ? "" : " 7-nätters snitt: \(sleepAverage7Text)."
+            insight = "\(sleepContext)\(sleepAverageContext) HRV: \(hrvDeviationText). Vilopuls: \(restingHeartRateDeviationText). \(modelAssessment.relationshipSummary)"
         } else if hrvReadyForInsight {
-            insight = "HRV har tillräcklig historik. Vilopuls har \(min(restingDaysForInsight, requiredDaysForInsight)) av \(requiredDaysForInsight) dagar och behöver mer underlag."
+            let sleepContext = sleepSession.map { "Senaste sömn: \(durationText($0.asleepDuration)). " } ?? ""
+            insight = "\(sleepContext)HRV kan jämföras med din personliga median (\(hrvDeviationText)). Vilopulsen behöver fler registrerade dagar: \(min(restingDaysForInsight, requiredDaysForInsight))/\(requiredDaysForInsight)."
         } else if restingReadyForInsight {
-            insight = "Vilopulsen har tillräcklig historik. HRV har \(min(hrvDaysForInsight, requiredDaysForInsight)) av \(requiredDaysForInsight) dagar och behöver mer underlag."
+            let sleepContext = sleepSession.map { "Senaste sömn: \(durationText($0.asleepDuration)). " } ?? ""
+            insight = "\(sleepContext)Vilopulsen kan jämföras med din personliga median (\(restingHeartRateDeviationText)). HRV behöver fler registrerade dagar: \(min(hrvDaysForInsight, requiredDaysForInsight))/\(requiredDaysForInsight)."
         } else if hasRecovery || sleepSession != nil {
             insight = "Din hälsodata är ansluten. Personliga jämförelser byggs upp: HRV \(min(hrvDaysForInsight, requiredDaysForInsight))/\(requiredDaysForInsight) dagar · vilopuls \(min(restingDaysForInsight, requiredDaysForInsight))/\(requiredDaysForInsight) dagar."
         } else {

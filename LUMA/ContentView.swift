@@ -250,7 +250,7 @@ struct HomeView: View {
                         .shadow(color: LumaPalette.amber.opacity(0.65), radius: 8)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Dagens fokus")
+                    Text("Dagens signalbild")
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                     Text(health.insight)
