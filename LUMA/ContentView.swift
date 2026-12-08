@@ -939,8 +939,6 @@ struct TrendsView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("KORTSIKTIG UTVECKLING · 14 DAGAR")
-                baselineLine(title: "HRV", value: health.hrvTrendText)
-                baselineLine(title: "VILOPULS", value: health.restingHeartRateTrendText)
                 Text("KORTSIKTIGT · 14 DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.3)
