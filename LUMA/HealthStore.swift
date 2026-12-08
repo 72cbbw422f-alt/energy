@@ -485,7 +485,7 @@ final class HealthStore: ObservableObject {
 
         let hrvDays = hrvBaselineHistory.count
         let restingDays = restingBaselineHistory.count
-        let minimumDays = BodyBatteryModelV1.minimumBaselineDays
+        let minimumDays = BodyBatteryModelV1.minimumHistoryDays
         let hrvReady = BodyBatteryModelV1.hasSufficientHistory(completedDays: hrvDays)
         let restingReady = BodyBatteryModelV1.hasSufficientHistory(completedDays: restingDays)
 
