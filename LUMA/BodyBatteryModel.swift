@@ -69,7 +69,6 @@ enum SleepClockAggregation {
         let rounded = Int(median.rounded())
         return ((rounded % (24 * 60)) + (24 * 60)) % (24 * 60)
     }
-}
 
     /// Robust clock-time variability using median absolute deviation (MAD).
     /// Values are unwrapped around midnight before calculating distance so
