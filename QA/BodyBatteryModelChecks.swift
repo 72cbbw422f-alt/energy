@@ -358,6 +358,44 @@ struct BodyBatteryModelChecks {
             "Opposing signals receive a neutral user-facing explanation",
             opposing.relationshipSummary == "HRV och vilopuls avviker åt olika håll jämfört med sina personliga medianer."
         )
+        check(
+            "One-signal relationship summary explains missing resting heart-rate history",
+            independent.relationshipSummary == "HRV kan jämföras med din personliga median. Vilopuls saknar tillräckligt underlag."
+        )
+        let restingOnly = BodyBatteryModelV1.assess(
+            hrvHistory: [],
+            hrvLatest: nil,
+            restingHeartRateHistory: history,
+            restingHeartRateLatest: latest,
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "Resting-heart-rate-only relationship summary does not imply an HRV comparison",
+            restingOnly.relationshipSummary == "Vilopuls kan jämföras med din personliga median. HRV saknar tillräckligt underlag."
+        )
+        let noComparableSignals = BodyBatteryModelV1.assess(
+            hrvHistory: [], hrvLatest: nil,
+            restingHeartRateHistory: [], restingHeartRateLatest: nil,
+            now: now, calendar: calendar
+        )
+        check(
+            "Missing signals produce an explicit no-comparison summary",
+            noComparableSignals.relationshipSummary == "Det finns ännu inte tillräckligt med jämförbara personliga mätvärden."
+        )
+        let oneAtMedian = BodyBatteryModelV1.assess(
+            hrvHistory: history,
+            hrvLatest: LatestQuantityReading(value: 56.5, date: latestDate),
+            restingHeartRateHistory: history,
+            restingHeartRateLatest: LatestQuantityReading(value: 52, date: latestDate),
+            now: now,
+            calendar: calendar
+        )
+        check(
+            "A signal at its personal median is described without directional bias",
+            oneAtMedian.signalRelationship == .oneAtPersonalMedian &&
+            oneAtMedian.relationshipSummary == "En signal ligger vid sin personliga median medan den andra avviker."
+        )
 
         let bothAbove = BodyBatteryModelV1.assess(
             hrvHistory: history,
