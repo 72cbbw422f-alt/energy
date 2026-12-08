@@ -48,6 +48,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var restingHeartRateFreshnessText = "Ingen aktuell mätning"
     @Published private(set) var hrvHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
+    @Published private(set) var hrvLongHistory: [RecoveryHistoryPoint] = []
+    @Published private(set) var restingHeartRateLongHistory: [RecoveryHistoryPoint] = []
     @Published private(set) var hrvHistoryUnavailable = false
     @Published private(set) var restingHeartRateHistoryUnavailable = false
     @Published private(set) var hrvBaselineText = "Personlig baslinje byggs"
@@ -377,6 +379,9 @@ final class HealthStore: ObservableObject {
         let restingBaselineHistory = results.3.filter { $0.date >= baselineStart && $0.date < recoveryToday }
         hrvHistory = results.2.filter { $0.date >= chartStart }
         restingHeartRateHistory = results.3.filter { $0.date >= chartStart }
+        let longChartStart = recoveryCalendar.date(byAdding: .day, value: -89, to: recoveryToday) ?? baselineStart
+        hrvLongHistory = results.2.filter { $0.date >= longChartStart }
+        restingHeartRateLongHistory = results.3.filter { $0.date >= longChartStart }
 
         // Trend compares two adjacent seven-day windows and requires at least
         // four observed days in each. It reports direction, not a score.

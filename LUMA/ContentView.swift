@@ -937,6 +937,19 @@ struct TrendsView: View {
             RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
             RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
+            VStack(alignment: .leading, spacing: 13) {
+                sectionEyebrow("LÅNGSIKTIG HISTORIK · 90 DAGAR")
+                Text("En längre vy gör det lättare att se om förändringar håller i sig över tid. Endast registrerade dagar får en stapel.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(LumaPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                RecoveryHistoryBars(title: "HRV · 90 DAGAR", points: health.hrvLongHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable, days: 90)
+                RecoveryHistoryBars(title: "VILOPULS · 90 DAGAR", points: health.restingHeartRateLongHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable, days: 90)
+            }
+            .padding(18)
+            .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.08), lineWidth: 1))
+
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("KORTSIKTIG UTVECKLING · 14 DAGAR")
                 Text("KORTSIKTIGT · 14 DAGAR")
@@ -1079,12 +1092,14 @@ struct RecoveryHistoryBars: View {
     let tint: Color
     let unit: String
     var historyUnavailable = false
+    var days: Int = 30
 
     private var visibleDates: [Date] {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
-        return (0..<30).compactMap { offset in
-            calendar.date(byAdding: .day, value: -(29 - offset), to: today)
+        let count = min(90, max(1, days))
+        return (0..<count).compactMap { offset in
+            calendar.date(byAdding: .day, value: -(count - 1 - offset), to: today)
         }
     }
 
@@ -1145,7 +1160,7 @@ struct RecoveryHistoryBars: View {
                     .tracking(1.5)
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
-                Text(historyUnavailable ? "HÄMTNING MISSLYCKADES" : "\(validValues.count)/30 DAGAR")
+                Text(historyUnavailable ? "HÄMTNING MISSLYCKADES" : "\(validValues.count)/\(visibleDates.count) DAGAR")
                     .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(historyUnavailable ? LumaPalette.gold : LumaPalette.muted)
             }
