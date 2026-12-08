@@ -805,10 +805,11 @@ struct RecoveryView: View {
                             .foregroundStyle(LumaPalette.muted)
                     }
                 }
-                Text("Ingen sammanvägd återhämtningspoäng visas ännu.")
+                Text("\(health.recoveryText). Ingen sammanvägd återhämtningspoäng visas ännu.")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(LumaPalette.muted)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)

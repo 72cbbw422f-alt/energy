@@ -483,11 +483,25 @@ final class HealthStore: ObservableObject {
             ? "\(recoveryMessageBase) Hämtningen misslyckades för: \(failedHistorySignals.joined(separator: " och "))."
             : recoveryMessageBase
 
-        insight = hasRecovery || sleepSession != nil
-            ? "Dina hälsosignaler är anslutna. LUMA samlar in en sammanhängande historik innan ett meningsfullt energivärde kan beräknas."
-            : anyRecoveryHistoryFailed
-                ? "LUMA kunde inte hämta all återhämtningshistorik från Apple Hälsa. Försök uppdatera igen."
-                : "LUMA är redo. Ge åtkomst till Apple Hälsa och använd din Apple Watch för att börja bygga din personliga hälsobild."
+        let hrvDaysForInsight = hrvBaselineHistory.count
+        let restingDaysForInsight = restingBaselineHistory.count
+        let requiredDaysForInsight = BodyBatteryModelV1.minimumHistoryDays
+        let hrvReadyForInsight = BodyBatteryModelV1.hasSufficientHistory(completedDays: hrvDaysForInsight)
+        let restingReadyForInsight = BodyBatteryModelV1.hasSufficientHistory(completedDays: restingDaysForInsight)
+
+        if anyRecoveryHistoryFailed {
+            insight = "Återhämtningshistoriken kunde inte hämtas helt från Apple Hälsa. Kontrollera anslutningen och försök uppdatera igen."
+        } else if hrvReadyForInsight && restingReadyForInsight {
+            insight = "Både HRV och vilopuls har minst \(requiredDaysForInsight) registrerade dagar. LUMA jämför nu signalerna med dina personliga referensvärden."
+        } else if hrvReadyForInsight {
+            insight = "HRV har tillräcklig historik. Vilopuls har \(min(restingDaysForInsight, requiredDaysForInsight)) av \(requiredDaysForInsight) dagar och behöver mer underlag."
+        } else if restingReadyForInsight {
+            insight = "Vilopulsen har tillräcklig historik. HRV har \(min(hrvDaysForInsight, requiredDaysForInsight)) av \(requiredDaysForInsight) dagar och behöver mer underlag."
+        } else if hasRecovery || sleepSession != nil {
+            insight = "Din hälsodata är ansluten. Personliga jämförelser byggs upp: HRV \(min(hrvDaysForInsight, requiredDaysForInsight))/\(requiredDaysForInsight) dagar · vilopuls \(min(restingDaysForInsight, requiredDaysForInsight))/\(requiredDaysForInsight) dagar."
+        } else {
+            insight = "LUMA väntar på hälsodata. Anslut Apple Hälsa och registrera sömn och hjärtmätningar för att börja bygga din personliga historik."
+        }
 
         // Every query-error path records its diagnostic on MainActor before
         // resuming its continuation, so no scheduling yield is needed here.
