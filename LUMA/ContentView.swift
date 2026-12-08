@@ -1238,6 +1238,12 @@ struct LumaSettingsView: View {
     @AppStorage("luma.morningEnabled") private var morningEnabled = true
     @AppStorage("luma.afternoonEnabled") private var afternoonEnabled = false
     @AppStorage("luma.eveningEnabled") private var eveningEnabled = true
+    @AppStorage("luma.morningHour") private var morningHour = 7
+    @AppStorage("luma.morningMinute") private var morningMinute = 0
+    @AppStorage("luma.afternoonHour") private var afternoonHour = 14
+    @AppStorage("luma.afternoonMinute") private var afternoonMinute = 0
+    @AppStorage("luma.eveningHour") private var eveningHour = 21
+    @AppStorage("luma.eveningMinute") private var eveningMinute = 0
     @State private var permissionMessage = "Aviseringar är frivilliga och kan ändras när du vill."
     @State private var isSaving = false
     @State private var isRequestingHealthAccess = false
@@ -1266,21 +1272,21 @@ struct LumaSettingsView: View {
                             notificationRow(
                                 title: "Morgonrapport",
                                 detail: "Sömn och nattens återhämtning",
-                                time: "07:00",
+                                time: notificationTime(hour: $morningHour, minute: $morningMinute),
                                 symbol: "sunrise.fill",
                                 isOn: $morningEnabled
                             )
                             notificationRow(
                                 title: "Eftermiddagskoll",
                                 detail: "En kort avstämning av dagen",
-                                time: "14:00",
+                                time: notificationTime(hour: $afternoonHour, minute: $afternoonMinute),
                                 symbol: "sun.max.fill",
                                 isOn: $afternoonEnabled
                             )
                             notificationRow(
                                 title: "Kvällsreflektion",
                                 detail: "Dagens belastning och nedvarvning",
-                                time: "21:00",
+                                time: notificationTime(hour: $eveningHour, minute: $eveningMinute),
                                 symbol: "moon.stars.fill",
                                 isOn: $eveningEnabled
                             )
@@ -1410,10 +1416,30 @@ struct LumaSettingsView: View {
         .preferredColorScheme(.dark)
     }
 
+    private func notificationTime(hour: Binding<Int>, minute: Binding<Int>) -> Binding<Date> {
+        Binding(
+            get: { notificationDate(hour: hour.wrappedValue, minute: minute.wrappedValue) },
+            set: { selectedDate in
+                let components = Calendar.current.dateComponents([.hour, .minute], from: selectedDate)
+                hour.wrappedValue = components.hour ?? hour.wrappedValue
+                minute.wrappedValue = components.minute ?? minute.wrappedValue
+            }
+        )
+    }
+
+    private func notificationDate(hour: Int, minute: Int) -> Date {
+        Calendar.current.date(
+            bySettingHour: min(max(hour, 0), 23),
+            minute: min(max(minute, 0), 59),
+            second: 0,
+            of: .now
+        ) ?? .now
+    }
+
     private func notificationRow(
         title: String,
         detail: String,
-        time: String,
+        time: Binding<Date>,
         symbol: String,
         isOn: Binding<Bool>
     ) -> some View {
@@ -1435,9 +1461,11 @@ struct LumaSettingsView: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 6) {
-                Text(time)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(LumaPalette.gold)
+                DatePicker(title, selection: time, displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .tint(LumaPalette.gold)
+                    .environment(\.locale, Locale(identifier: "sv_SE"))
                 Toggle(title, isOn: isOn)
                     .labelsHidden()
                     .tint(LumaPalette.amber)
@@ -1473,23 +1501,21 @@ struct LumaSettingsView: View {
             // Adding a request with an existing identifier replaces that request.
             // Keep the previous schedule intact until every enabled replacement
             // has been accepted; remove disabled reminders only after that succeeds.
-            let schedules: [(Bool, Int, Int, String, String, String)] = [
-                (morningEnabled, 7, 0, "God morgon", "Din sömn och nattens återhämtning finns redo i LUMA.", "luma.morning"),
-                (afternoonEnabled, 14, 0, "Dags för en avstämning", "Ta en kort stund och känn efter hur dagen utvecklas.", "luma.afternoon"),
-                (eveningEnabled, 21, 0, "Dags att varva ner", "Summera dagen och ge plats för återhämtning.", "luma.evening")
+            let schedules: [(Bool, Date, String, String, String)] = [
+                (morningEnabled, notificationDate(hour: morningHour, minute: morningMinute), "God morgon", "Din sömn och nattens återhämtning finns redo i LUMA.", "luma.morning"),
+                (afternoonEnabled, notificationDate(hour: afternoonHour, minute: afternoonMinute), "Dags för en avstämning", "Ta en kort stund och känn efter hur dagen utvecklas.", "luma.afternoon"),
+                (eveningEnabled, notificationDate(hour: eveningHour, minute: eveningMinute), "Dags att varva ner", "Summera dagen och ge plats för återhämtning.", "luma.evening")
             ]
-            for (enabled, hour, minute, title, body, identifier) in schedules where enabled {
+            for (enabled, date, title, body, identifier) in schedules where enabled {
                 let content = UNMutableNotificationContent()
                 content.title = title
                 content.body = body
                 content.sound = .default
-                var components = DateComponents()
-                components.hour = hour
-                components.minute = minute
+                let components = Calendar.current.dateComponents([.hour, .minute], from: date)
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
                 try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
             }
-            let disabledIdentifiers = schedules.filter { !$0.0 }.map { $0.5 }
+            let disabledIdentifiers = schedules.filter { !$0.0 }.map { $0.4 }
             center.removePendingNotificationRequests(withIdentifiers: disabledIdentifiers)
             permissionMessage = enabledCount == 0
                 ? "Alla aviseringar är avstängda. Inga nya påminnelser kommer att skickas."
