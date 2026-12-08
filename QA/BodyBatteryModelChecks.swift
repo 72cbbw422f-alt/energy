@@ -30,6 +30,18 @@ struct BodyBatteryModelChecks {
             "Sleep clock aggregation returns nil without valid times",
             SleepClockAggregation.typicalMinuteOfDay(from: [-1, 24 * 60]) == nil
         )
+        check(
+            "Sleep clock variability treats midnight crossings as adjacent",
+            SleepClockAggregation.medianAbsoluteDeviationMinutes(from: [23 * 60 + 50, 0, 10]) == 10
+        )
+        check(
+            "Sleep clock variability rejects fewer than three nights",
+            SleepClockAggregation.medianAbsoluteDeviationMinutes(from: [23 * 60 + 50, 10]) == nil
+        )
+        check(
+            "Sleep clock variability ignores invalid clock values",
+            SleepClockAggregation.medianAbsoluteDeviationMinutes(from: [-1, 25 * 60, 7 * 60, 7 * 60 + 10, 7 * 60 + 20]) == 10
+        )
 
 
         let overflowingPrincipalSession = [[

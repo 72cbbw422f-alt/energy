@@ -40,6 +40,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var typicalBedtimeText = "—"
     @Published private(set) var typicalWakeTimeText = "—"
     @Published private(set) var sleepRegularityDetail = "Sömnrytmen byggs upp från registrerade nätter."
+    @Published private(set) var sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
     @Published private(set) var sleepStageSummary = "Sömnstadier visas när Apple Hälsa har tillgängliga registreringar."
     @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
     @Published private(set) var hrvText = "—"
@@ -753,6 +754,19 @@ final class HealthStore: ObservableObject {
                     return date.formatted(date: .omitted, time: .shortened)
                 }
 
+                let bedtimeMAD = SleepClockAggregation.medianAbsoluteDeviationMinutes(from: bedMinutes)
+                let wakeTimeMAD = SleepClockAggregation.medianAbsoluteDeviationMinutes(from: wakeMinutes)
+                let variabilityParts = [
+                    bedtimeMAD.map { "läggtid ±\($0) min" },
+                    wakeTimeMAD.map { "uppvaknande ±\($0) min" }
+                ].compactMap { $0 }
+                let variability = variabilityParts.isEmpty
+                    ? "Variation kräver minst tre giltiga nätter."
+                    : "Median absolut avvikelse (MAD): " + variabilityParts.joined(separator: " · ")
+
+                Task { @MainActor [weak self] in
+                    self?.sleepRegularityVariabilityText = variability
+                }
                 continuation.resume(returning: (
                     clockText(typicalBedtime),
                     clockText(typicalWakeTime),

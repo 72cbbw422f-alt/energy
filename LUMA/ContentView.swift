@@ -537,7 +537,10 @@ struct SleepView: View {
                 Text(health.sleepRegularityDetail)
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.78))
-                Text("Baserat på medianen för registrerade huvudsömnpass. Kortare tupplurar är exkluderade.")
+                Text(health.sleepRegularityVariabilityText)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(LumaPalette.gold)
+                Text("MAD visar den typiska avvikelsen från medianen och är robust mot enstaka avvikande nätter. Minst tre registrerade huvudsömnpass krävs.")
                     .font(.system(size: 10))
                     .foregroundStyle(LumaPalette.muted)
             }

@@ -71,6 +71,23 @@ enum SleepClockAggregation {
     }
 }
 
+    /// Robust clock-time variability using median absolute deviation (MAD).
+    /// Values are unwrapped around midnight before calculating distance so
+    /// 23:55 and 00:05 are treated as ten minutes apart, not almost 24 hours.
+    static func medianAbsoluteDeviationMinutes(from minuteValues: [Int]) -> Int? {
+        let valid = minuteValues.filter { (0..<(24 * 60)).contains($0) }
+        guard valid.count >= 3 else { return nil }
+        let unwrapped = valid.map {
+            Double($0 < 12 * 60 ? $0 + 24 * 60 : $0)
+        }.sorted()
+        let center = MedianStatistics.median(ofSorted: unwrapped)
+        let deviations = unwrapped.map { abs($0 - center) }.sorted()
+        let mad = MedianStatistics.median(ofSorted: deviations)
+        guard mad.isFinite, mad >= 0, mad < Double(Int.max) else { return nil }
+        return Int(mad.rounded())
+    }
+}
+
 struct SleepInterval {
     let start: Date
     let end: Date
