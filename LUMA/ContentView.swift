@@ -646,10 +646,10 @@ struct SleepHistoryBars: View {
                             if visibleDayCount <= 14 {
                                 Text(formattedHours(value))
                                     .font(.system(size: 8, weight: .medium, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(LumaPalette.gold)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
                             }
-                                .foregroundStyle(LumaPalette.gold)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
                         } else {
                             Text("—")
                                 .font(.system(size: 8, weight: .medium))
