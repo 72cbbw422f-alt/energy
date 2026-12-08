@@ -181,7 +181,8 @@ struct HomeView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 22)
                 }
-                .safeAreaPadding(.top, 8)
+                .safeAreaPadding(.top, 28)
+                .safeAreaPadding(.bottom, 76)
             }
             .background(LumaPalette.background)
         }
@@ -198,9 +199,14 @@ struct HomeView: View {
                     .foregroundStyle(health.bodyBattery == nil ? LumaPalette.gold : LumaPalette.teal)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(health.bodyBattery == nil ? "Personlig återhämtning byggs upp" :
-                        (health.bodyBattery ?? 0) >= 75 ? "Hög återhämtning" :
-                        (health.bodyBattery ?? 0) >= 45 ? "Återhämtning pågår" : "Prioritera återhämtning")
+                Text(health.bodyBattery == nil
+                        ? (health.recoveryText == "Personliga referensvärden tillgängliga"
+                            ? "Personliga referensvärden tillgängliga"
+                            : health.recoveryText == "Delvis personligt referensvärde tillgängligt"
+                                ? "Personlig jämförelse delvis klar"
+                                : "Personlig återhämtning byggs upp")
+                        : (health.bodyBattery ?? 0) >= 75 ? "Hög återhämtning" :
+                            (health.bodyBattery ?? 0) >= 45 ? "Återhämtning pågår" : "Prioritera återhämtning")
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
