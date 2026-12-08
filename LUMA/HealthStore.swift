@@ -279,6 +279,7 @@ final class HealthStore: ObservableObject {
         // Keep 91 calendar dates (90 completed dates plus today) so long-range
         // sleep charts and 30-day associations use the same source history.
         let history = await sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
+        sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
         let regularity = await sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
