@@ -61,6 +61,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepRestingHeartRateAssociationText = "För få matchande dagar"
     @Published private(set) var hrvTrendText = "Trend byggs upp från registrerade dagar."
     @Published private(set) var restingHeartRateTrendText = "Trend byggs upp från registrerade dagar."
+    @Published private(set) var hrvLongTrendText = "90-dagars trend byggs upp från registrerade dagar."
+    @Published private(set) var restingHeartRateLongTrendText = "90-dagars trend byggs upp från registrerade dagar."
     @Published private(set) var recoveryText = "Väntar på hälsodata"
     @Published private(set) var insight = "Anslut Apple Hälsa för att börja bygga din personliga bild av sömn, återhämtning och energi."
     @Published private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
@@ -277,8 +279,8 @@ final class HealthStore: ObservableObject {
         let regularity = await sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
-        async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
-        async let restingHistorySamples = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 31, referenceDate: refreshNow, calendar: refreshCalendar)
+        async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
+        async let restingHistorySamples = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
         let results = await (hrv, resting, hrvHistorySamples, restingHistorySamples)
         // Keep transport failures distinct from a successful query with no samples.
         sleepHistoryUnavailable = failedHealthQueries.contains("sleep history")
@@ -394,6 +396,12 @@ final class HealthStore: ObservableObject {
         restingHeartRateTrendText = restingHistoryFailed
             ? "Vilopulsens trenddata kunde inte hämtas från Apple Hälsa."
             : trendDescription(restingTrend)
+        hrvLongTrendText = hrvHistoryFailed
+            ? "HRV:s 90-dagars historik kunde inte hämtas."
+            : longRangeTrendDescription(history: results.2, now: refreshNow, calendar: refreshCalendar, unit: "ms")
+        restingHeartRateLongTrendText = restingHistoryFailed
+            ? "Vilopulsens 90-dagars historik kunde inte hämtas."
+            : longRangeTrendDescription(history: results.3, now: refreshNow, calendar: refreshCalendar, unit: "bpm")
 
         let sleepPairInputs = history.compactMap { day -> SleepRecoverySleepDay? in
             guard let duration = day.asleepDuration else { return nil }
@@ -769,6 +777,48 @@ final class HealthStore: ObservableObject {
         case .invalidMeasurement:
             return "Underlaget kan inte jämföras"
         }
+    }
+
+
+    /// Compares the median of the most recent 30 completed days with the
+    /// preceding 30 completed days. Requires at least 10 observed days in
+    /// each window; missing days are never treated as zero.
+    private func longRangeTrendDescription(
+        history: [RecoveryHistoryPoint],
+        now: Date,
+        calendar: Calendar,
+        unit: String
+    ) -> String {
+        let today = calendar.startOfDay(for: now)
+        guard let recentStart = calendar.date(byAdding: .day, value: -30, to: today),
+              let earlierStart = calendar.date(byAdding: .day, value: -60, to: today) else {
+            return "90-dagars jämförelse kunde inte beräknas."
+        }
+        let recent = history.filter { $0.date >= recentStart && $0.date < today && $0.value.isFinite && $0.value > 0 }.map(\.value).sorted()
+        let earlier = history.filter { $0.date >= earlierStart && $0.date < recentStart && $0.value.isFinite && $0.value > 0 }.map(\.value).sorted()
+        guard recent.count >= 10, earlier.count >= 10 else {
+            return "För få registrerade dagar · \(earlier.count)/30 tidigare och \(recent.count)/30 senaste."
+        }
+        func median(_ values: [Double]) -> Double {
+            let middle = values.count / 2
+            return values.count.isMultiple(of: 2)
+                ? values[middle - 1] / 2 + values[middle] / 2
+                : values[middle]
+        }
+        let previousMedian = median(earlier)
+        let currentMedian = median(recent)
+        guard previousMedian.isFinite, previousMedian > 0,
+              currentMedian.isFinite else {
+            return "90-dagars jämförelse kunde inte beräknas."
+        }
+        let difference = currentMedian - previousMedian
+        let percentage = abs(difference / previousMedian) * 100
+        let rounded = roundedInteger(percentage) ?? 0
+        if abs(difference) < max(previousMedian * 0.02, 0.01) {
+            return "Stabilt · medianen är ungefär oförändrad mellan perioderna (\(roundedInteger(previousMedian) ?? 0) \(unit))."
+        }
+        let direction = difference > 0 ? "högre" : "lägre"
+        return "\(rounded)% \(direction) än föregående 30 dagar · median \(roundedInteger(currentMedian) ?? 0) \(unit) mot \(roundedInteger(previousMedian) ?? 0) \(unit)."
     }
 
     private func trendDescription(_ assessment: RecoveryTrendAssessment) -> String {
