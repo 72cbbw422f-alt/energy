@@ -281,6 +281,7 @@ final class HealthStore: ObservableObject {
         let history = await sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
         sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
         let regularity = await sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
+        sleepRegularityVariabilityText = regularity.variability
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
         async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
@@ -676,16 +677,16 @@ final class HealthStore: ObservableObject {
 
     /// Estimates typical sleep timing from complete, deduplicated sleep sessions.
     /// Bedtimes are normalized across midnight before taking the median.
-    private func sleepRegularity(days: Int, referenceDate: Date, calendar: Calendar) async -> (bedtime: String, wakeTime: String, detail: String) {
+    private func sleepRegularity(days: Int, referenceDate: Date, calendar: Calendar) async -> (bedtime: String, wakeTime: String, detail: String, variability: String) {
         let queryGeneration = activeRefreshGeneration
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
-            return ("—", "—", "Sömntider är inte tillgängliga.")
+            return ("—", "—", "Sömntider är inte tillgängliga.", "Variation visas när minst tre nätter finns.")
         }
         let queryNow = referenceDate
         guard days > 0, queryNow.timeIntervalSince1970.isFinite,
               let queryStart = calendar.date(byAdding: .day, value: -days, to: queryNow),
               queryStart.timeIntervalSince1970.isFinite else {
-            return ("—", "—", "Sömnfönstret kunde inte beräknas.")
+            return ("—", "—", "Sömnfönstret kunde inte beräknas.", "Variation kunde inte beräknas.")
         }
         let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: queryNow)
         return await withCheckedContinuation { continuation in
@@ -696,7 +697,7 @@ final class HealthStore: ObservableObject {
                     // before the MainActor diagnostic task had executed.
                     Task { @MainActor [weak self] in
                         self?.recordHealthQueryFailure("sleep regularity", generation: queryGeneration)
-                        continuation.resume(returning: ("—", "—", "Sömntider kunde inte hämtas från Apple Hälsa."))
+                        continuation.resume(returning: ("—", "—", "Sömntider kunde inte hämtas från Apple Hälsa.", "Variation kunde inte hämtas."))
                     }
                     return
                 }
@@ -722,7 +723,7 @@ final class HealthStore: ObservableObject {
                 ).filter { $0.end >= queryStart }
 
                 guard mainSessions.count >= 3 else {
-                    continuation.resume(returning: ("—", "—", "\(mainSessions.count)/3 nätter · mönster byggs upp"))
+                    continuation.resume(returning: ("—", "—", "\(mainSessions.count)/3 nätter · mönster byggs upp", "Variation visas när minst tre nätter finns."))
                     return
                 }
 
@@ -740,7 +741,7 @@ final class HealthStore: ObservableObject {
                 }
                 guard let typicalBedtime = SleepClockAggregation.typicalMinuteOfDay(from: bedMinutes),
                       let typicalWakeTime = SleepClockAggregation.typicalMinuteOfDay(from: wakeMinutes) else {
-                    continuation.resume(returning: ("—", "—", "För få giltiga sömntider för att beräkna ett mönster."))
+                    continuation.resume(returning: ("—", "—", "För få giltiga sömntider för att beräkna ett mönster.", "Variation kräver minst tre giltiga nätter."))
                     return
                 }
 
@@ -765,13 +766,11 @@ final class HealthStore: ObservableObject {
                     ? "Variation kräver minst tre giltiga nätter."
                     : "Median absolut avvikelse (MAD): " + variabilityParts.joined(separator: " · ")
 
-                Task { @MainActor [weak self] in
-                    self?.sleepRegularityVariabilityText = variability
-                }
                 continuation.resume(returning: (
                     clockText(typicalBedtime),
                     clockText(typicalWakeTime),
-                    "Median för läggtid och uppvaknande från \(mainSessions.count) registrerade nätter · senaste \(days) dagarna"
+                    "Median för läggtid och uppvaknande från \(mainSessions.count) registrerade nätter · senaste \(days) dagarna",
+                    variability
                 ))
             }
             store.execute(query)
