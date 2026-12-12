@@ -808,12 +808,15 @@ final class HealthStore: ObservableObject {
         calendar: Calendar,
         unit: String
     ) -> String {
-        let today = calendar.startOfDay(for: now)
-        guard let recentStart = calendar.date(byAdding: .day, value: -30, to: today),
-              let earlierStart = calendar.date(byAdding: .day, value: -60, to: today) else {
+        guard now.timeIntervalSince1970.isFinite else {
             return "60-dagars jämförelse kunde inte beräknas."
         }
-        guard now.timeIntervalSince1970.isFinite else {
+        let today = calendar.startOfDay(for: now)
+        guard today.timeIntervalSince1970.isFinite,
+              let recentStart = calendar.date(byAdding: .day, value: -30, to: today),
+              let earlierStart = calendar.date(byAdding: .day, value: -60, to: today),
+              recentStart.timeIntervalSince1970.isFinite,
+              earlierStart.timeIntervalSince1970.isFinite else {
             return "60-dagars jämförelse kunde inte beräknas."
         }
         // Count observed calendar days, not raw samples. Duplicate HealthKit
@@ -844,12 +847,18 @@ final class HealthStore: ObservableObject {
         }
         let difference = currentMedian - previousMedian
         let percentage = abs(difference / previousMedian) * 100
-        let rounded = roundedInteger(percentage) ?? 0
+        guard difference.isFinite,
+              percentage.isFinite,
+              let rounded = roundedInteger(percentage),
+              let previousDisplay = roundedInteger(previousMedian),
+              let currentDisplay = roundedInteger(currentMedian) else {
+            return "60-dagars jämförelse kunde inte beräknas."
+        }
         if abs(difference) < max(previousMedian * 0.02, 0.01) {
-            return "Stabilt · medianen är ungefär oförändrad mellan perioderna (\(roundedInteger(previousMedian) ?? 0) \(unit))."
+            return "Stabilt · medianen är ungefär oförändrad mellan perioderna (\(previousDisplay) \(unit))."
         }
         let direction = difference > 0 ? "högre" : "lägre"
-        return "\(rounded)% \(direction) än föregående 30 dagar · median \(roundedInteger(currentMedian) ?? 0) \(unit) mot \(roundedInteger(previousMedian) ?? 0) \(unit)."
+        return "\(rounded)% \(direction) än föregående 30 dagar · median \(currentDisplay) \(unit) mot \(previousDisplay) \(unit)."
     }
 
     private func trendDescription(_ assessment: RecoveryTrendAssessment) -> String {
