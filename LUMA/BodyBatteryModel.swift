@@ -14,6 +14,35 @@ enum MedianStatistics {
     }
 }
 
+/// Collapses recovery samples to one median per observed local calendar day.
+enum DailyRecoveryAggregation {
+    static func medians(
+        from history: [RecoveryHistoryPoint],
+        startingAt start: Date,
+        endingBefore end: Date,
+        now: Date,
+        calendar: Calendar
+    ) -> [Double] {
+        guard start.timeIntervalSince1970.isFinite,
+              end.timeIntervalSince1970.isFinite,
+              now.timeIntervalSince1970.isFinite,
+              start < end else { return [] }
+        let valid = history.filter {
+            $0.date.timeIntervalSince1970.isFinite &&
+            $0.date >= start && $0.date < end &&
+            $0.date <= now && $0.value.isFinite && $0.value > 0
+        }
+        let grouped = Dictionary(grouping: valid) {
+            calendar.startOfDay(for: $0.date)
+        }
+        return grouped.values.compactMap { points in
+            let values = points.map(\.value).sorted()
+            guard !values.isEmpty else { return nil }
+            return MedianStatistics.median(ofSorted: values)
+        }.sorted()
+    }
+}
+
 /// Adds valid positive sleep durations without allowing an overflowing total
 /// to leak into session summaries or history aggregation.
 enum SleepDurationAggregation {

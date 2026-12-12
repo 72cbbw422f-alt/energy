@@ -9,6 +9,25 @@ struct BodyBatteryModelChecks {
 
         let anchor = date(2026, 1, 1, 12, calendar: calendar)
 
+        let dailyMedianHistory = [
+            RecoveryHistoryPoint(date: anchor, value: 100),
+            RecoveryHistoryPoint(date: anchor.addingTimeInterval(3600), value: 200),
+            RecoveryHistoryPoint(date: anchor.addingTimeInterval(86400), value: 50),
+            RecoveryHistoryPoint(date: anchor.addingTimeInterval(3 * 86400), value: 900),
+            RecoveryHistoryPoint(date: Date(timeIntervalSince1970: .nan), value: 700)
+        ]
+        let dailyMedians = DailyRecoveryAggregation.medians(
+            from: dailyMedianHistory,
+            startingAt: calendar.startOfDay(for: anchor),
+            endingBefore: calendar.date(byAdding: .day, value: 3, to: anchor)!,
+            now: calendar.date(byAdding: .day, value: 2, to: anchor)!,
+            calendar: calendar
+        )
+        check(
+            "Long-range recovery aggregation counts unique days and collapses duplicates to a median",
+            dailyMedians.count == 2 && dailyMedians[0] == 150 && dailyMedians[1] == 50
+        )
+
         check(
             "Even-sized median does not overflow for large finite values",
             MedianStatistics.median(of: [Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude]) == Double.greatestFiniteMagnitude
