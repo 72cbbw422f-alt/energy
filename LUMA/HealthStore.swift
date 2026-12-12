@@ -813,8 +813,32 @@ final class HealthStore: ObservableObject {
               let earlierStart = calendar.date(byAdding: .day, value: -60, to: today) else {
             return "90-dagars jämförelse kunde inte beräknas."
         }
-        let recent = history.filter { $0.date >= recentStart && $0.date < today && $0.value.isFinite && $0.value > 0 }.map(\.value).sorted()
-        let earlier = history.filter { $0.date >= earlierStart && $0.date < recentStart && $0.value.isFinite && $0.value > 0 }.map(\.value).sorted()
+        guard now.timeIntervalSince1970.isFinite else {
+            return "90-dagars jämförelse kunde inte beräknas."
+        }
+        // Count observed calendar days, not raw samples. Duplicate HealthKit
+        // records on one date are collapsed to a daily median so one busy
+        // source cannot overweight either 30-day comparison window.
+        func dailyMedians(from start: Date, until end: Date) -> [Double] {
+            let valid = history.filter {
+                $0.date.timeIntervalSince1970.isFinite &&
+                $0.date >= start && $0.date < end &&
+                $0.date <= now && $0.value.isFinite && $0.value > 0
+            }
+            let grouped = Dictionary(grouping: valid) {
+                calendar.startOfDay(for: $0.date)
+            }
+            return grouped.values.compactMap { points in
+                let values = points.map(\.value).sorted()
+                guard !values.isEmpty else { return nil }
+                let middle = values.count / 2
+                return values.count.isMultiple(of: 2)
+                    ? values[middle - 1] / 2 + values[middle] / 2
+                    : values[middle]
+            }.sorted()
+        }
+        let recent = dailyMedians(from: recentStart, until: today)
+        let earlier = dailyMedians(from: earlierStart, until: recentStart)
         guard recent.count >= 10, earlier.count >= 10 else {
             return "För få registrerade dagar · \(earlier.count)/30 tidigare och \(recent.count)/30 senaste."
         }
