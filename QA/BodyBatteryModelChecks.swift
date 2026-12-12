@@ -28,6 +28,46 @@ struct BodyBatteryModelChecks {
             dailyMedians.count == 2 && dailyMedians[0] == 150 && dailyMedians[1] == 50
         )
 
+        let reversedDailyMedians = DailyRecoveryAggregation.medians(
+            from: Array(dailyMedianHistory.reversed()),
+            startingAt: calendar.startOfDay(for: anchor),
+            endingBefore: calendar.date(byAdding: .day, value: 3, to: anchor)!,
+            now: calendar.date(byAdding: .day, value: 2, to: anchor)!,
+            calendar: calendar
+        )
+        check(
+            "Long-range recovery aggregation is independent of HealthKit sample order",
+            reversedDailyMedians == dailyMedians
+        )
+
+        let invalidDailyMedianHistory = dailyMedianHistory + [
+            RecoveryHistoryPoint(date: anchor.addingTimeInterval(2 * 86400), value: 0),
+            RecoveryHistoryPoint(date: anchor.addingTimeInterval(2 * 86400), value: -10),
+            RecoveryHistoryPoint(date: anchor.addingTimeInterval(2 * 86400), value: .infinity)
+        ]
+        let invalidFilteredDailyMedians = DailyRecoveryAggregation.medians(
+            from: invalidDailyMedianHistory,
+            startingAt: calendar.startOfDay(for: anchor),
+            endingBefore: calendar.date(byAdding: .day, value: 3, to: anchor)!,
+            now: calendar.date(byAdding: .day, value: 2, to: anchor)!,
+            calendar: calendar
+        )
+        check(
+            "Long-range recovery aggregation rejects zero, negative and infinite values",
+            invalidFilteredDailyMedians == dailyMedians
+        )
+
+        check(
+            "Long-range recovery aggregation rejects an invalid time window",
+            DailyRecoveryAggregation.medians(
+                from: dailyMedianHistory,
+                startingAt: Date(timeIntervalSince1970: .nan),
+                endingBefore: anchor,
+                now: now,
+                calendar: calendar
+            ).isEmpty
+        )
+
         check(
             "Even-sized median does not overflow for large finite values",
             MedianStatistics.median(of: [Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude]) == Double.greatestFiniteMagnitude
