@@ -117,10 +117,17 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 1)
 
-                        EnergyOrb(score: health.bodyBattery, statusText: health.recoveryText)
-                            .frame(height: 280)
-                            .padding(.top, -5)
-                            .padding(.bottom, -2)
+                        Button {
+                            selectedTab = 2
+                        } label: {
+                            EnergyOrb(score: health.bodyBattery, statusText: health.recoveryText)
+                                .frame(height: 280)
+                                .padding(.top, -5)
+                                .padding(.bottom, -2)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Öppna återhämtningsdetaljer")
+                        .accessibilityHint("Visar HRV, vilopuls och personlig historik")
 
                         recoveryStatus
 
