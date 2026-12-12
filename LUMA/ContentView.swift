@@ -250,13 +250,13 @@ struct HomeView: View {
                         .shadow(color: LumaPalette.amber.opacity(0.65), radius: 8)
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Dagens signalbild")
+                    Text("Så samspelar dina signaler")
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
-                    Text(health.insight)
+                    Text(health.recoveryRelationshipText)
                         .font(.system(size: 11, weight: .regular))
                         .foregroundStyle(.white.opacity(0.82))
-                        .lineLimit(4)
+                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 2)
