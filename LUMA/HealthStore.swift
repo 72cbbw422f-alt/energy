@@ -811,10 +811,10 @@ final class HealthStore: ObservableObject {
         let today = calendar.startOfDay(for: now)
         guard let recentStart = calendar.date(byAdding: .day, value: -30, to: today),
               let earlierStart = calendar.date(byAdding: .day, value: -60, to: today) else {
-            return "90-dagars jämförelse kunde inte beräknas."
+            return "60-dagars jämförelse kunde inte beräknas."
         }
         guard now.timeIntervalSince1970.isFinite else {
-            return "90-dagars jämförelse kunde inte beräknas."
+            return "60-dagars jämförelse kunde inte beräknas."
         }
         // Count observed calendar days, not raw samples. Duplicate HealthKit
         // records on one date are collapsed to a daily median.
@@ -840,7 +840,7 @@ final class HealthStore: ObservableObject {
         let currentMedian = median(recent)
         guard previousMedian.isFinite, previousMedian > 0,
               currentMedian.isFinite else {
-            return "90-dagars jämförelse kunde inte beräknas."
+            return "60-dagars jämförelse kunde inte beräknas."
         }
         let difference = currentMedian - previousMedian
         let percentage = abs(difference / previousMedian) * 100
