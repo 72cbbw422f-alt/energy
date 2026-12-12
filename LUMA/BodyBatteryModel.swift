@@ -60,25 +60,44 @@ enum SleepDurationAggregation {
 /// as a discontinuity. Times before noon are shifted into the following day
 /// before taking the median, then normalized back to minutes since midnight.
 enum SleepClockAggregation {
+    /// Rotates clock values to begin immediately after the largest gap on the
+    /// 24-hour circle. This keeps observations near any clock boundary together,
+    /// including midnight and noon for people with shifted sleep schedules.
+    private static func unwrappedClockMinutes(from minuteValues: [Int]) -> [Double] {
+        let sorted = minuteValues.filter { (0..<(24 * 60)).contains($0) }.sorted()
+        guard sorted.count > 1 else { return sorted.map(Double.init) }
+        let day = 24 * 60
+        var largestGap = -1
+        var cutIndex = 0
+        for index in sorted.indices {
+            let nextIndex = (index + 1) % sorted.count
+            let nextValue = nextIndex == 0 ? sorted[0] + day : sorted[nextIndex]
+            let gap = nextValue - sorted[index]
+            if gap > largestGap {
+                largestGap = gap
+                cutIndex = nextIndex
+            }
+        }
+        let rotated = Array(sorted[cutIndex...]) + Array(sorted[..<cutIndex])
+        return rotated.enumerated().map { index, value in
+            Double(value + (index < sorted.count - cutIndex ? 0 : day))
+        }
+    }
+
     static func typicalMinuteOfDay(from minuteValues: [Int]) -> Int? {
-        let valid = minuteValues.filter { (0..<(24 * 60)).contains($0) }
-        guard !valid.isEmpty else { return nil }
-        let unwrapped = valid.map { $0 < 12 * 60 ? Double($0 + 24 * 60) : Double($0) }.sorted()
+        let unwrapped = unwrappedClockMinutes(from: minuteValues)
+        guard !unwrapped.isEmpty else { return nil }
         let median = MedianStatistics.median(ofSorted: unwrapped)
         guard median.isFinite else { return nil }
         let rounded = Int(median.rounded())
         return ((rounded % (24 * 60)) + (24 * 60)) % (24 * 60)
     }
 
-    /// Robust clock-time variability using median absolute deviation (MAD).
-    /// Values are unwrapped around midnight before calculating distance so
-    /// 23:55 and 00:05 are treated as ten minutes apart, not almost 24 hours.
+    /// Robust clock-time variability using median absolute deviation (MAD)
+    /// after cutting the circular clock at its largest observation gap.
     static func medianAbsoluteDeviationMinutes(from minuteValues: [Int]) -> Int? {
-        let valid = minuteValues.filter { (0..<(24 * 60)).contains($0) }
-        guard valid.count >= 3 else { return nil }
-        let unwrapped = valid.map {
-            Double($0 < 12 * 60 ? $0 + 24 * 60 : $0)
-        }.sorted()
+        let unwrapped = unwrappedClockMinutes(from: minuteValues)
+        guard unwrapped.count >= 3 else { return nil }
         let center = MedianStatistics.median(ofSorted: unwrapped)
         let deviations = unwrapped.map { abs($0 - center) }.sorted()
         let mad = MedianStatistics.median(ofSorted: deviations)

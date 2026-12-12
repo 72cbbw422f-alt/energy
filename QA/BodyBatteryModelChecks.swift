@@ -35,6 +35,14 @@ struct BodyBatteryModelChecks {
             SleepClockAggregation.medianAbsoluteDeviationMinutes(from: [23 * 60 + 50, 0, 10]) == 10
         )
         check(
+            "Sleep clock median treats observations around noon as adjacent",
+            SleepClockAggregation.typicalMinuteOfDay(from: [11 * 60 + 50, 12 * 60, 12 * 60 + 10]) == 12 * 60
+        )
+        check(
+            "Sleep clock variability treats noon crossings as adjacent",
+            SleepClockAggregation.medianAbsoluteDeviationMinutes(from: [11 * 60 + 50, 12 * 60, 12 * 60 + 10]) == 10
+        )
+        check(
             "Sleep clock variability rejects fewer than three nights",
             SleepClockAggregation.medianAbsoluteDeviationMinutes(from: [23 * 60 + 50, 10]) == nil
         )
