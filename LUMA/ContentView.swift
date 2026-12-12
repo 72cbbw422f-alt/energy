@@ -617,18 +617,32 @@ struct SleepHistoryBars: View {
     let days: [SleepDaySummary]
     var visibleDayCount: Int = 7
 
+    private var calendar: Calendar { .current }
+
     private var visibleDates: [Date] {
-        let calendar = Calendar.current
         let count = min(90, max(1, visibleDayCount))
+        let today = calendar.startOfDay(for: .now)
         return (0..<count).compactMap { offset in
-            calendar.date(byAdding: .day, value: -(count - 1 - offset), to: calendar.startOfDay(for: .now))
+            calendar.date(byAdding: .day, value: -(count - 1 - offset), to: today)
+        }
+    }
+
+    // Normalize once per render instead of scanning the complete history for
+    // every bar. Keep the longest valid daily summary if an upstream source
+    // ever supplies duplicate records for the same local calendar date.
+    private var durationsByDay: [Date: TimeInterval] {
+        days.reduce(into: [:]) { result, day in
+            let timestamp = day.date.timeIntervalSince1970
+            guard timestamp.isFinite,
+                  let duration = day.asleepDuration,
+                  duration.isFinite, duration > 0 else { return }
+            let key = calendar.startOfDay(for: day.date)
+            result[key] = max(result[key] ?? 0, duration)
         }
     }
 
     private func duration(for date: Date) -> TimeInterval? {
-        guard let value = days.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) })?.asleepDuration,
-              value.isFinite, value > 0 else { return nil }
-        return value
+        durationsByDay[calendar.startOfDay(for: date)]
     }
 
     private var maximum: TimeInterval {
@@ -686,7 +700,7 @@ struct SleepHistoryBars: View {
                             .fill(value == nil ? Color.white.opacity(0.07) : LumaPalette.amber.opacity(0.9))
                             .frame(height: value.map { min(48, max(4, CGFloat($0 / maximum) * 48)) } ?? 3)
 
-                        if visibleDayCount <= 14 || (visibleDayCount <= 30 && Calendar.current.component(.day, from: date) % 5 == 0) {
+                        if visibleDayCount <= 14 || (visibleDayCount <= 30 && calendar.component(.day, from: date) % 5 == 0) {
                                 Text(visibleDayCount <= 14
                                     ? date.formatted(.dateTime.weekday(.narrow))
                                     : date.formatted(.dateTime.day()))
