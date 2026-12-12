@@ -51,6 +51,19 @@ struct BodyBatteryModelChecks {
             SleepClockAggregation.medianAbsoluteDeviationMinutes(from: [-1, 25 * 60, 7 * 60, 7 * 60 + 10, 7 * 60 + 20]) == 10
         )
 
+        let midnightClockSamples = [23 * 60 + 50, 0, 10, 6 * 60]
+        check(
+            "Sleep clock variability remains robust to one unusually shifted night",
+            SleepClockAggregation.medianAbsoluteDeviationMinutes(from: midnightClockSamples) == 10
+        )
+        check(
+            "Sleep clock aggregation is independent of sample order",
+            SleepClockAggregation.typicalMinuteOfDay(from: midnightClockSamples) ==
+                SleepClockAggregation.typicalMinuteOfDay(from: midnightClockSamples.reversed().map { $0 }) &&
+            SleepClockAggregation.medianAbsoluteDeviationMinutes(from: midnightClockSamples) ==
+                SleepClockAggregation.medianAbsoluteDeviationMinutes(from: midnightClockSamples.reversed().map { $0 })
+        )
+
 
         let overflowingPrincipalSession = [[
             SleepInterval(
