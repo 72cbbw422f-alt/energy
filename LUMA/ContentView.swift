@@ -627,9 +627,8 @@ struct SleepHistoryBars: View {
         }
     }
 
-    // Normalize once per render instead of scanning the complete history for
-    // every bar. Keep the longest valid daily summary if an upstream source
-    // ever supplies duplicate records for the same local calendar date.
+    // Build one local-day lookup for the complete chart render. Duplicate
+    // daily summaries resolve to the longest valid principal-sleep duration.
     private var durationsByDay: [Date: TimeInterval] {
         days.reduce(into: [:]) { result, day in
             let timestamp = day.date.timeIntervalSince1970
@@ -641,12 +640,8 @@ struct SleepHistoryBars: View {
         }
     }
 
-    private func duration(for date: Date) -> TimeInterval? {
-        durationsByDay[calendar.startOfDay(for: date)]
-    }
-
-    private var maximum: TimeInterval {
-        max(visibleDates.compactMap { duration(for: $0) }.max() ?? 1, 1)
+    private func duration(for date: Date, in lookup: [Date: TimeInterval]) -> TimeInterval? {
+        lookup[calendar.startOfDay(for: date)]
     }
 
     private func formattedDurationMinutes(_ value: TimeInterval) -> String {
@@ -661,26 +656,28 @@ struct SleepHistoryBars: View {
         return "\(Int(value / 3600))h"
     }
 
-    private var recordedCount: Int {
-        visibleDates.filter { duration(for: $0) != nil }.count
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let dates = visibleDates
+        let lookup = durationsByDay
+        let values = dates.map { duration(for: $0, in: lookup) }
+        let maximum = max(values.compactMap { $0 }.max() ?? 1, 1)
+        let recordedCount = values.compactMap { $0 }.count
+
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("SÖMN PER NATT · SENASTE \(visibleDates.count) DAGAR")
+                Text("SÖMN PER NATT · SENASTE \(dates.count) DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.4)
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
-                Text("\(recordedCount)/\(visibleDates.count) NÄTTER")
+                Text("\(recordedCount)/\(dates.count) NÄTTER")
                     .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(LumaPalette.muted)
             }
 
             HStack(alignment: .bottom, spacing: visibleDayCount > 30 ? 2 : 5) {
-                ForEach(visibleDates, id: \.self) { date in
-                    let value = duration(for: date)
+                ForEach(Array(dates.enumerated()), id: \.element) { index, date in
+                    let value = values[index]
                     VStack(spacing: 5) {
                         if let value {
                             if visibleDayCount <= 14 {
@@ -701,12 +698,12 @@ struct SleepHistoryBars: View {
                             .frame(height: value.map { min(48, max(4, CGFloat($0 / maximum) * 48)) } ?? 3)
 
                         if visibleDayCount <= 14 || (visibleDayCount <= 30 && calendar.component(.day, from: date) % 5 == 0) {
-                                Text(visibleDayCount <= 14
-                                    ? date.formatted(.dateTime.weekday(.narrow))
-                                    : date.formatted(.dateTime.day()))
-                                    .font(.system(size: 8, weight: .medium, design: .rounded))
-                                    .foregroundStyle(LumaPalette.muted)
-                            }
+                            Text(visibleDayCount <= 14
+                                ? date.formatted(.dateTime.weekday(.narrow))
+                                : date.formatted(.dateTime.day()))
+                                .font(.system(size: 8, weight: .medium, design: .rounded))
+                                .foregroundStyle(LumaPalette.muted)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .accessibilityElement(children: .ignore)
