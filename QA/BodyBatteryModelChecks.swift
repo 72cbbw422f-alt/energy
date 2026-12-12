@@ -678,6 +678,32 @@ struct BodyBatteryModelChecks {
             invalidReferenceTrend.change == nil
         )
 
+        // Calendar-day trend windows must remain seven local dates each
+        // when the reference period crosses the spring daylight-saving change.
+        var stockholmTrendCalendar = Calendar(identifier: .gregorian)
+        stockholmTrendCalendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let springTrendReference = date(2026, 4, 5, 12, calendar: stockholmTrendCalendar)
+        let springTrendHistory = (-14..<0).map { offset in
+            RecoveryHistoryPoint(
+                date: stockholmTrendCalendar.date(
+                    byAdding: .day, value: offset, to: springTrendReference
+                )!,
+                value: offset < -7 ? 50 : 60
+            )
+        }
+        let springTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: springTrendHistory,
+            through: springTrendReference, now: springTrendReference,
+            calendar: stockholmTrendCalendar
+        )
+        check(
+            "Seven-day trend windows preserve local calendar coverage across spring daylight-saving time",
+            springTrend.direction == .increased &&
+            springTrend.earlierDays == 7 &&
+            springTrend.recentDays == 7 &&
+            springTrend.change == 10
+        )
+
         let stageWindow = SleepInterval(start: anchor, end: anchor.addingTimeInterval(8 * 3600))
         let stageRecords = [
             SleepStageRecord(stage: "Core", start: anchor, end: anchor.addingTimeInterval(4 * 3600), sourceIdentifier: "overlap-heavy"),
