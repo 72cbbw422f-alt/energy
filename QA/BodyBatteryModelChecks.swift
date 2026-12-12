@@ -68,6 +68,36 @@ struct BodyBatteryModelChecks {
             ).isEmpty
         )
 
+        let sixtyDayHistory = (0..<60).map { offset in
+            RecoveryHistoryPoint(
+                date: calendar.date(byAdding: .day, value: offset - 60, to: anchor)!,
+                value: offset < 30 ? 100 : 120
+            )
+        } + [
+            RecoveryHistoryPoint(date: anchor.addingTimeInterval(3600), value: 999)
+        ]
+        let earlierThirtyDays = DailyRecoveryAggregation.medians(
+            from: sixtyDayHistory,
+            startingAt: calendar.date(byAdding: .day, value: -60, to: anchor)!,
+            endingBefore: calendar.date(byAdding: .day, value: -30, to: anchor)!,
+            now: anchor.addingTimeInterval(12 * 3600),
+            calendar: calendar
+        )
+        let recentThirtyDays = DailyRecoveryAggregation.medians(
+            from: sixtyDayHistory,
+            startingAt: calendar.date(byAdding: .day, value: -30, to: anchor)!,
+            endingBefore: anchor,
+            now: anchor.addingTimeInterval(12 * 3600),
+            calendar: calendar
+        )
+        check(
+            "Long-range comparison separates two complete 30-day windows",
+            earlierThirtyDays.count == 30 &&
+            recentThirtyDays.count == 30 &&
+            earlierThirtyDays.allSatisfy { $0 == 100 } &&
+            recentThirtyDays.allSatisfy { $0 == 120 }
+        )
+
         check(
             "Even-sized median does not overflow for large finite values",
             MedianStatistics.median(of: [Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude]) == Double.greatestFiniteMagnitude
