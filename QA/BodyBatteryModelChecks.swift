@@ -526,6 +526,38 @@ struct BodyBatteryModelChecks {
             (risingTrend.change ?? 0) > 0
         )
 
+        let shuffledTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: Array(history.reversed()),
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Two-week trend is independent of HealthKit sample order",
+            shuffledTrend.direction == risingTrend.direction &&
+            shuffledTrend.earlierDays == risingTrend.earlierDays &&
+            shuffledTrend.recentDays == risingTrend.recentDays &&
+            shuffledTrend.earlierMedian == risingTrend.earlierMedian &&
+            shuffledTrend.recentMedian == risingTrend.recentMedian &&
+            shuffledTrend.change == risingTrend.change
+        )
+
+        let trendWithInvalidValues = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN,
+            history: history + [
+                RecoveryHistoryPoint(date: history[0].date, value: 0),
+                RecoveryHistoryPoint(date: history[1].date, value: -1),
+                RecoveryHistoryPoint(date: history[2].date, value: .infinity),
+                RecoveryHistoryPoint(date: Date(timeIntervalSince1970: .nan), value: 999_999)
+            ],
+            through: latestDate, now: now, calendar: calendar
+        )
+        check(
+            "Zero, negative and non-finite samples cannot distort two-week trends",
+            trendWithInvalidValues.direction == risingTrend.direction &&
+            trendWithInvalidValues.earlierDays == risingTrend.earlierDays &&
+            trendWithInvalidValues.recentDays == risingTrend.recentDays &&
+            trendWithInvalidValues.change == risingTrend.change
+        )
+
         let futureReferenceTrend = BodyBatteryModelV1.assessTrend(
             signal: .hrvSDNN, history: history,
             through: now.addingTimeInterval(24 * 3600),
