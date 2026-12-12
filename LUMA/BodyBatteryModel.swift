@@ -35,11 +35,11 @@ enum DailyRecoveryAggregation {
         let grouped = Dictionary(grouping: valid) {
             calendar.startOfDay(for: $0.date)
         }
-        return grouped.values.compactMap { points in
-            let values = points.map(\.value).sorted()
-            guard !values.isEmpty else { return nil }
+        return grouped.keys.sorted().compactMap { day in
+            guard let points = grouped[day], !points.isEmpty else { return nil }
+            let values = points.map(\\.value).sorted()
             return MedianStatistics.median(ofSorted: values)
-        }.sorted()
+        }
     }
 }
 
