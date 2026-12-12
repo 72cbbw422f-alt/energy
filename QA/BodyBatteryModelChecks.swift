@@ -63,7 +63,7 @@ struct BodyBatteryModelChecks {
                 from: dailyMedianHistory,
                 startingAt: Date(timeIntervalSince1970: .nan),
                 endingBefore: anchor,
-                now: now,
+                now: calendar.date(byAdding: .day, value: 2, to: anchor)!,
                 calendar: calendar
             ).isEmpty
         )
