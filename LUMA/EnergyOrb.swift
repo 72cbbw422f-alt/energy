@@ -89,7 +89,7 @@ struct EnergyOrb: View {
                         .font(.system(size: compact ? 14 : 22, weight: .medium))
                         .foregroundStyle(LumaPalette.gold)
                         .shadow(color: LumaPalette.amber.opacity(0.75), radius: 12)
-                    Text(score == nil ? "ÅTERHÄMTNING" : "KROPPSBATTERI")
+                    Text(score == nil ? "PERSONLIG ÅTERHÄMTNING" : "KROPPSBATTERI")
                         .font(.system(size: compact ? 8 : 10, weight: .semibold, design: .rounded))
                         .tracking(2.2)
                         .foregroundStyle(.white.opacity(0.72))
@@ -105,7 +105,7 @@ struct EnergyOrb: View {
                                 .foregroundStyle(.white.opacity(0.92))
                         }
                     } else {
-                        Text("Lär känna din rytm")
+                        Text("Din rytm, över tid")
                             .font(.system(size: compact ? 10 : 15, weight: .medium, design: .rounded))
                             .foregroundStyle(.white.opacity(0.82))
                             .padding(.vertical, compact ? 2 : 7)
@@ -127,7 +127,7 @@ struct EnergyOrb: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Återhämtning, \(statusText)")
+        .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Personlig återhämtning. Ingen sammanvägd poäng visas ännu. \(statusText)")
     }
 
     private func updateAnimation(for isReduced: Bool) {
