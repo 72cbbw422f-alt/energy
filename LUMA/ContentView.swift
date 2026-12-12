@@ -199,7 +199,10 @@ struct HomeView: View {
     }
 
     private var recoveryStatus: some View {
-        HStack(spacing: 12) {
+        Button {
+            selectedTab = 2
+        } label: {
+            HStack(spacing: 12) {
             ZStack {
                 Circle()
                     .fill(LumaPalette.teal.opacity(0.15))
@@ -240,6 +243,10 @@ struct HomeView: View {
             in: RoundedRectangle(cornerRadius: 22)
         )
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.18), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Personlig återhämtning")
+        .accessibilityHint("Öppnar HRV, vilopuls och personlig historik")
     }
 
     private var dailyFocus: some View {
