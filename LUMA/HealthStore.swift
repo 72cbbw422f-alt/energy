@@ -830,10 +830,11 @@ final class HealthStore: ObservableObject {
             return "För få registrerade dagar · \(earlier.count)/30 tidigare och \(recent.count)/30 senaste."
         }
         func median(_ values: [Double]) -> Double {
-            let middle = values.count / 2
-            return values.count.isMultiple(of: 2)
-                ? values[middle - 1] / 2 + values[middle] / 2
-                : values[middle]
+            let sorted = values.sorted()
+            let middle = sorted.count / 2
+            return sorted.count.isMultiple(of: 2)
+                ? sorted[middle - 1] / 2 + sorted[middle] / 2
+                : sorted[middle]
         }
         let previousMedian = median(earlier)
         let currentMedian = median(recent)
