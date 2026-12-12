@@ -37,7 +37,7 @@ enum DailyRecoveryAggregation {
         }
         return grouped.keys.sorted().compactMap { day in
             guard let points = grouped[day], !points.isEmpty else { return nil }
-            let values = points.map(\\.value).sorted()
+            let values = points.map(\.value).sorted()
             return MedianStatistics.median(ofSorted: values)
         }
     }
