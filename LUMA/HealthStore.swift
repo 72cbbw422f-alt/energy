@@ -275,12 +275,15 @@ final class HealthStore: ObservableObject {
         let refreshCalendar = Calendar.current
 
         let sleepSession = await latestSleepSession(referenceDate: refreshNow, calendar: refreshCalendar)
-        let stages = await latestSleepStages(for: sleepSession)
-        // Keep 91 calendar dates (90 completed dates plus today) so long-range
-        // sleep charts and 30-day associations use the same source history.
-        let history = await sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
+
+        // These three reads do not depend on one another once the latest
+        // principal sleep session is known. Run them concurrently so a slow
+        // history query does not delay the sleep-stage and regularity results.
         sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
-        let regularity = await sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
+        async let stagesTask = latestSleepStages(for: sleepSession)
+        async let historyTask = sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
+        async let regularityTask = sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
+        let (stages, history, regularity) = await (stagesTask, historyTask, regularityTask)
         sleepRegularityVariabilityText = regularity.variability
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
