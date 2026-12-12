@@ -64,8 +64,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var sleepRestingHeartRateAssociationText = "För få matchande dagar"
     @Published private(set) var hrvTrendText = "Trend byggs upp från registrerade dagar."
     @Published private(set) var restingHeartRateTrendText = "Trend byggs upp från registrerade dagar."
-    @Published private(set) var hrvLongTrendText = "90-dagars trend byggs upp från registrerade dagar."
-    @Published private(set) var restingHeartRateLongTrendText = "90-dagars trend byggs upp från registrerade dagar."
+    @Published private(set) var hrvLongTrendText = "60-dagars jämförelse byggs upp från registrerade dagar."
+    @Published private(set) var restingHeartRateLongTrendText = "60-dagars jämförelse byggs upp från registrerade dagar."
     @Published private(set) var recoveryText = "Väntar på hälsodata"
     @Published private(set) var insight = "Anslut Apple Hälsa för att börja bygga din personliga bild av sömn, återhämtning och energi."
     @Published private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
@@ -405,10 +405,10 @@ final class HealthStore: ObservableObject {
             ? "Vilopulsens trenddata kunde inte hämtas från Apple Hälsa."
             : trendDescription(restingTrend)
         hrvLongTrendText = hrvHistoryFailed
-            ? "HRV:s 90-dagars historik kunde inte hämtas."
+            ? "HRV:s 60-dagars historik kunde inte hämtas."
             : longRangeTrendDescription(history: results.2, now: refreshNow, calendar: refreshCalendar, unit: "ms")
         restingHeartRateLongTrendText = restingHistoryFailed
-            ? "Vilopulsens 90-dagars historik kunde inte hämtas."
+            ? "Vilopulsens 60-dagars historik kunde inte hämtas."
             : longRangeTrendDescription(history: results.3, now: refreshNow, calendar: refreshCalendar, unit: "bpm")
 
         let sleepPairInputs = history.compactMap { day -> SleepRecoverySleepDay? in
