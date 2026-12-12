@@ -704,6 +704,30 @@ struct BodyBatteryModelChecks {
             springTrend.change == 10
         )
 
+        // The autumn clock change repeats one local hour; trend windows
+        // must still count seven distinct local calendar dates on each side.
+        let autumnTrendReference = date(2026, 11, 1, 12, calendar: stockholmTrendCalendar)
+        let autumnTrendHistory = (-14..<0).map { offset in
+            RecoveryHistoryPoint(
+                date: stockholmTrendCalendar.date(
+                    byAdding: .day, value: offset, to: autumnTrendReference
+                )!,
+                value: offset < -7 ? 80 : 70
+            )
+        }
+        let autumnTrend = BodyBatteryModelV1.assessTrend(
+            signal: .hrvSDNN, history: autumnTrendHistory,
+            through: autumnTrendReference, now: autumnTrendReference,
+            calendar: stockholmTrendCalendar
+        )
+        check(
+            "Seven-day trend windows preserve local calendar coverage across autumn daylight-saving time",
+            autumnTrend.direction == .decreased &&
+            autumnTrend.earlierDays == 7 &&
+            autumnTrend.recentDays == 7 &&
+            autumnTrend.change == -10
+        )
+
         let stageWindow = SleepInterval(start: anchor, end: anchor.addingTimeInterval(8 * 3600))
         let stageRecords = [
             SleepStageRecord(stage: "Core", start: anchor, end: anchor.addingTimeInterval(4 * 3600), sourceIdentifier: "overlap-heavy"),
