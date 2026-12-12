@@ -130,21 +130,24 @@ struct HomeView: View {
                                 value: health.sleepDurationText,
                                 detail: "Senaste natten",
                                 symbol: "bed.double.fill",
-                                tint: Color(red: 0.42, green: 0.82, blue: 0.94)
+                                tint: Color(red: 0.42, green: 0.82, blue: 0.94),
+                                action: { selectedTab = 1 }
                             )
                             HomeSignalCard(
                                 title: "HRV",
                                 value: health.hrvText,
                                 detail: health.hrvFreshnessText,
                                 symbol: "heart.text.square",
-                                tint: Color(red: 1.0, green: 0.39, blue: 0.32)
+                                tint: Color(red: 1.0, green: 0.39, blue: 0.32),
+                                action: { selectedTab = 2 }
                             )
                             HomeSignalCard(
                                 title: "VILOPULS",
                                 value: health.restingHeartRateText,
                                 detail: health.restingHeartRateFreshnessText,
                                 symbol: "heart",
-                                tint: Color(red: 1.0, green: 0.47, blue: 0.38)
+                                tint: Color(red: 1.0, green: 0.47, blue: 0.38),
+                                action: { selectedTab = 2 }
                             )
                         }
 
@@ -393,9 +396,11 @@ private struct HomeSignalCard: View {
     let detail: String
     let symbol: String
     let tint: Color
+    let action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 9) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(tint)
@@ -425,7 +430,11 @@ private struct HomeSignalCard: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 18)
         )
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.085), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.085), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Öppnar motsvarande detaljvy")
     }
 }
 
