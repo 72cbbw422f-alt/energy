@@ -13,6 +13,18 @@ enum StepHistoryWindow {
         values.filter { normalizedCount($0) != nil }.count
     }
 
+    /// Mean steps per day with a valid sum; missing days are excluded from the denominator.
+    static func averageObservedCount(_ values: [Double?]) -> Double? {
+        let observed = values.compactMap(normalizedCount)
+        guard !observed.isEmpty else { return nil }
+        let average = observed.reduce(0.0) { $0 + $1 / Double(observed.count) }
+        return average.isFinite ? average : nil
+    }
+
+    static func maximumObservedCount(_ values: [Double?]) -> Double? {
+        values.compactMap(normalizedCount).max()
+    }
+
     static func startDate(days: Int, referenceDate: Date, calendar: Calendar) -> Date? {
         guard days > 0, referenceDate.timeIntervalSince1970.isFinite else { return nil }
         return calendar.date(
