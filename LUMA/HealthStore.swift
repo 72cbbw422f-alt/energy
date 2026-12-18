@@ -87,7 +87,9 @@ final class HealthStore: ObservableObject {
     @Published private(set) var stepStatusText = "Steghistorik väntar på Apple Hälsa"
     @Published private(set) var walkingDistanceText = "—"
     @Published private(set) var stepHistory: [StepDaySummary] = []
-    let dailyStepGoal = 8000.0
+    @Published private(set) var dailyStepGoal = UserDefaults.standard.double(forKey: "luma.dailyStepGoal") > 0
+        ? UserDefaults.standard.double(forKey: "luma.dailyStepGoal") : 8000.0
+    private var latestStepCount: Double?
 
     private let store = HKHealthStore()
     private var accessRequestInProgress = false
@@ -102,6 +104,26 @@ final class HealthStore: ObservableObject {
     @Published private(set) var dataQueryStatusText = "Hälsodata har inte hämtats ännu"
     private var failedHealthQueries = Set<String>()
     private var activeRefreshGeneration = UUID()
+
+    func setDailyStepGoal(_ value: Double) {
+        let bounded = min(max(value, 2000), 30000)
+        let rounded = (bounded / 500).rounded() * 500
+        guard rounded != dailyStepGoal else { return }
+        dailyStepGoal = rounded
+        UserDefaults.standard.set(rounded, forKey: "luma.dailyStepGoal")
+        updateStepProgress()
+    }
+
+    private func updateStepProgress() {
+        guard let latestStepCount, latestStepCount.isFinite else {
+            stepProgress = 0
+            return
+        }
+        stepProgress = min(max(latestStepCount / dailyStepGoal, 0), 1)
+        stepStatusText = latestStepCount >= dailyStepGoal
+            ? "Dagens stegmål är uppnått"
+            : "\(String(format: "%.0f", max(dailyStepGoal - latestStepCount, 0))) steg kvar till målet"
+    }
 
     var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -314,12 +336,11 @@ final class HealthStore: ObservableObject {
             stepProgress = 0
             stepStatusText = "Steg kunde inte hämtas från Apple Hälsa"
         } else if let steps {
+            latestStepCount = steps
             stepCountText = String(format: "%.0f", steps)
-            stepProgress = min(max(steps / dailyStepGoal, 0), 1)
-            stepStatusText = steps >= dailyStepGoal
-                ? "Dagens stegmål är uppnått"
-                : "\(String(format: "%.0f", max(dailyStepGoal - steps, 0))) steg kvar till målet"
+            updateStepProgress()
         } else {
+            latestStepCount = nil
             stepCountText = "—"
             stepProgress = 0
             stepStatusText = "Ingen stegräkning tillgänglig idag"
