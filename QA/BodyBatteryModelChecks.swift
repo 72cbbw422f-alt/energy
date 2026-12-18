@@ -1562,6 +1562,35 @@ struct BodyBatteryModelChecks {
             abs((balancedTraining.baselineWeeklyLoadMinutes ?? 0) - 135) < 0.001
         )
 
+        let baselineBoundaryStart = calendar.date(
+            byAdding: .day, value: -28, to: calendar.startOfDay(for: trainingNow)
+        )!
+        let recentBoundaryStart = calendar.date(
+            byAdding: .day, value: -7, to: calendar.startOfDay(for: trainingNow)
+        )!
+        let boundaryTraining = TrainingReadinessModel.assess(
+            sessions: trainingSessions + [
+                TrainingSessionRecord(
+                    start: baselineBoundaryStart,
+                    end: baselineBoundaryStart.addingTimeInterval(3600),
+                    duration: 3600
+                ),
+                TrainingSessionRecord(
+                    start: recentBoundaryStart,
+                    end: recentBoundaryStart.addingTimeInterval(3600),
+                    duration: 3600
+                )
+            ],
+            now: trainingNow, calendar: calendar
+        )
+        check(
+            "Training window boundaries assign sessions to the correct seven-day period",
+            boundaryTraining.completedBaselineWeeks == 3 &&
+            boundaryTraining.recentSessionCount == 4 &&
+            boundaryTraining.recentLoadMinutes == 240 &&
+            abs((boundaryTraining.baselineWeeklyLoadMinutes ?? 0) - 150) < 0.001
+        )
+
         let duplicateTraining = TrainingReadinessModel.assess(
             sessions: trainingSessions + [recentTrainingSessions[0]],
             now: trainingNow, calendar: calendar
