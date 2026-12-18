@@ -1148,7 +1148,14 @@ enum TrainingReadinessModel {
                 recentSessionCount: recent.count
             )
         }
-        let baselineMean = weeklyTotals.reduce(0, +) / Double(completedWeeks)
+        // Incremental mean avoids overflowing when individually finite
+        // weekly totals are large enough that their direct sum is not representable.
+        var baselineMean = 0.0
+        var observedWeeks = 0
+        for weeklyTotal in weeklyTotals where weeklyTotal > 0 {
+            observedWeeks += 1
+            baselineMean += (weeklyTotal - baselineMean) / Double(observedWeeks)
+        }
         guard baselineMean.isFinite, baselineMean > 0 else {
             return TrainingReadinessAssessment(
                 level: .insufficientData, recentLoadMinutes: recentLoad,
