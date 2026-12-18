@@ -87,6 +87,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var stepStatusText = "Steghistorik väntar på Apple Hälsa"
     @Published private(set) var walkingDistanceText = "—"
     @Published private(set) var stepHistory: [StepDaySummary] = []
+    @Published private(set) var stepHistoryUnavailable = false
     @Published private(set) var dailyStepGoal = UserDefaults.standard.double(forKey: "luma.dailyStepGoal") > 0
         ? UserDefaults.standard.double(forKey: "luma.dailyStepGoal") : 8000.0
     private var latestStepCount: Double?
@@ -258,7 +259,9 @@ final class HealthStore: ObservableObject {
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
             HKObjectType.quantityType(forIdentifier: .restingHeartRate),
             HKObjectType.quantityType(forIdentifier: .heartRate),
-            HKObjectType.workoutType()
+            HKObjectType.workoutType(),
+            HKObjectType.quantityType(forIdentifier: .stepCount),
+            HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)
         ]
         startHealthUpdateObservers(for: Set(identifiers.compactMap { $0 }))
     }
@@ -308,6 +311,7 @@ final class HealthStore: ObservableObject {
         sleepStagesUnavailable = false
         hrvHistoryUnavailable = false
         restingHeartRateHistoryUnavailable = false
+        stepHistoryUnavailable = false
         dataQueryStatusText = "Hämtar hälsodata…"
         // One clock and calendar snapshot governs every query in this refresh.
         // This prevents a refresh crossing midnight from mixing date windows.
@@ -331,6 +335,7 @@ final class HealthStore: ObservableObject {
             stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask, stepHistoryTask
         )
         stepHistory = stepDays
+        stepHistoryUnavailable = failedHealthQueries.contains("step history")
         if failedHealthQueries.contains("step count") {
             latestStepCount = nil
             stepCountText = "—"
