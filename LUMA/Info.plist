@@ -19,7 +19,7 @@
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>NSHealthShareUsageDescription</key>
-    <string>LUMA läser dina sömn- och hjärtmätningar för att skapa en personlig översikt över sömn, återhämtning och energi.</string>
+    <string>LUMA läser dina sömn-, hjärt- och träningsdata för att skapa en personlig översikt över sömn, återhämtning, träningsbelastning och energi.</string>
     <key>UIBackgroundModes</key>
     <array>
         <string>healthkit</string>
