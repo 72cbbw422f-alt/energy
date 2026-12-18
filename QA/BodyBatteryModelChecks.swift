@@ -1601,6 +1601,7 @@ struct BodyBatteryModelChecks {
             invalidTraining.level == balancedTraining.level &&
             invalidTraining.recentLoadMinutes == balancedTraining.recentLoadMinutes
         )
+    }
 
     private static func date(
         _ year: Int, _ month: Int, _ day: Int, _ hour: Int,
