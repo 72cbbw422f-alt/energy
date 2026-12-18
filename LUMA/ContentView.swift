@@ -1610,6 +1610,8 @@ struct ActivityDetailsView: View {
                             }
                         }
                     }
+                    Text("Registrerade värden: \\(StepHistoryWindow.observedDayCount(health.stepHistory30.map(\\.count)))/\\(health.stepHistory30.count) dagar.")
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
                     Text("Visar summerade steg per lokal kalenderdag. Dagar utan ett summerat värde markeras som saknade; det betyder inte säkert att du varit inaktiv.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
