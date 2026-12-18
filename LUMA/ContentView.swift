@@ -376,8 +376,6 @@ struct HomeView: View {
             RoundedRectangle(cornerRadius: 21)
                 .stroke(LumaPalette.gold.opacity(0.14), lineWidth: 1)
         )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Steg idag, \(health.stepCountText), mål \(Int(health.dailyStepGoal)), \(health.stepStatusText)")
     }
 
     private var dailyFocus: some View {
@@ -1599,7 +1597,7 @@ struct ActivityDetailsView: View {
                             }
                         }
                     }
-                    Text("Visar registrerade steg per lokal kalenderdag. Dagar utan registrerade steg visas som noll.")
+                    Text("Visar summerade steg per lokal kalenderdag. Dagar utan ett summerat värde visas som noll; Apple Hälsa kan inte alltid skilja noll aktivitet från saknade läsdata.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
