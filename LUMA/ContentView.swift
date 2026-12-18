@@ -63,6 +63,7 @@ struct HomeView: View {
     @Binding var showingSettings: Bool
     @Binding var selectedTab: Int
     @State private var isRetryingHealthData = false
+    @State private var showingActivityDetails = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
@@ -343,6 +344,23 @@ struct HomeView: View {
                 }
                 .frame(height: 52, alignment: .bottom)
                 .accessibilityLabel("Steghistorik för de senaste sju dagarna")
+            }
+            Button {
+                showingActivityDetails = true
+            } label: {
+                HStack {
+                    Text("Visa aktivitetsöversikt")
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                }
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(LumaPalette.gold)
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showingActivityDetails) {
+                ActivityDetailsView(health: health)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
             }
         }
         .padding(15)
@@ -1463,6 +1481,59 @@ struct DetailScaffold<Content: View>: View {
 }
 
 
+struct ActivityDetailsView: View {
+    @ObservedObject var health: HealthStore
+
+    private var weeklySteps: Double { health.stepHistory.compactMap(\.count).reduce(0, +) }
+
+    var body: some View {
+        DetailScaffold(title: "Aktivitet", subtitle: "Dina steg och din rörelse i vardagen.", symbol: "figure.walk") {
+            VStack(alignment: .leading, spacing: 13) {
+                sectionEyebrow("IDAG · STEG")
+                HStack(alignment: .firstTextBaseline) {
+                    Text(health.stepCountText).font(.system(size: 42, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+                    Spacer()
+                    Text("Mål \\(Int(health.dailyStepGoal))").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.gold)
+                }
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.09))
+                        Capsule().fill(LinearGradient(colors: [LumaPalette.amber, LumaPalette.gold], startPoint: .leading, endPoint: .trailing)).frame(width: geometry.size.width * health.stepProgress)
+                    }
+                }.frame(height: 8)
+                Text(health.stepStatusText).font(.system(size: 12, weight: .medium)).foregroundStyle(LumaPalette.muted)
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            VStack(alignment: .leading, spacing: 13) {
+                sectionEyebrow("SENASTE SJU DAGARNA")
+                HStack(alignment: .firstTextBaseline) {
+                    Text(String(format: "%.0f", weeklySteps)).font(.system(size: 29, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+                    Text("steg totalt").font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
+                }
+                HStack(alignment: .bottom, spacing: 10) {
+                    let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
+                    ForEach(health.stepHistory) { day in
+                        VStack(spacing: 7) {
+                            Text(day.count.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
+                            RoundedRectangle(cornerRadius: 5).fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.9)).frame(height: max(4, 88 * (day.count ?? 0) / peak))
+                            Text(day.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted)
+                        }.frame(maxWidth: .infinity)
+                    }
+                }.frame(height: 126, alignment: .bottom)
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            VStack(alignment: .leading, spacing: 12) {
+                sectionEyebrow("DAGLIGT STEGMÅL")
+                HStack { Text("Personligt mål").foregroundStyle(.white); Spacer(); Text("\\(Int(health.dailyStepGoal)) steg").foregroundStyle(LumaPalette.gold).monospacedDigit() }
+                Stepper("Ändra stegmål", value: Binding(get: { health.dailyStepGoal }, set: { health.setDailyStepGoal($0) }), in: 2000...30000, step: 500).tint(LumaPalette.gold)
+                Text("Målet sparas på den här enheten och påverkar stegringen direkt.").font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            VStack(alignment: .leading, spacing: 9) {
+                sectionEyebrow("DISTANS")
+                HStack { Text("Registrerad gångdistans").font(.system(size: 12)).foregroundStyle(LumaPalette.muted); Spacer(); Text(health.walkingDistanceText).font(.system(size: 16, weight: .medium, design: .rounded)).foregroundStyle(.white) }
+                Text("Distansen kommer från Apple Hälsa och uppskattas inte utifrån stegräkningen.").font(.system(size: 10)).foregroundStyle(LumaPalette.muted).fixedSize(horizontal: false, vertical: true)
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+        }
+    }
+}
 struct LumaSettingsView: View {
     @ObservedObject var health: HealthStore
     @Environment(\.dismiss) private var dismiss
