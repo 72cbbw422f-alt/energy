@@ -1610,9 +1610,15 @@ struct ActivityDetailsView: View {
                             }
                         }
                     }
-                    Text("Registrerade värden: \\(StepHistoryWindow.observedDayCount(health.stepHistory30.map(\\.count)))/\\(health.stepHistory30.count) dagar.")
+                    let activityCounts = health.stepHistory30.map(\\.count)
+                    Text("Registrerade värden: \\(StepHistoryWindow.observedDayCount(activityCounts))/\\(health.stepHistory30.count) dagar.")
                         .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
-                    Text("Visar summerade steg per lokal kalenderdag. Dagar utan ett summerat värde markeras som saknade; det betyder inte säkert att du varit inaktiv.")
+                    HStack(spacing: 0) {
+                        activityMetric(title: "SNITT / REGISTRERAD DAG", value: StepHistoryWindow.averageObservedCount(activityCounts).map { String(format: "%.0f", $0) } ?? "—")
+                        Spacer()
+                        activityMetric(title: "HÖGSTA REGISTRERADE DAG", value: StepHistoryWindow.maximumObservedCount(activityCounts).map { String(format: "%.0f", $0) } ?? "—")
+                    }
+                    Text("Snittet räknas bara på dagar med giltiga värden. Dagar utan ett summerat värde markeras som saknade; det betyder inte säkert att du varit inaktiv.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
