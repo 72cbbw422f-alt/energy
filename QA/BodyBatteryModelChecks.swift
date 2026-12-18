@@ -1714,6 +1714,12 @@ struct BodyBatteryModelChecks {
             StepHistoryWindow.maximumObservedCount([0, nil, 4500, -1, .nan]) == 4500
         )
         check(
+            "Complete activity total requires every day and remains finite",
+            StepHistoryWindow.completeTotal([1000, 0, 3000]) == 4000 &&
+            StepHistoryWindow.completeTotal([1000, nil, 3000]) == nil &&
+            StepHistoryWindow.completeTotal([Double.greatestFiniteMagnitude, Double.greatestFiniteMagnitude]) == nil
+        )
+        check(
             "Activity history rejects empty and invalid windows",
             StepHistoryWindow.startDate(days: 0, referenceDate: Date(), calendar: activityCalendar) == nil &&
             StepHistoryWindow.startDate(days: -1, referenceDate: Date(), calendar: activityCalendar) == nil &&
