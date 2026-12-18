@@ -1080,6 +1080,12 @@ struct TrainingReadinessAssessment {
 }
 
 enum TrainingReadinessModel {
+    private struct SessionIdentity: Hashable {
+        let start: Date
+        let end: Date
+        let duration: TimeInterval
+    }
+
     static let recentWindowDays = 7
     static let baselineWindowDays = 28
     static let minimumBaselineWeeks = 3
@@ -1106,12 +1112,21 @@ enum TrainingReadinessModel {
               let baselineStart = calendar.date(byAdding: .day, value: -baselineWindowDays, to: today),
               recentStart < today, baselineStart < recentStart else { return unavailable() }
 
-        let valid = sessions.filter {
-            $0.start.timeIntervalSince1970.isFinite &&
-            $0.end.timeIntervalSince1970.isFinite &&
-            $0.duration.isFinite && $0.duration > 0 &&
-            $0.end > $0.start && $0.end <= now &&
-            $0.duration <= $0.end.timeIntervalSince($0.start) + 60
+        var seenSessions = Set<SessionIdentity>()
+        let valid = sessions.filter { session in
+            guard session.start.timeIntervalSince1970.isFinite,
+                  session.end.timeIntervalSince1970.isFinite,
+                  session.duration.isFinite, session.duration > 0,
+                  session.end > session.start, session.end <= now,
+                  session.duration <= session.end.timeIntervalSince(session.start) + 60 else {
+                return false
+            }
+            // Exact duplicate HealthKit records can be imported by more than
+            // one source. Count an identical interval only once, while keeping
+            // distinct or overlapping sessions intact.
+            return seenSessions.insert(SessionIdentity(
+                start: session.start, end: session.end, duration: session.duration
+            )).inserted
         }
         let recent = valid.filter { $0.start >= recentStart && $0.start < now }
         var recentLoad = 0.0
