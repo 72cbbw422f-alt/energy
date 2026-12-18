@@ -299,7 +299,7 @@ final class HealthStore: ObservableObject {
         } else if workouts.isEmpty {
             trainingLoadText = "Ingen registrerad träningshistorik · 35 dagar"
         } else {
-            trainingLoadText = "\(Int(trainingAssessment.recentLoadMinutes.rounded())) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
+            trainingLoadText = "\(String(format: "%.0f", trainingAssessment.recentLoadMinutes)) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
         }
         let readinessLabel: String
         switch trainingAssessment.level {
@@ -309,7 +309,7 @@ final class HealthStore: ObservableObject {
         case .insufficientData: readinessLabel = "För lite historik för en personlig jämförelse"
         }
         if let baseline = trainingAssessment.baselineWeeklyLoadMinutes {
-            trainingReadinessText = "\(readinessLabel) · baslinje \(Int(baseline.rounded())) min/vecka · \(trainingAssessment.completedBaselineWeeks) veckor"
+            trainingReadinessText = "\(readinessLabel) · baslinje \(String(format: "%.0f", baseline)) min/vecka · \(trainingAssessment.completedBaselineWeeks) veckor"
         } else {
             trainingReadinessText = "\(readinessLabel) · baslinje \(trainingAssessment.completedBaselineWeeks)/3 veckor med pass"
         }
