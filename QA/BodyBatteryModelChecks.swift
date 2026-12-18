@@ -1559,7 +1559,7 @@ struct BodyBatteryModelChecks {
             balancedTraining.level == .moderate &&
             balancedTraining.completedBaselineWeeks == 3 &&
             balancedTraining.recentLoadMinutes == 180 &&
-            balancedTraining.baselineWeeklyLoadMinutes == 135
+            abs((balancedTraining.baselineWeeklyLoadMinutes ?? 0) - 135) < 0.001
         )
 
         let duplicateTraining = TrainingReadinessModel.assess(
@@ -1661,7 +1661,7 @@ struct BodyBatteryModelChecks {
                 dstAssessment.level == .moderate &&
                 dstAssessment.completedBaselineWeeks == 3 &&
                 dstAssessment.recentLoadMinutes == 180 &&
-                dstAssessment.baselineWeeklyLoadMinutes == 135
+                abs((dstAssessment.baselineWeeklyLoadMinutes ?? 0) - 135) < 0.001
             )
         }
 
