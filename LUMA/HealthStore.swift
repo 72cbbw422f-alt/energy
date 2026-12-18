@@ -287,10 +287,11 @@ final class HealthStore: ObservableObject {
         async let stagesTask = latestSleepStages(for: sleepSession)
         async let historyTask = sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
         async let regularityTask = sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, history, regularity) = await (stagesTask, historyTask, regularityTask)
-        sleepRegularityVariabilityText = regularity.variability
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
-        let workouts = await workoutsTask
+        let (stages, history, regularity, workouts) = await (
+            stagesTask, historyTask, regularityTask, workoutsTask
+        )
+        sleepRegularityVariabilityText = regularity.variability
         let trainingAssessment = TrainingReadinessModel.assess(
             sessions: workouts, now: refreshNow, calendar: refreshCalendar
         )
