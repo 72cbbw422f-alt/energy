@@ -1490,6 +1490,30 @@ struct ActivityDetailsView: View {
         return health.stepHistory.compactMap(\.count).reduce(0, +)
     }
 
+    private var dailyAverageSteps: Double? {
+        guard let weeklySteps, health.stepHistory.count == 7 else { return nil }
+        return weeklySteps / 7
+    }
+
+    private var stepGoalDays: Int? {
+        guard !health.stepHistoryUnavailable, health.stepHistory.count == 7,
+              health.stepHistory.allSatisfy({ $0.count?.isFinite == true }) else { return nil }
+        return health.stepHistory.filter { ($0.count ?? 0) >= health.dailyStepGoal }.count
+    }
+
+    private var bestStepDay: StepDaySummary? {
+        guard !health.stepHistoryUnavailable else { return nil }
+        return health.stepHistory.filter { $0.count?.isFinite == true }
+            .max { ($0.count ?? 0) < ($1.count ?? 0) }
+    }
+
+    private func activityMetric(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 8, weight: .semibold, design: .rounded)).tracking(0.8).foregroundStyle(LumaPalette.muted)
+            Text(value).font(.system(size: 15, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+        }
+    }
+
     var body: some View {
         DetailScaffold(title: "Aktivitet", subtitle: "Dina steg och din rörelse i vardagen.", symbol: "figure.walk") {
             VStack(alignment: .leading, spacing: 13) {
@@ -1523,6 +1547,14 @@ struct ActivityDetailsView: View {
                     if weeklySteps == nil {
                         Text("Sammanställningen är ofullständig eftersom vissa dagar saknar användbara värden.")
                             .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
+                    } else {
+                        HStack(spacing: 0) {
+                            activityMetric(title: "SNITT / DAG", value: dailyAverageSteps.map { String(format: "%.0f", $0) } ?? "—")
+                            Spacer()
+                            activityMetric(title: "DAGAR MED MÅL", value: stepGoalDays.map { "\\($0)/7" } ?? "—")
+                            Spacer()
+                            activityMetric(title: "BÄSTA DAG", value: bestStepDay?.count.map { String(format: "%.0f", $0) } ?? "—")
+                        }
                     }
                     HStack(alignment: .bottom, spacing: 10) {
                         let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
