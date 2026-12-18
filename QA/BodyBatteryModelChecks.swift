@@ -1608,7 +1608,7 @@ struct BodyBatteryModelChecks {
             date(2026, 4, 5, 12, calendar: stockholmCalendar),
             date(2026, 11, 1, 12, calendar: stockholmCalendar)
         ] {
-            let dstBaseline = [-25, -18, -11].map { offset -> TrainingSessionRecord in
+            let dstBaseline = [-25, -24, -23, -18, -17, -16, -11, -10, -9].map { offset -> TrainingSessionRecord in
                 let start = stockholmCalendar.date(
                     byAdding: .day, value: offset, to: dstDate
                 )!
