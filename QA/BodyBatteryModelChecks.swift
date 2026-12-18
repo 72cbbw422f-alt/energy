@@ -1536,6 +1536,68 @@ struct BodyBatteryModelChecks {
         )
     }
 
+        
+        let trainingNow = date(2026, 2, 1, 12, calendar: calendar)
+        let trainingSessions = (0..<4).flatMap { week in
+            (0..<3).map { day in
+                let start = calendar.date(byAdding: .day, value: -(28 - week * 7 - day), to: trainingNow)!
+                return TrainingSessionRecord(
+                    start: start, end: start.addingTimeInterval(3600),
+                    duration: 3600
+                )
+            }
+        }
+        let balancedTraining = TrainingReadinessModel.assess(
+            sessions: trainingSessions, now: trainingNow, calendar: calendar
+        )
+        check(
+            "Training readiness requires and recognizes a multiweek personal baseline",
+            balancedTraining.level == .ready &&
+            balancedTraining.completedBaselineWeeks >= 3 &&
+            balancedTraining.recentLoadMinutes == 180
+        )
+
+        let overloadedTraining = TrainingReadinessModel.assess(
+            sessions: trainingSessions + (0..<5).map { index in
+                let start = calendar.date(byAdding: .day, value: -index - 1, to: trainingNow)!
+                return TrainingSessionRecord(
+                    start: start, end: start.addingTimeInterval(7200),
+                    duration: 7200
+                )
+            },
+            now: trainingNow, calendar: calendar
+        )
+        check(
+            "A sharp rise in recent training minutes increases recovery demand",
+            overloadedTraining.level == .recovery &&
+            overloadedTraining.recentLoadMinutes > (balancedTraining.baselineWeeklyLoadMinutes ?? 0) * 1.5
+        )
+
+        let sparseTraining = TrainingReadinessModel.assess(
+            sessions: Array(trainingSessions.prefix(3)),
+            now: trainingNow, calendar: calendar
+        )
+        check(
+            "Training readiness is withheld without enough baseline weeks",
+            sparseTraining.level == .insufficientData &&
+            sparseTraining.baselineWeeklyLoadMinutes == nil
+        )
+
+        let invalidTraining = TrainingReadinessModel.assess(
+            sessions: trainingSessions + [
+                TrainingSessionRecord(
+                    start: Date(timeIntervalSince1970: .nan),
+                    end: trainingNow, duration: 999_999
+                )
+            ],
+            now: trainingNow, calendar: calendar
+        )
+        check(
+            "Invalid workout timestamps cannot distort training readiness",
+            invalidTraining.level == balancedTraining.level &&
+            invalidTraining.recentLoadMinutes == balancedTraining.recentLoadMinutes
+        )
+
     private static func date(
         _ year: Int, _ month: Int, _ day: Int, _ hour: Int,
         calendar: Calendar
