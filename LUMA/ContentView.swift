@@ -1592,6 +1592,10 @@ struct ActivityDetailsView: View {
                                         .foregroundStyle(LumaPalette.muted)
                                 }
                                 .frame(width: 14, height: 91, alignment: .bottom)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(
+                                    "\(day.date.formatted(date: .complete, time: .omitted)): \(day.count.map { String(format: "%.0f", $0) } ?? "saknas") steg"
+                                )
                             }
                         }
                     }
