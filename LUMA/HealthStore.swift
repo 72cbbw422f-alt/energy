@@ -785,7 +785,7 @@ final class HealthStore: ObservableObject {
                     let count = statistics.sumQuantity()?.doubleValue(for: .count())
                     days.append(StepDaySummary(
                         date: statistics.startDate,
-                        count: count?.isFinite == true ? count : nil
+                        count: StepHistoryWindow.normalizedCount(count)
                     ))
                 }
                 continuation.resume(returning: days.sorted { $0.date < $1.date })
