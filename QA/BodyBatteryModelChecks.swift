@@ -1556,9 +1556,10 @@ struct BodyBatteryModelChecks {
         )
         check(
             "Training readiness requires and recognizes a multiweek personal baseline",
-            balancedTraining.level == .ready &&
-            balancedTraining.completedBaselineWeeks >= 3 &&
-            balancedTraining.recentLoadMinutes == 180
+            balancedTraining.level == .moderate &&
+            balancedTraining.completedBaselineWeeks == 3 &&
+            balancedTraining.recentLoadMinutes == 180 &&
+            balancedTraining.baselineWeeklyLoadMinutes == 135
         )
 
         let duplicateTraining = TrainingReadinessModel.assess(
@@ -1657,9 +1658,10 @@ struct BodyBatteryModelChecks {
             )
             check(
                 "Training baseline uses stable rolling calendar windows across DST",
-                dstAssessment.level == .ready &&
+                dstAssessment.level == .moderate &&
                 dstAssessment.completedBaselineWeeks == 3 &&
-                dstAssessment.recentLoadMinutes == 180
+                dstAssessment.recentLoadMinutes == 180 &&
+                dstAssessment.baselineWeeklyLoadMinutes == 135
             )
         }
 
