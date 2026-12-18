@@ -334,7 +334,7 @@ struct HomeView: View {
                         VStack(spacing: 5) {
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(day.count == nil ? .white.opacity(0.12) : LumaPalette.amber.opacity(0.85))
-                                .frame(height: max(3, 35 * (day.count ?? 0) / peak))
+                                .frame(height: max(3, 35 * ((day.count ?? 0) / peak)))
                             Text(day.date.formatted(.dateTime.weekday(.narrow)))
                                 .font(.system(size: 8, weight: .medium, design: .rounded))
                                 .foregroundStyle(LumaPalette.muted)
@@ -1483,9 +1483,8 @@ struct ActivityDetailsView: View {
     @ObservedObject var health: HealthStore
 
     private var weeklySteps: Double? {
-        guard !health.stepHistoryUnavailable, !health.stepHistory.isEmpty,
-              health.stepHistory.allSatisfy({ $0.count?.isFinite == true }) else { return nil }
-        return health.stepHistory.compactMap(\.count).reduce(0, +)
+        guard !health.stepHistoryUnavailable else { return nil }
+        return StepHistoryWindow.completeTotal(health.stepHistory.map(\.count))
     }
 
     private var dailyAverageSteps: Double? {
@@ -1567,7 +1566,7 @@ struct ActivityDetailsView: View {
                         ForEach(health.stepHistory) { day in
                             VStack(spacing: 7) {
                                 Text(day.count.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
-                                RoundedRectangle(cornerRadius: 5).fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.9)).frame(height: max(4, 88 * (day.count ?? 0) / peak))
+                                RoundedRectangle(cornerRadius: 5).fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.9)).frame(height: max(4, 88 * ((day.count ?? 0) / peak)))
                                 Text(day.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted)
                             }.frame(maxWidth: .infinity)
                         }
@@ -1597,7 +1596,7 @@ struct ActivityDetailsView: View {
                                         .frame(width: 22, height: 9)
                                     RoundedRectangle(cornerRadius: 4)
                                         .fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.88))
-                                        .frame(width: 11, height: max(3, 74 * (day.count ?? 0) / peak))
+                                        .frame(width: 11, height: max(3, 74 * ((day.count ?? 0) / peak)))
                                     Text(day.date.formatted(.dateTime.day()))
                                         .font(.system(size: 8, weight: .medium, design: .rounded))
                                         .foregroundStyle(LumaPalette.muted)
