@@ -1568,6 +1568,38 @@ struct ActivityDetailsView: View {
                     }.frame(height: 126, alignment: .bottom)
                 }
             }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            VStack(alignment: .leading, spacing: 13) {
+                sectionEyebrow("UTVECKLING · 30 DAGAR")
+                if health.stepHistory30Unavailable {
+                    Label("30-dagarshistoriken kunde inte hämtas från Apple Hälsa.", systemImage: "exclamationmark.triangle")
+                        .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
+                } else if health.stepHistory30.isEmpty {
+                    Text("Ingen längre steghistorik tillgänglig ännu.")
+                        .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
+                } else {
+                    let peak = max(health.stepHistory30.compactMap(\\.count).max() ?? 0, 1)
+                    Text("Daglig stegräkning · rulla i sidled för hela perioden")
+                        .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .bottom, spacing: 7) {
+                            ForEach(health.stepHistory30) { day in
+                                VStack(spacing: 6) {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.88))
+                                        .frame(width: 11, height: max(3, 74 * (day.count ?? 0) / peak))
+                                    Text(day.date.formatted(.dateTime.day()))
+                                        .font(.system(size: 8, weight: .medium, design: .rounded))
+                                        .foregroundStyle(LumaPalette.muted)
+                                }
+                                .frame(width: 14, height: 91, alignment: .bottom)
+                            }
+                        }
+                    }
+                    Text("Visar registrerade steg per lokal kalenderdag. Dagar utan registrerade steg visas som noll.")
+                        .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("DAGLIGT STEGMÅL")
                 HStack { Text("Personligt mål").foregroundStyle(.white); Spacer(); Text("\\(Int(health.dailyStepGoal)) steg").foregroundStyle(LumaPalette.gold).monospacedDigit() }
