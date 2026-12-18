@@ -79,6 +79,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var stepCountText = "—"
     @Published private(set) var stepProgress = 0.0
     @Published private(set) var stepStatusText = "Steghistorik väntar på Apple Hälsa"
+    @Published private(set) var walkingDistanceText = "—"
     let dailyStepGoal = 8000.0
 
     private let store = HKHealthStore()
@@ -113,7 +114,8 @@ final class HealthStore: ObservableObject {
             HKObjectType.quantityType(forIdentifier: .restingHeartRate),
             HKObjectType.quantityType(forIdentifier: .heartRate),
             HKObjectType.workoutType(),
-            HKObjectType.quantityType(forIdentifier: .stepCount)
+            HKObjectType.quantityType(forIdentifier: .stepCount),
+            HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)
         ]
         let readTypes = Set(identifiers.compactMap { $0 })
         do {
@@ -294,8 +296,9 @@ final class HealthStore: ObservableObject {
         async let regularityTask = sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
         async let stepsTask = todayStepCount(referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, history, regularity, workouts, steps) = await (
-            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask
+        async let distanceTask = todayWalkingDistance(referenceDate: refreshNow, calendar: refreshCalendar)
+        let (stages, history, regularity, workouts, steps, distance) = await (
+            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask
         )
         if failedHealthQueries.contains("step count") {
             stepCountText = "—"
@@ -636,6 +639,7 @@ final class HealthStore: ObservableObject {
             case "latest resting heart rate reading": return "senaste vilopulsvärdet"
             case "workout history": return "träningshistorik"
             case "step count": return "steg"
+            case "walking distance": return "gångdistans"
             default: return label
             }
         }
@@ -696,6 +700,36 @@ final class HealthStore: ObservableObject {
                     return
                 }
                 let total = statistics?.sumQuantity()?.doubleValue(for: .count())
+                continuation.resume(returning: total?.isFinite == true ? total : nil)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Reads Apple's recorded walking/running distance for the current local day.
+    /// This deliberately uses HealthKit distance rather than estimating from steps.
+    private func todayWalkingDistance(referenceDate: Date, calendar: Calendar) async -> Double? {
+        let queryGeneration = activeRefreshGeneration
+        guard let type = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning) else {
+            recordHealthQueryFailure("walking distance", generation: queryGeneration)
+            return nil
+        }
+        let start = calendar.startOfDay(for: referenceDate)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: referenceDate)
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: type,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { [weak self] _, statistics, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("walking distance", generation: queryGeneration)
+                        continuation.resume(returning: nil)
+                    }
+                    return
+                }
+                let total = statistics?.sumQuantity()?.doubleValue(for: .meter())
                 continuation.resume(returning: total?.isFinite == true ? total : nil)
             }
             store.execute(query)
