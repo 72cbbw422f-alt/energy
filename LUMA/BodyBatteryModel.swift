@@ -1056,3 +1056,105 @@ extension BodyBatteryModelV1 {
         )
     }
 }
+
+
+struct TrainingSessionRecord {
+    let start: Date
+    let end: Date
+    let duration: TimeInterval
+}
+
+enum TrainingReadinessLevel: Equatable {
+    case ready
+    case moderate
+    case recovery
+    case insufficientData
+}
+
+struct TrainingReadinessAssessment {
+    let level: TrainingReadinessLevel
+    let recentLoadMinutes: Double
+    let baselineWeeklyLoadMinutes: Double?
+    let completedBaselineWeeks: Int
+    let recentSessionCount: Int
+}
+
+enum TrainingReadinessModel {
+    static let recentWindowDays = 7
+    static let baselineWindowDays = 28
+    static let minimumBaselineWeeks = 3
+
+    /// A transparent duration-based training-load proxy. It deliberately
+    /// avoids pretending that workout minutes are a physiological stress score.
+    static func assess(
+        sessions: [TrainingSessionRecord],
+        now: Date,
+        calendar: Calendar
+    ) -> TrainingReadinessAssessment {
+        func unavailable(_ count: Int = 0) -> TrainingReadinessAssessment {
+            TrainingReadinessAssessment(
+                level: .insufficientData, recentLoadMinutes: 0,
+                baselineWeeklyLoadMinutes: nil,
+                completedBaselineWeeks: count, recentSessionCount: 0
+            )
+        }
+
+        guard now.timeIntervalSince1970.isFinite else { return unavailable() }
+        let today = calendar.startOfDay(for: now)
+        guard today.timeIntervalSince1970.isFinite,
+              let recentStart = calendar.date(byAdding: .day, value: -recentWindowDays, to: today),
+              let baselineStart = calendar.date(byAdding: .day, value: -baselineWindowDays, to: today),
+              recentStart < today, baselineStart < recentStart else { return unavailable() }
+
+        let valid = sessions.filter {
+            $0.start.timeIntervalSince1970.isFinite &&
+            $0.end.timeIntervalSince1970.isFinite &&
+            $0.duration.isFinite && $0.duration > 0 &&
+            $0.end > $0.start && $0.end <= now &&
+            $0.duration <= $0.end.timeIntervalSince($0.start) + 60
+        }
+        let recent = valid.filter { $0.start >= recentStart && $0.start < now }
+        let recentLoad = recent.reduce(0.0) { $0 + $1.duration / 60 }
+        guard recentLoad.isFinite else { return unavailable() }
+
+        let baseline = valid.filter { $0.start >= baselineStart && $0.start < recentStart }
+        var weeklyTotals = Array(repeating: 0.0, count: 4)
+        for session in baseline {
+            guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: session.start)?.start else { continue }
+            let offset = calendar.dateComponents([.day], from: baselineStart, to: weekStart).day ?? -1
+            let bucket = min(3, max(0, offset / 7))
+            weeklyTotals[bucket] += session.duration / 60
+        }
+        let completedWeeks = weeklyTotals.filter { $0 > 0 }.count
+        guard completedWeeks >= minimumBaselineWeeks else {
+            return TrainingReadinessAssessment(
+                level: .insufficientData, recentLoadMinutes: recentLoad,
+                baselineWeeklyLoadMinutes: nil,
+                completedBaselineWeeks: completedWeeks,
+                recentSessionCount: recent.count
+            )
+        }
+        let baselineMean = weeklyTotals.reduce(0, +) / 4
+        guard baselineMean.isFinite, baselineMean > 0 else {
+            return TrainingReadinessAssessment(
+                level: .insufficientData, recentLoadMinutes: recentLoad,
+                baselineWeeklyLoadMinutes: nil,
+                completedBaselineWeeks: completedWeeks,
+                recentSessionCount: recent.count
+            )
+        }
+
+        let ratio = recentLoad / baselineMean
+        let level: TrainingReadinessLevel
+        if ratio <= 1.15 { level = .ready }
+        else if ratio <= 1.5 { level = .moderate }
+        else { level = .recovery }
+
+        return TrainingReadinessAssessment(
+            level: level, recentLoadMinutes: recentLoad,
+            baselineWeeklyLoadMinutes: baselineMean,
+            completedBaselineWeeks: completedWeeks,
+            recentSessionCount: recent.count
+        )
+    }
+}
