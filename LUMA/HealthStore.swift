@@ -76,6 +76,10 @@ final class HealthStore: ObservableObject {
     @Published private(set) var healthAuthorizationRequestStatusText = "Behörighetsstatus har inte kontrollerats"
     @Published private(set) var trainingLoadText = "Träningshistorik väntar på Apple Hälsa"
     @Published private(set) var trainingReadinessText = "Personlig träningsbaslinje byggs upp"
+    @Published private(set) var stepCountText = "—"
+    @Published private(set) var stepProgress = 0.0
+    @Published private(set) var stepStatusText = "Steghistorik väntar på Apple Hälsa"
+    let dailyStepGoal = 8000.0
 
     private let store = HKHealthStore()
     private var accessRequestInProgress = false
@@ -108,7 +112,8 @@ final class HealthStore: ObservableObject {
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
             HKObjectType.quantityType(forIdentifier: .restingHeartRate),
             HKObjectType.quantityType(forIdentifier: .heartRate),
-            HKObjectType.workoutType()
+            HKObjectType.workoutType(),
+            HKObjectType.quantityType(forIdentifier: .stepCount)
         ]
         let readTypes = Set(identifiers.compactMap { $0 })
         do {
@@ -288,9 +293,25 @@ final class HealthStore: ObservableObject {
         async let historyTask = sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
         async let regularityTask = sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, history, regularity, workouts) = await (
-            stagesTask, historyTask, regularityTask, workoutsTask
+        async let stepsTask = todayStepCount(referenceDate: refreshNow, calendar: refreshCalendar)
+        let (stages, history, regularity, workouts, steps) = await (
+            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask
         )
+        if failedHealthQueries.contains("step count") {
+            stepCountText = "—"
+            stepProgress = 0
+            stepStatusText = "Steg kunde inte hämtas från Apple Hälsa"
+        } else if let steps {
+            stepCountText = String(format: "%.0f", steps)
+            stepProgress = min(max(steps / dailyStepGoal, 0), 1)
+            stepStatusText = steps >= dailyStepGoal
+                ? "Dagens stegmål är uppnått"
+                : "\(String(format: "%.0f", max(dailyStepGoal - steps, 0))) steg kvar till målet"
+        } else {
+            stepCountText = "—"
+            stepProgress = 0
+            stepStatusText = "Ingen stegräkning tillgänglig idag"
+        }
         sleepRegularityVariabilityText = regularity.variability
         let trainingAssessment = TrainingReadinessModel.assess(
             sessions: workouts, now: refreshNow, calendar: refreshCalendar
@@ -614,6 +635,7 @@ final class HealthStore: ObservableObject {
             case "latest HRV reading": return "senaste HRV-värdet"
             case "latest resting heart rate reading": return "senaste vilopulsvärdet"
             case "workout history": return "träningshistorik"
+            case "step count": return "steg"
             default: return label
             }
         }
@@ -645,6 +667,36 @@ final class HealthStore: ObservableObject {
                     TrainingSessionRecord(start: $0.startDate, end: $0.endDate, duration: $0.duration)
                 }
                 continuation.resume(returning: sessions)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Reads the cumulative step count for the current local calendar day.
+    /// A missing HealthKit sum is kept distinct from a measured zero.
+    private func todayStepCount(referenceDate: Date, calendar: Calendar) async -> Double? {
+        let queryGeneration = activeRefreshGeneration
+        guard let type = HKObjectType.quantityType(forIdentifier: .stepCount) else {
+            recordHealthQueryFailure("step count", generation: queryGeneration)
+            return nil
+        }
+        let start = calendar.startOfDay(for: referenceDate)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: referenceDate)
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: type,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { [weak self] _, statistics, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("step count", generation: queryGeneration)
+                        continuation.resume(returning: nil)
+                    }
+                    return
+                }
+                let total = statistics?.sumQuantity()?.doubleValue(for: .count())
+                continuation.resume(returning: total?.isFinite == true ? total : nil)
             }
             store.execute(query)
         }
