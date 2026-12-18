@@ -376,9 +376,9 @@ final class HealthStore: ObservableObject {
         case .insufficientData: readinessLabel = "För lite historik för en personlig jämförelse"
         }
         if let baseline = trainingAssessment.baselineWeeklyLoadMinutes {
-            trainingReadinessText = "\(readinessLabel) · baslinje \(String(format: "%.0f", baseline)) min/vecka · \(trainingAssessment.completedBaselineWeeks) veckor"
+            trainingReadinessText = "\(readinessLabel) · baslinje \(String(format: "%.0f", baseline)) min/vecka · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 veckor"
         } else {
-            trainingReadinessText = "\(readinessLabel) · baslinje \(trainingAssessment.completedBaselineWeeks)/3 veckor med pass"
+            trainingReadinessText = "\(readinessLabel) · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 baslinjeveckor · minst 3 krävs"
         }
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
