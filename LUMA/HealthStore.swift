@@ -751,7 +751,7 @@ final class HealthStore: ObservableObject {
     }
 
     /// Reads cumulative daily steps over a local-calendar window.
-    /// Empty days remain explicit zeroes; query failures remain unavailable.
+    /// Days without a HealthKit sum remain nil; query failures remain unavailable.
     private func stepHistoryDays(days: Int, failureLabel: String, referenceDate: Date, calendar: Calendar) async -> [StepDaySummary] {
         let queryGeneration = activeRefreshGeneration
         guard let firstDay = StepHistoryWindow.startDate(
@@ -782,8 +782,11 @@ final class HealthStore: ObservableObject {
                 }
                 var days: [StepDaySummary] = []
                 collection?.enumerateStatistics(from: firstDay, to: referenceDate) { statistics, _ in
-                    let count = statistics.sumQuantity()?.doubleValue(for: .count()) ?? 0
-                    days.append(StepDaySummary(date: statistics.startDate, count: count.isFinite ? count : nil))
+                    let count = statistics.sumQuantity()?.doubleValue(for: .count())
+                    days.append(StepDaySummary(
+                        date: statistics.startDate,
+                        count: count?.isFinite == true ? count : nil
+                    ))
                 }
                 continuation.resume(returning: days.sorted { $0.date < $1.date })
             }
