@@ -1114,16 +1114,30 @@ enum TrainingReadinessModel {
             $0.duration <= $0.end.timeIntervalSince($0.start) + 60
         }
         let recent = valid.filter { $0.start >= recentStart && $0.start < now }
-        let recentLoad = recent.reduce(0.0) { $0 + $1.duration / 60 }
-        guard recentLoad.isFinite else { return unavailable() }
+        var recentLoad = 0.0
+        for session in recent {
+            recentLoad += session.duration / 60
+            guard recentLoad.isFinite else { return unavailable() }
+        }
 
+        // Use four rolling seven-calendar-day periods anchored to baselineStart.
+        // Calendar intervals avoid week-of-year boundary and locale assumptions.
         let baseline = valid.filter { $0.start >= baselineStart && $0.start < recentStart }
         var weeklyTotals = Array(repeating: 0.0, count: 4)
+        var weekStarts: [Date] = []
+        for index in 0..<4 {
+            guard let start = calendar.date(
+                byAdding: .day, value: index * 7, to: baselineStart
+            ) else { return unavailable() }
+            weekStarts.append(start)
+        }
         for session in baseline {
-            guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: session.start)?.start else { continue }
-            let offset = calendar.dateComponents([.day], from: baselineStart, to: weekStart).day ?? -1
-            let bucket = min(3, max(0, offset / 7))
+            guard let bucket = weekStarts.indices.first(where: { index in
+                let end = index == 3 ? recentStart : weekStarts[index + 1]
+                return session.start >= weekStarts[index] && session.start < end
+            }) else { continue }
             weeklyTotals[bucket] += session.duration / 60
+            guard weeklyTotals[bucket].isFinite else { return unavailable() }
         }
         let completedWeeks = weeklyTotals.filter { $0 > 0 }.count
         guard completedWeeks >= minimumBaselineWeeks else {
