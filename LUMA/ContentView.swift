@@ -1509,16 +1509,24 @@ struct ActivityDetailsView: View {
                     Text(String(format: "%.0f", weeklySteps)).font(.system(size: 29, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
                     Text("steg totalt").font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
                 }
-                HStack(alignment: .bottom, spacing: 10) {
-                    let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
-                    ForEach(health.stepHistory) { day in
-                        VStack(spacing: 7) {
-                            Text(day.count.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
-                            RoundedRectangle(cornerRadius: 5).fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.9)).frame(height: max(4, 88 * (day.count ?? 0) / peak))
-                            Text(day.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted)
-                        }.frame(maxWidth: .infinity)
-                    }
-                }.frame(height: 126, alignment: .bottom)
+                if health.stepHistoryUnavailable {
+                    Label("Steghistoriken kunde inte hämtas från Apple Hälsa.", systemImage: "exclamationmark.triangle")
+                        .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
+                } else if health.stepHistory.isEmpty {
+                    Text("Ingen steghistorik tillgänglig ännu.")
+                        .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
+                } else {
+                    HStack(alignment: .bottom, spacing: 10) {
+                        let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
+                        ForEach(health.stepHistory) { day in
+                            VStack(spacing: 7) {
+                                Text(day.count.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
+                                RoundedRectangle(cornerRadius: 5).fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.9)).frame(height: max(4, 88 * (day.count ?? 0) / peak))
+                                Text(day.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted)
+                            }.frame(maxWidth: .infinity)
+                        }
+                    }.frame(height: 126, alignment: .bottom)
+                }
             }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("DAGLIGT STEGMÅL")
