@@ -1512,6 +1512,14 @@ struct ActivityDetailsView: View {
         }
     }
 
+    private func monthMarker(for day: StepDaySummary, previousDay: StepDaySummary?) -> String {
+        if let previousDay,
+           Calendar.current.isDate(day.date, equalTo: previousDay.date, toGranularity: .month) {
+            return ""
+        }
+        return day.date.formatted(.dateTime.month(.abbreviated)).uppercased()
+    }
+
     var body: some View {
         DetailScaffold(title: "Aktivitet", subtitle: "Dina steg och din rörelse i vardagen.", symbol: "figure.walk") {
             VStack(alignment: .leading, spacing: 13) {
@@ -1580,8 +1588,13 @@ struct ActivityDetailsView: View {
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .bottom, spacing: 7) {
-                            ForEach(health.stepHistory30) { day in
+                            ForEach(Array(health.stepHistory30.enumerated()), id: \.element.id) { index, day in
+                                let previousDay = index > 0 ? health.stepHistory30[index - 1] : nil
                                 VStack(spacing: 6) {
+                                    Text(monthMarker(for: day, previousDay: previousDay))
+                                        .font(.system(size: 7, weight: .bold, design: .rounded))
+                                        .foregroundStyle(LumaPalette.gold)
+                                        .frame(width: 22, height: 9)
                                     RoundedRectangle(cornerRadius: 4)
                                         .fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.88))
                                         .frame(width: 11, height: max(3, 74 * (day.count ?? 0) / peak))
@@ -1589,7 +1602,7 @@ struct ActivityDetailsView: View {
                                         .font(.system(size: 8, weight: .medium, design: .rounded))
                                         .foregroundStyle(LumaPalette.muted)
                                 }
-                                .frame(width: 14, height: 91, alignment: .bottom)
+                                .frame(width: 22, height: 106, alignment: .bottom)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(
                                     "\(day.date.formatted(date: .complete, time: .omitted)): \(day.count.map { String(format: "%.0f", $0) } ?? "saknas") steg"
