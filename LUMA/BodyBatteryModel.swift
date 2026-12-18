@@ -8,6 +8,11 @@ enum StepHistoryWindow {
         return value
     }
 
+    /// Counts days with a finite, non-negative HealthKit sum; missing days are not inactivity.
+    static func observedDayCount(_ values: [Double?]) -> Int {
+        values.filter { normalizedCount($0) != nil }.count
+    }
+
     static func startDate(days: Int, referenceDate: Date, calendar: Calendar) -> Date? {
         guard days > 0, referenceDate.timeIntervalSince1970.isFinite else { return nil }
         return calendar.date(
