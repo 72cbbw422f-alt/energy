@@ -1210,13 +1210,13 @@ enum TrainingReadinessModel {
                 recentSessionCount: recent.count
             )
         }
-        // Incremental mean avoids overflowing when individually finite
-        // weekly totals are large enough that their direct sum is not representable.
+        // A successful HealthKit query covers all four calendar weeks.
+        // Keep zero-workout weeks in the average: omitting them would inflate
+        // the baseline and make recent activity look artificially ordinary.
+        // Incremental mean avoids overflowing when weekly totals are very large.
         var baselineMean = 0.0
-        var observedWeeks = 0
-        for weeklyTotal in weeklyTotals where weeklyTotal > 0 {
-            observedWeeks += 1
-            baselineMean += (weeklyTotal - baselineMean) / Double(observedWeeks)
+        for (index, weeklyTotal) in weeklyTotals.enumerated() {
+            baselineMean += (weeklyTotal - baselineMean) / Double(index + 1)
         }
         guard baselineMean.isFinite, baselineMean > 0 else {
             return TrainingReadinessAssessment(
