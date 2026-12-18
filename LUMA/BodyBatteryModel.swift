@@ -2,6 +2,12 @@ import Foundation
 
 /// Defines a trailing activity-history window in local calendar days.
 enum StepHistoryWindow {
+    /// Keeps a genuine zero distinct from a missing or invalid HealthKit sum.
+    static func normalizedCount(_ value: Double?) -> Double? {
+        guard let value, value.isFinite, value >= 0 else { return nil }
+        return value
+    }
+
     static func startDate(days: Int, referenceDate: Date, calendar: Calendar) -> Date? {
         guard days > 0, referenceDate.timeIntervalSince1970.isFinite else { return nil }
         return calendar.date(
