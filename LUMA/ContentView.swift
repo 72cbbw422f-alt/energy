@@ -303,6 +303,17 @@ struct HomeView: View {
                     .foregroundStyle(LumaPalette.gold)
                     .monospacedDigit()
             }
+            HStack(spacing: 7) {
+                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                    .foregroundStyle(LumaPalette.gold)
+                Text("Registrerad gångdistans")
+                    .foregroundStyle(LumaPalette.muted)
+                Spacer()
+                Text(health.walkingDistanceText)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .monospacedDigit()
+            }
+            .font(.system(size: 10, weight: .medium, design: .rounded))
         }
         .padding(15)
         .background(
