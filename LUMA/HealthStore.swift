@@ -22,6 +22,12 @@ struct SleepDaySummary: Identifiable {
     var id: Date { date }
 }
 
+struct StepDaySummary: Identifiable {
+    let date: Date
+    let count: Double?
+    var id: Date { date }
+}
+
 @MainActor
 final class HealthStore: ObservableObject {
     @Published private(set) var bodyBattery: Int?
@@ -80,6 +86,7 @@ final class HealthStore: ObservableObject {
     @Published private(set) var stepProgress = 0.0
     @Published private(set) var stepStatusText = "Steghistorik väntar på Apple Hälsa"
     @Published private(set) var walkingDistanceText = "—"
+    @Published private(set) var stepHistory: [StepDaySummary] = []
     let dailyStepGoal = 8000.0
 
     private let store = HKHealthStore()
@@ -297,9 +304,11 @@ final class HealthStore: ObservableObject {
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
         async let stepsTask = todayStepCount(referenceDate: refreshNow, calendar: refreshCalendar)
         async let distanceTask = todayWalkingDistance(referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, history, regularity, workouts, steps, distance) = await (
-            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask
+        async let stepHistoryTask = stepHistoryDays(referenceDate: refreshNow, calendar: refreshCalendar)
+        let (stages, history, regularity, workouts, steps, distance, stepDays) = await (
+            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask, stepHistoryTask
         )
+        stepHistory = stepDays
         if failedHealthQueries.contains("step count") {
             stepCountText = "—"
             stepProgress = 0
@@ -640,6 +649,7 @@ final class HealthStore: ObservableObject {
             case "workout history": return "träningshistorik"
             case "step count": return "steg"
             case "walking distance": return "gångdistans"
+            case "step history": return "steghistorik"
             default: return label
             }
         }
@@ -701,6 +711,45 @@ final class HealthStore: ObservableObject {
                 }
                 let total = statistics?.sumQuantity()?.doubleValue(for: .count())
                 continuation.resume(returning: total?.isFinite == true ? total : nil)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Reads cumulative daily steps for the current and previous six local days.
+    /// Empty days remain explicit zeroes; query failures remain unavailable.
+    private func stepHistoryDays(referenceDate: Date, calendar: Calendar) async -> [StepDaySummary] {
+        let queryGeneration = activeRefreshGeneration
+        guard let type = HKObjectType.quantityType(forIdentifier: .stepCount),
+              let firstDay = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: referenceDate)) else {
+            recordHealthQueryFailure("step history", generation: queryGeneration)
+            return []
+        }
+        var interval = DateComponents()
+        interval.day = 1
+        let predicate = HKQuery.predicateForSamples(withStart: firstDay, end: referenceDate)
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(
+                quantityType: type,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum,
+                anchorDate: calendar.startOfDay(for: referenceDate),
+                intervalComponents: interval
+            )
+            query.initialResultsHandler = { [weak self] _, collection, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("step history", generation: queryGeneration)
+                        continuation.resume(returning: [])
+                    }
+                    return
+                }
+                var days: [StepDaySummary] = []
+                collection?.enumerateStatistics(from: firstDay, to: referenceDate) { statistics, _ in
+                    let count = statistics.sumQuantity()?.doubleValue(for: .count()) ?? 0
+                    days.append(StepDaySummary(date: statistics.startDate, count: count.isFinite ? count : nil))
+                }
+                continuation.resume(returning: days.sorted { $0.date < $1.date })
             }
             store.execute(query)
         }
