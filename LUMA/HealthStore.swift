@@ -358,27 +358,30 @@ final class HealthStore: ObservableObject {
             stepStatusText = "Ingen stegräkning tillgänglig idag"
         }
         sleepRegularityVariabilityText = regularity.variability
-        let trainingAssessment = TrainingReadinessModel.assess(
-            sessions: workouts, now: refreshNow, calendar: refreshCalendar
-        )
         if failedHealthQueries.contains("workout history") {
             trainingLoadText = "Träningshistoriken kunde inte hämtas"
-        } else if workouts.isEmpty {
-            trainingLoadText = "Ingen registrerad träningshistorik · 35 dagar"
+            trainingReadinessText = "Träningsjämförelsen kunde inte beräknas · träningshistoriken kunde inte hämtas"
         } else {
-            trainingLoadText = "\(String(format: "%.0f", trainingAssessment.recentLoadMinutes)) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
-        }
-        let readinessLabel: String
-        switch trainingAssessment.level {
-        case .ready: readinessLabel = "Belastningen ligger nära din träningsbaslinje"
-        case .moderate: readinessLabel = "Belastningen är högre än din vanliga nivå"
-        case .recovery: readinessLabel = "Belastningen är tydligt högre än din baslinje"
-        case .insufficientData: readinessLabel = "För lite historik för en personlig jämförelse"
-        }
-        if let baseline = trainingAssessment.baselineWeeklyLoadMinutes {
-            trainingReadinessText = "\(readinessLabel) · baslinje \(String(format: "%.0f", baseline)) min/vecka · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 veckor"
-        } else {
-            trainingReadinessText = "\(readinessLabel) · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 baslinjeveckor · minst 3 krävs"
+            let trainingAssessment = TrainingReadinessModel.assess(
+                sessions: workouts, now: refreshNow, calendar: refreshCalendar
+            )
+            if workouts.isEmpty {
+                trainingLoadText = "Ingen registrerad träningshistorik · 35 dagar"
+            } else {
+                trainingLoadText = "\(String(format: "%.0f", trainingAssessment.recentLoadMinutes)) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
+            }
+            let readinessLabel: String
+            switch trainingAssessment.level {
+            case .ready: readinessLabel = "Belastningen ligger nära din träningsbaslinje"
+            case .moderate: readinessLabel = "Belastningen är högre än din vanliga nivå"
+            case .recovery: readinessLabel = "Belastningen är tydligt högre än din baslinje"
+            case .insufficientData: readinessLabel = "För lite historik för en personlig jämförelse"
+            }
+            if let baseline = trainingAssessment.baselineWeeklyLoadMinutes {
+                trainingReadinessText = "\(readinessLabel) · baslinje \(String(format: "%.0f", baseline)) min/vecka · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 veckor"
+            } else {
+                trainingReadinessText = "\(readinessLabel) · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 baslinjeveckor · minst 3 krävs"
+            }
         }
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
