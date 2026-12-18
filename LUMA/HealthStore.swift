@@ -753,9 +753,10 @@ final class HealthStore: ObservableObject {
     /// Empty days remain explicit zeroes; query failures remain unavailable.
     private func stepHistoryDays(days: Int, failureLabel: String, referenceDate: Date, calendar: Calendar) async -> [StepDaySummary] {
         let queryGeneration = activeRefreshGeneration
-        guard days > 0,
-              let type = HKObjectType.quantityType(forIdentifier: .stepCount),
-              let firstDay = calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: referenceDate)) else {
+        guard let firstDay = StepHistoryWindow.startDate(
+                  days: days, referenceDate: referenceDate, calendar: calendar
+              ),
+              let type = HKObjectType.quantityType(forIdentifier: .stepCount) else {
             recordHealthQueryFailure(failureLabel, generation: queryGeneration)
             return []
         }
