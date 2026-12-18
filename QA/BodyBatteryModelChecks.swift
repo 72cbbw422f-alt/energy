@@ -1534,9 +1534,7 @@ struct BodyBatteryModelChecks {
             noVariationAssociation.availability == .noVariation &&
             noVariationAssociation.spearmanRho == nil
         )
-    }
 
-        
         let trainingNow = date(2026, 2, 1, 12, calendar: calendar)
         let baselineTrainingSessions = [-25, -24, -23, -18, -17, -16, -11, -10, -9].map { offset in
             let start = calendar.date(byAdding: .day, value: offset, to: trainingNow)!
