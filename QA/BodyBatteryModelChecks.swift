@@ -1538,15 +1538,21 @@ struct BodyBatteryModelChecks {
 
         
         let trainingNow = date(2026, 2, 1, 12, calendar: calendar)
-        let trainingSessions = (0..<4).flatMap { week in
-            (0..<3).map { day in
-                let start = calendar.date(byAdding: .day, value: -(28 - week * 7 - day), to: trainingNow)!
-                return TrainingSessionRecord(
-                    start: start, end: start.addingTimeInterval(3600),
-                    duration: 3600
-                )
-            }
+        let baselineTrainingSessions = [-25, -24, -23, -18, -17, -16, -11, -10, -9].map { offset in
+            let start = calendar.date(byAdding: .day, value: offset, to: trainingNow)!
+            return TrainingSessionRecord(
+                start: start, end: start.addingTimeInterval(3600),
+                duration: 3600
+            )
         }
+        let recentTrainingSessions = [-5, -3, -1].map { offset in
+            let start = calendar.date(byAdding: .day, value: offset, to: trainingNow)!
+            return TrainingSessionRecord(
+                start: start, end: start.addingTimeInterval(3600),
+                duration: 3600
+            )
+        }
+        let trainingSessions = baselineTrainingSessions + recentTrainingSessions
         let balancedTraining = TrainingReadinessModel.assess(
             sessions: trainingSessions, now: trainingNow, calendar: calendar
         )
@@ -1574,7 +1580,7 @@ struct BodyBatteryModelChecks {
         )
 
         let sparseTraining = TrainingReadinessModel.assess(
-            sessions: Array(trainingSessions.prefix(3)),
+            sessions: Array(recentTrainingSessions),
             now: trainingNow, calendar: calendar
         )
         check(
