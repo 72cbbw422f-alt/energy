@@ -1601,6 +1601,42 @@ struct BodyBatteryModelChecks {
             invalidTraining.level == balancedTraining.level &&
             invalidTraining.recentLoadMinutes == balancedTraining.recentLoadMinutes
         )
+
+        var stockholmCalendar = Calendar(identifier: .gregorian)
+        stockholmCalendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        for dstDate in [
+            date(2026, 4, 5, 12, calendar: stockholmCalendar),
+            date(2026, 11, 1, 12, calendar: stockholmCalendar)
+        ] {
+            let dstBaseline = [-25, -18, -11].map { offset -> TrainingSessionRecord in
+                let start = stockholmCalendar.date(
+                    byAdding: .day, value: offset, to: dstDate
+                )!
+                return TrainingSessionRecord(
+                    start: start, end: start.addingTimeInterval(3600),
+                    duration: 3600
+                )
+            }
+            let dstRecent = [-5, -3, -1].map { offset -> TrainingSessionRecord in
+                let start = stockholmCalendar.date(
+                    byAdding: .day, value: offset, to: dstDate
+                )!
+                return TrainingSessionRecord(
+                    start: start, end: start.addingTimeInterval(3600),
+                    duration: 3600
+                )
+            }
+            let dstAssessment = TrainingReadinessModel.assess(
+                sessions: dstBaseline + dstRecent,
+                now: dstDate, calendar: stockholmCalendar
+            )
+            check(
+                "Training baseline uses stable rolling calendar windows across DST",
+                dstAssessment.level == .ready &&
+                dstAssessment.completedBaselineWeeks == 3 &&
+                dstAssessment.recentLoadMinutes == 180
+            )
+        }
     }
 
     private static func date(
