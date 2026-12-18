@@ -1702,6 +1702,18 @@ struct BodyBatteryModelChecks {
             StepHistoryWindow.observedDayCount([0, 1200, nil, -1, .nan, .infinity, 800]) == 3
         )
         check(
+            "Activity average uses only days with valid recorded values",
+            StepHistoryWindow.averageObservedCount([1000, nil, 3000, -1, .nan]) == 2000
+        )
+        check(
+            "Activity average is nil when no valid days are recorded",
+            StepHistoryWindow.averageObservedCount([nil, -1, .infinity]) == nil
+        )
+        check(
+            "Activity maximum ignores missing and invalid days",
+            StepHistoryWindow.maximumObservedCount([0, nil, 4500, -1, .nan]) == 4500
+        )
+        check(
             "Activity history rejects empty and invalid windows",
             StepHistoryWindow.startDate(days: 0, referenceDate: Date(), calendar: activityCalendar) == nil &&
             StepHistoryWindow.startDate(days: -1, referenceDate: Date(), calendar: activityCalendar) == nil &&
