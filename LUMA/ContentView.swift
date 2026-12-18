@@ -314,6 +314,24 @@ struct HomeView: View {
                     .monospacedDigit()
             }
             .font(.system(size: 10, weight: .medium, design: .rounded))
+            if !health.stepHistory.isEmpty {
+                HStack(alignment: .bottom, spacing: 8) {
+                    let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
+                    ForEach(health.stepHistory) { day in
+                        VStack(spacing: 5) {
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(day.count == nil ? .white.opacity(0.12) : LumaPalette.amber.opacity(0.85))
+                                .frame(height: max(3, 35 * (day.count ?? 0) / peak))
+                            Text(day.date.formatted(.dateTime.weekday(.narrow)))
+                                .font(.system(size: 8, weight: .medium, design: .rounded))
+                                .foregroundStyle(LumaPalette.muted)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 52, alignment: .bottom)
+                .accessibilityLabel("Steghistorik för de senaste sju dagarna")
+            }
         }
         .padding(15)
         .background(
