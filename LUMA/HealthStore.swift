@@ -74,6 +74,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var hasHealthAccessFlowCompleted = false
     @Published private(set) var healthHistoryAccessText = "Historikens åtkomst har inte kontrollerats ännu"
     @Published private(set) var healthAuthorizationRequestStatusText = "Behörighetsstatus har inte kontrollerats"
+    @Published private(set) var trainingLoadText = "Träningshistorik väntar på Apple Hälsa"
+    @Published private(set) var trainingReadinessText = "Personlig träningsbaslinje byggs upp"
 
     private let store = HKHealthStore()
     private var accessRequestInProgress = false
@@ -105,7 +107,8 @@ final class HealthStore: ObservableObject {
             HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
             HKObjectType.quantityType(forIdentifier: .restingHeartRate),
-            HKObjectType.quantityType(forIdentifier: .heartRate)
+            HKObjectType.quantityType(forIdentifier: .heartRate),
+            HKObjectType.workoutType()
         ]
         let readTypes = Set(identifiers.compactMap { $0 })
         do {
@@ -218,7 +221,8 @@ final class HealthStore: ObservableObject {
             HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
             HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN),
             HKObjectType.quantityType(forIdentifier: .restingHeartRate),
-            HKObjectType.quantityType(forIdentifier: .heartRate)
+            HKObjectType.quantityType(forIdentifier: .heartRate),
+            HKObjectType.workoutType()
         ]
         startHealthUpdateObservers(for: Set(identifiers.compactMap { $0 }))
     }
@@ -285,6 +289,17 @@ final class HealthStore: ObservableObject {
         async let regularityTask = sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
         let (stages, history, regularity) = await (stagesTask, historyTask, regularityTask)
         sleepRegularityVariabilityText = regularity.variability
+        async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
+        let workouts = await workoutsTask
+        let trainingAssessment = TrainingReadinessModel.assess(
+            sessions: workouts, now: refreshNow, calendar: refreshCalendar
+        )
+        trainingLoadText = "\(Int(trainingAssessment.recentLoadMinutes.rounded())) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
+        if let baseline = trainingAssessment.baselineWeeklyLoadMinutes {
+            trainingReadinessText = "Jämfört med din baslinje: \(Int(baseline.rounded())) min/vecka · \(trainingAssessment.completedBaselineWeeks) veckor"
+        } else {
+            trainingReadinessText = "Personlig baslinje byggs · \(trainingAssessment.completedBaselineWeeks)/3 veckor med pass"
+        }
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
         async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
@@ -584,10 +599,41 @@ final class HealthStore: ObservableObject {
             case "resting heart rate history": return "vilopulshistorik"
             case "latest HRV reading": return "senaste HRV-värdet"
             case "latest resting heart rate reading": return "senaste vilopulsvärdet"
+            case "workout history": return "träningshistorik"
             default: return label
             }
         }
         return labels.joined(separator: ", ")
+    }
+
+    /// Reads workouts from the previous 35 local calendar days. The window
+    /// covers the model's 28-day baseline and its separate 7-day recent load.
+    private func trainingSessions(days: Int, referenceDate: Date, calendar: Calendar) async -> [TrainingSessionRecord] {
+        let queryGeneration = activeRefreshGeneration
+        let type = HKObjectType.workoutType()
+        guard days > 0, referenceDate.timeIntervalSince1970.isFinite,
+              let start = calendar.date(byAdding: .day, value: -days, to: referenceDate),
+              start.timeIntervalSince1970.isFinite else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: referenceDate)
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: type, predicate: predicate,
+                limit: HKObjectQueryNoLimit, sortDescriptors: nil
+            ) { [weak self] _, samples, error in
+                if error != nil {
+                    Task { @MainActor [weak self] in
+                        self?.recordHealthQueryFailure("workout history", generation: queryGeneration)
+                        continuation.resume(returning: [])
+                    }
+                    return
+                }
+                let sessions = (samples as? [HKWorkout] ?? []).map {
+                    TrainingSessionRecord(start: $0.startDate, end: $0.endDate, duration: $0.duration)
+                }
+                continuation.resume(returning: sessions)
+            }
+            store.execute(query)
+        }
     }
 
     private func recordHealthQueryFailure(_ label: String, generation: UUID) {
