@@ -1,5 +1,17 @@
 import Foundation
 
+/// Defines a trailing activity-history window in local calendar days.
+enum StepHistoryWindow {
+    static func startDate(days: Int, referenceDate: Date, calendar: Calendar) -> Date? {
+        guard days > 0, referenceDate.timeIntervalSince1970.isFinite else { return nil }
+        return calendar.date(
+            byAdding: .day,
+            value: -(days - 1),
+            to: calendar.startOfDay(for: referenceDate)
+        )
+    }
+}
+
 /// Shared median implementation that avoids overflow when averaging two large finite values.
 enum MedianStatistics {
     static func median(ofSorted values: [Double]) -> Double {
