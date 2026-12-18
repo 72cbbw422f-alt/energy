@@ -1422,7 +1422,7 @@ struct LumaSettingsView: View {
                             Text("Anslut Apple Hälsa")
                                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.white)
-                            Text("Ge LUMA möjlighet att läsa sömnanalys, HRV, vilopuls och puls. Själva läsbehörigheten styrs alltid av Apple Hälsa.")
+                            Text("Ge LUMA möjlighet att läsa sömnanalys, HRV, vilopuls, puls och träningspass. Själva läsbehörigheten styrs alltid av Apple Hälsa.")
                                 .font(.system(size: 11))
                                 .foregroundStyle(LumaPalette.muted)
                                 .fixedSize(horizontal: false, vertical: true)
