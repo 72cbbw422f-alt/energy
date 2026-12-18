@@ -332,6 +332,7 @@ final class HealthStore: ObservableObject {
         )
         stepHistory = stepDays
         if failedHealthQueries.contains("step count") {
+            latestStepCount = nil
             stepCountText = "—"
             stepProgress = 0
             stepStatusText = "Steg kunde inte hämtas från Apple Hälsa"
