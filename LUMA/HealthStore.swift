@@ -683,6 +683,7 @@ final class HealthStore: ObservableObject {
             case "step count": return "steg"
             case "walking distance": return "gångdistans"
             case "step history": return "steghistorik"
+            case "30-day step history": return "30-dagars steghistorik"
             default: return label
             }
         }
