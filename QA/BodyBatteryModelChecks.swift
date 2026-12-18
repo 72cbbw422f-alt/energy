@@ -1698,6 +1698,10 @@ struct BodyBatteryModelChecks {
             StepHistoryWindow.normalizedCount(.infinity) == nil
         )
         check(
+            "Activity history coverage counts valid zero days but excludes missing and invalid days",
+            StepHistoryWindow.observedDayCount([0, 1200, nil, -1, .nan, .infinity, 800]) == 3
+        )
+        check(
             "Activity history rejects empty and invalid windows",
             StepHistoryWindow.startDate(days: 0, referenceDate: Date(), calendar: activityCalendar) == nil &&
             StepHistoryWindow.startDate(days: -1, referenceDate: Date(), calendar: activityCalendar) == nil &&
