@@ -294,7 +294,13 @@ final class HealthStore: ObservableObject {
         let trainingAssessment = TrainingReadinessModel.assess(
             sessions: workouts, now: refreshNow, calendar: refreshCalendar
         )
-        trainingLoadText = "\(Int(trainingAssessment.recentLoadMinutes.rounded())) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
+        if failedHealthQueries.contains("workout history") {
+            trainingLoadText = "Träningshistoriken kunde inte hämtas"
+        } else if workouts.isEmpty {
+            trainingLoadText = "Ingen registrerad träningshistorik · 35 dagar"
+        } else {
+            trainingLoadText = "\(Int(trainingAssessment.recentLoadMinutes.rounded())) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
+        }
         let readinessLabel: String
         switch trainingAssessment.level {
         case .ready: readinessLabel = "Belastningen ligger nära din träningsbaslinje"
