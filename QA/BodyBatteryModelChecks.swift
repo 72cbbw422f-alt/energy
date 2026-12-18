@@ -1662,6 +1662,39 @@ struct BodyBatteryModelChecks {
                 dstAssessment.recentLoadMinutes == 180
             )
         }
+
+        var activityCalendar = Calendar(identifier: .gregorian)
+        activityCalendar.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        for reference in [
+            date(2026, 4, 5, 12, calendar: activityCalendar),
+            date(2026, 11, 1, 12, calendar: activityCalendar)
+        ] {
+            let start = StepHistoryWindow.startDate(
+                days: 30, referenceDate: reference, calendar: activityCalendar
+            )
+            let expectedStart = activityCalendar.date(
+                byAdding: .day, value: -29,
+                to: activityCalendar.startOfDay(for: reference)
+            )
+            let inclusiveEnd = start.flatMap {
+                activityCalendar.date(byAdding: .day, value: 29, to: $0)
+            }
+            check(
+                "Thirty-day activity window uses local calendar days across DST",
+                start == expectedStart &&
+                inclusiveEnd == activityCalendar.startOfDay(for: reference) &&
+                start.map { activityCalendar.component(.hour, from: $0) == 0 } == true
+            )
+        }
+        check(
+            "Activity history rejects empty and invalid windows",
+            StepHistoryWindow.startDate(days: 0, referenceDate: Date(), calendar: activityCalendar) == nil &&
+            StepHistoryWindow.startDate(days: -1, referenceDate: Date(), calendar: activityCalendar) == nil &&
+            StepHistoryWindow.startDate(
+                days: 30, referenceDate: Date(timeIntervalSince1970: .nan),
+                calendar: activityCalendar
+            ) == nil
+        )
     }
 
     private static func date(
