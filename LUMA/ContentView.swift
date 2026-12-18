@@ -1561,7 +1561,12 @@ struct ActivityDetailsView: View {
                         Spacer()
                         activityMetric(title: "MÅLDAGAR / REG.", value: stepGoalDays.map { "\($0)/\(observedStepDays)" } ?? "—")
                         Spacer()
-                        activityMetric(title: "BÄSTA REG. DAG", value: bestStepDay?.count.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(
+                            title: bestStepDay.map {
+                                "BÄSTA · " + $0.date.formatted(.dateTime.weekday(.abbreviated).day()).uppercased()
+                            } ?? "BÄSTA REG. DAG",
+                            value: bestStepDay?.count.map { String(format: "%.0f", $0) } ?? "—"
+                        )
                     }
                     HStack(alignment: .bottom, spacing: 10) {
                         let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
