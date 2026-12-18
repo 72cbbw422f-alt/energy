@@ -130,6 +130,7 @@ struct HomeView: View {
                         .accessibilityHint("Visar HRV, vilopuls och personlig historik")
 
                         recoveryStatus
+                        stepsCard
 
                         HStack(alignment: .top, spacing: 9) {
                             HomeSignalCard(
@@ -247,6 +248,77 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Personlig återhämtning")
         .accessibilityHint("Öppnar HRV, vilopuls och personlig historik")
+    }
+
+    private var stepsCard: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "figure.walk")
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(LumaPalette.gold)
+                    .frame(width: 43, height: 43)
+                    .background(LumaPalette.amber.opacity(0.15), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("STEG IDAG")
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        .tracking(1.4)
+                        .foregroundStyle(LumaPalette.muted)
+                    Text(health.stepCountText)
+                        .font(.system(size: 29, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("MÅL")
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        .tracking(1.2)
+                        .foregroundStyle(LumaPalette.muted)
+                    Text("\(Int(health.dailyStepGoal))")
+                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(LumaPalette.gold)
+                }
+            }
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.09))
+                    Capsule()
+                        .fill(LinearGradient(
+                            colors: [LumaPalette.amber, LumaPalette.gold],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ))
+                        .frame(width: geometry.size.width * health.stepProgress)
+                }
+            }
+            .frame(height: 7)
+            HStack {
+                Text(health.stepStatusText)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(LumaPalette.muted)
+                Spacer()
+                Text("\(Int(health.stepProgress * 100))%")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(LumaPalette.gold)
+                    .monospacedDigit()
+            }
+        }
+        .padding(15)
+        .background(
+            LinearGradient(
+                colors: [.white.opacity(0.065), LumaPalette.amber.opacity(0.075)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 21)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 21)
+                .stroke(LumaPalette.gold.opacity(0.14), lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Steg idag, \(health.stepCountText), mål \(Int(health.dailyStepGoal)), \(health.stepStatusText)")
     }
 
     private var dailyFocus: some View {
