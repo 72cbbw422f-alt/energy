@@ -1577,7 +1577,7 @@ struct ActivityDetailsView: View {
                     Text("Ingen längre steghistorik tillgänglig ännu.")
                         .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
                 } else {
-                    let peak = max(health.stepHistory30.compactMap(\\.count).max() ?? 0, 1)
+                    let peak = max(health.stepHistory30.compactMap(\.count).max() ?? 0, 1)
                     Text("Daglig stegräkning · rulla i sidled för hela perioden")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                     ScrollView(.horizontal, showsIndicators: false) {
