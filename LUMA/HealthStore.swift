@@ -295,10 +295,17 @@ final class HealthStore: ObservableObject {
             sessions: workouts, now: refreshNow, calendar: refreshCalendar
         )
         trainingLoadText = "\(Int(trainingAssessment.recentLoadMinutes.rounded())) min senaste 7 dagarna · \(trainingAssessment.recentSessionCount) pass"
+        let readinessLabel: String
+        switch trainingAssessment.level {
+        case .ready: readinessLabel = "Belastningen ligger nära din träningsbaslinje"
+        case .moderate: readinessLabel = "Belastningen är högre än din vanliga nivå"
+        case .recovery: readinessLabel = "Belastningen är tydligt högre än din baslinje"
+        case .insufficientData: readinessLabel = "För lite historik för en personlig jämförelse"
+        }
         if let baseline = trainingAssessment.baselineWeeklyLoadMinutes {
-            trainingReadinessText = "Jämfört med din baslinje: \(Int(baseline.rounded())) min/vecka · \(trainingAssessment.completedBaselineWeeks) veckor"
+            trainingReadinessText = "\(readinessLabel) · baslinje \(Int(baseline.rounded())) min/vecka · \(trainingAssessment.completedBaselineWeeks) veckor"
         } else {
-            trainingReadinessText = "Personlig baslinje byggs · \(trainingAssessment.completedBaselineWeeks)/3 veckor med pass"
+            trainingReadinessText = "\(readinessLabel) · baslinje \(trainingAssessment.completedBaselineWeeks)/3 veckor med pass"
         }
         async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
         async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
