@@ -1687,6 +1687,17 @@ struct BodyBatteryModelChecks {
             )
         }
         check(
+            "Step history preserves measured zero and missing values",
+            StepHistoryWindow.normalizedCount(0) == 0 &&
+            StepHistoryWindow.normalizedCount(nil) == nil
+        )
+        check(
+            "Step history rejects negative and non-finite daily totals",
+            StepHistoryWindow.normalizedCount(-1) == nil &&
+            StepHistoryWindow.normalizedCount(.nan) == nil &&
+            StepHistoryWindow.normalizedCount(.infinity) == nil
+        )
+        check(
             "Activity history rejects empty and invalid windows",
             StepHistoryWindow.startDate(days: 0, referenceDate: Date(), calendar: activityCalendar) == nil &&
             StepHistoryWindow.startDate(days: -1, referenceDate: Date(), calendar: activityCalendar) == nil &&
