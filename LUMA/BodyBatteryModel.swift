@@ -25,6 +25,18 @@ enum StepHistoryWindow {
         values.compactMap(normalizedCount).max()
     }
 
+    /// Returns a total only when every day is valid and the sum stays finite.
+    static func completeTotal(_ values: [Double?]) -> Double? {
+        let counts = values.compactMap(normalizedCount)
+        guard counts.count == values.count, !counts.isEmpty else { return nil }
+        var total = 0.0
+        for count in counts {
+            total += count
+            guard total.isFinite else { return nil }
+        }
+        return total
+    }
+
     static func startDate(days: Int, referenceDate: Date, calendar: Calendar) -> Date? {
         guard days > 0, referenceDate.timeIntervalSince1970.isFinite else { return nil }
         return calendar.date(
