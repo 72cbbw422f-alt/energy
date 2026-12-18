@@ -1571,6 +1571,21 @@ struct BodyBatteryModelChecks {
             duplicateTraining.recentSessionCount == balancedTraining.recentSessionCount
         )
 
+        let overlappingTrainingSession = TrainingSessionRecord(
+            start: recentTrainingSessions[0].start,
+            end: recentTrainingSessions[0].end.addingTimeInterval(1800),
+            duration: 5400
+        )
+        let distinctOverlappingTraining = TrainingReadinessModel.assess(
+            sessions: trainingSessions + [overlappingTrainingSession],
+            now: trainingNow, calendar: calendar
+        )
+        check(
+            "Distinct overlapping workout records remain separate",
+            distinctOverlappingTraining.recentSessionCount == balancedTraining.recentSessionCount + 1 &&
+            distinctOverlappingTraining.recentLoadMinutes == balancedTraining.recentLoadMinutes + 90
+        )
+
         let overloadedTraining = TrainingReadinessModel.assess(
             sessions: trainingSessions + (0..<5).map { index in
                 let start = calendar.date(byAdding: .day, value: -index - 1, to: trainingNow)!
