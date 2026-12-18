@@ -1611,8 +1611,8 @@ struct ActivityDetailsView: View {
                             }
                         }
                     }
-                    let activityCounts = health.stepHistory30.map(\\.count)
-                    Text("Registrerade värden: \\(StepHistoryWindow.observedDayCount(activityCounts))/\\(health.stepHistory30.count) dagar.")
+                    let activityCounts = health.stepHistory30.map(\.count)
+                    Text("Registrerade värden: \(StepHistoryWindow.observedDayCount(activityCounts))/\(health.stepHistory30.count) dagar.")
                         .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
                     HStack(spacing: 0) {
                         activityMetric(title: "SNITT / REGISTRERAD DAG", value: StepHistoryWindow.averageObservedCount(activityCounts).map { String(format: "%.0f", $0) } ?? "—")
