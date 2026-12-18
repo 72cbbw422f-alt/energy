@@ -1551,7 +1551,7 @@ struct ActivityDetailsView: View {
                         HStack(spacing: 0) {
                             activityMetric(title: "SNITT / DAG", value: dailyAverageSteps.map { String(format: "%.0f", $0) } ?? "—")
                             Spacer()
-                            activityMetric(title: "DAGAR MED MÅL", value: stepGoalDays.map { "\\($0)/7" } ?? "—")
+                            activityMetric(title: "DAGAR MED MÅL", value: stepGoalDays.map { "\($0)/7" } ?? "—")
                             Spacer()
                             activityMetric(title: "BÄSTA DAG", value: bestStepDay?.count.map { String(format: "%.0f", $0) } ?? "—")
                         }
