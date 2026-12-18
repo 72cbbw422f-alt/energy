@@ -870,6 +870,34 @@ struct RecoveryView: View {
                 RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.amber)
             }
 
+            VStack(alignment: .leading, spacing: 13) {
+                HStack(spacing: 9) {
+                    Image(systemName: "figure.run")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(LumaPalette.gold)
+                        .frame(width: 34, height: 34)
+                        .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                    VStack(alignment: .leading, spacing: 3) {
+                        sectionEyebrow("TRÄNING · SENASTE 7 DAGAR")
+                        Text(health.trainingLoadText)
+                            .font(.system(size: 16, weight: .medium, design: .rounded))
+                            .foregroundStyle(.white)
+                    }
+                    Spacer(minLength: 0)
+                }
+                Text(health.trainingReadinessText)
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(LumaPalette.gold)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Jämförelsen bygger på träningspassens registrerade varaktighet och din egen historik. Den tar inte hänsyn till puls under passet, intensitet eller upplevd ansträngning och är inte en medicinsk rekommendation.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(LumaPalette.muted)
+                    .lineSpacing(3)
+            }
+            .padding(17)
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.12), lineWidth: 1))
+
             RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
             RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
