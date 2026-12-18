@@ -88,6 +88,8 @@ final class HealthStore: ObservableObject {
     @Published private(set) var walkingDistanceText = "—"
     @Published private(set) var stepHistory: [StepDaySummary] = []
     @Published private(set) var stepHistoryUnavailable = false
+    @Published private(set) var stepHistory30: [StepDaySummary] = []
+    @Published private(set) var stepHistory30Unavailable = false
     @Published private(set) var dailyStepGoal = UserDefaults.standard.double(forKey: "luma.dailyStepGoal") > 0
         ? UserDefaults.standard.double(forKey: "luma.dailyStepGoal") : 8000.0
     private var latestStepCount: Double?
@@ -312,6 +314,7 @@ final class HealthStore: ObservableObject {
         hrvHistoryUnavailable = false
         restingHeartRateHistoryUnavailable = false
         stepHistoryUnavailable = false
+        stepHistory30Unavailable = false
         dataQueryStatusText = "Hämtar hälsodata…"
         // One clock and calendar snapshot governs every query in this refresh.
         // This prevents a refresh crossing midnight from mixing date windows.
@@ -330,12 +333,15 @@ final class HealthStore: ObservableObject {
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
         async let stepsTask = todayStepCount(referenceDate: refreshNow, calendar: refreshCalendar)
         async let distanceTask = todayWalkingDistance(referenceDate: refreshNow, calendar: refreshCalendar)
-        async let stepHistoryTask = stepHistoryDays(referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, history, regularity, workouts, steps, distance, stepDays) = await (
-            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask, stepHistoryTask
+        async let stepHistoryTask = stepHistoryDays(days: 7, failureLabel: "step history", referenceDate: refreshNow, calendar: refreshCalendar)
+        async let stepHistory30Task = stepHistoryDays(days: 30, failureLabel: "30-day step history", referenceDate: refreshNow, calendar: refreshCalendar)
+        let (stages, history, regularity, workouts, steps, distance, stepDays, stepDays30) = await (
+            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask, stepHistoryTask, stepHistory30Task
         )
         stepHistory = stepDays
         stepHistoryUnavailable = failedHealthQueries.contains("step history")
+        stepHistory30 = stepDays30
+        stepHistory30Unavailable = failedHealthQueries.contains("30-day step history")
         if failedHealthQueries.contains("step count") {
             latestStepCount = nil
             stepCountText = "—"
@@ -743,13 +749,14 @@ final class HealthStore: ObservableObject {
         }
     }
 
-    /// Reads cumulative daily steps for the current and previous six local days.
+    /// Reads cumulative daily steps over a local-calendar window.
     /// Empty days remain explicit zeroes; query failures remain unavailable.
-    private func stepHistoryDays(referenceDate: Date, calendar: Calendar) async -> [StepDaySummary] {
+    private func stepHistoryDays(days: Int, failureLabel: String, referenceDate: Date, calendar: Calendar) async -> [StepDaySummary] {
         let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.quantityType(forIdentifier: .stepCount),
-              let firstDay = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: referenceDate)) else {
-            recordHealthQueryFailure("step history", generation: queryGeneration)
+        guard days > 0,
+              let type = HKObjectType.quantityType(forIdentifier: .stepCount),
+              let firstDay = calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: referenceDate)) else {
+            recordHealthQueryFailure(failureLabel, generation: queryGeneration)
             return []
         }
         var interval = DateComponents()
@@ -766,7 +773,7 @@ final class HealthStore: ObservableObject {
             query.initialResultsHandler = { [weak self] _, collection, error in
                 if error != nil {
                     Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure("step history", generation: queryGeneration)
+                        self?.recordHealthQueryFailure(failureLabel, generation: queryGeneration)
                         continuation.resume(returning: [])
                     }
                     return
