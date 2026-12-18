@@ -1134,7 +1134,7 @@ enum TrainingReadinessModel {
                 recentSessionCount: recent.count
             )
         }
-        let baselineMean = weeklyTotals.reduce(0, +) / 4
+        let baselineMean = weeklyTotals.reduce(0, +) / Double(completedWeeks)
         guard baselineMean.isFinite, baselineMean > 0 else {
             return TrainingReadinessAssessment(
                 level: .insufficientData, recentLoadMinutes: recentLoad,
