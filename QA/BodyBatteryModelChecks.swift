@@ -1561,6 +1561,16 @@ struct BodyBatteryModelChecks {
             balancedTraining.recentLoadMinutes == 180
         )
 
+        let duplicateTraining = TrainingReadinessModel.assess(
+            sessions: trainingSessions + [recentTrainingSessions[0]],
+            now: trainingNow, calendar: calendar
+        )
+        check(
+            "Identical imported workout records are counted only once",
+            duplicateTraining.recentLoadMinutes == balancedTraining.recentLoadMinutes &&
+            duplicateTraining.recentSessionCount == balancedTraining.recentSessionCount
+        )
+
         let overloadedTraining = TrainingReadinessModel.assess(
             sessions: trainingSessions + (0..<5).map { index in
                 let start = calendar.date(byAdding: .day, value: -index - 1, to: trainingNow)!
