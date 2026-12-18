@@ -1484,7 +1484,11 @@ struct DetailScaffold<Content: View>: View {
 struct ActivityDetailsView: View {
     @ObservedObject var health: HealthStore
 
-    private var weeklySteps: Double { health.stepHistory.compactMap(\.count).reduce(0, +) }
+    private var weeklySteps: Double? {
+        guard !health.stepHistoryUnavailable, !health.stepHistory.isEmpty,
+              health.stepHistory.allSatisfy({ $0.count?.isFinite == true }) else { return nil }
+        return health.stepHistory.compactMap(\.count).reduce(0, +)
+    }
 
     var body: some View {
         DetailScaffold(title: "Aktivitet", subtitle: "Dina steg och din rörelse i vardagen.", symbol: "figure.walk") {
@@ -1505,10 +1509,6 @@ struct ActivityDetailsView: View {
             }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("SENASTE SJU DAGARNA")
-                HStack(alignment: .firstTextBaseline) {
-                    Text(String(format: "%.0f", weeklySteps)).font(.system(size: 29, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
-                    Text("steg totalt").font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
-                }
                 if health.stepHistoryUnavailable {
                     Label("Steghistoriken kunde inte hämtas från Apple Hälsa.", systemImage: "exclamationmark.triangle")
                         .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
@@ -1516,6 +1516,14 @@ struct ActivityDetailsView: View {
                     Text("Ingen steghistorik tillgänglig ännu.")
                         .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
                 } else {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(weeklySteps.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 29, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+                        Text("steg totalt").font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
+                    }
+                    if weeklySteps == nil {
+                        Text("Sammanställningen är ofullständig eftersom vissa dagar saknar användbara värden.")
+                            .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
+                    }
                     HStack(alignment: .bottom, spacing: 10) {
                         let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
                         ForEach(health.stepHistory) { day in
