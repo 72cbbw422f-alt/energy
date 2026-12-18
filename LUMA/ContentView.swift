@@ -1610,7 +1610,7 @@ struct ActivityDetailsView: View {
                             }
                         }
                     }
-                    Text("Visar summerade steg per lokal kalenderdag. Dagar utan ett summerat värde visas som noll; Apple Hälsa kan inte alltid skilja noll aktivitet från saknade läsdata.")
+                    Text("Visar summerade steg per lokal kalenderdag. Dagar utan ett summerat värde markeras som saknade; det betyder inte säkert att du varit inaktiv.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
