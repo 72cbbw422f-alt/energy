@@ -278,6 +278,18 @@ struct HomeView: View {
                         .font(.system(size: 15, weight: .medium, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(LumaPalette.gold)
+                    Stepper(
+                        "Ändra stegmål",
+                        value: Binding(
+                            get: { health.dailyStepGoal },
+                            set: { health.setDailyStepGoal($0) }
+                        ),
+                        in: 2000...30000,
+                        step: 500
+                    )
+                    .labelsHidden()
+                    .tint(LumaPalette.gold)
+                    .scaleEffect(0.82, anchor: .trailing)
                 }
             }
             GeometryReader { geometry in
