@@ -357,6 +357,15 @@ final class HealthStore: ObservableObject {
             stepProgress = 0
             stepStatusText = "Ingen stegräkning tillgänglig idag"
         }
+        if failedHealthQueries.contains("walking distance") {
+            walkingDistanceText = "Kunde inte hämtas"
+        } else if let distance, distance.isFinite, distance >= 0 {
+            walkingDistanceText = distance >= 1_000
+                ? String(format: "%.2f km", distance / 1_000)
+                : String(format: "%.0f m", distance)
+        } else {
+            walkingDistanceText = "Ingen registrerad distans idag"
+        }
         sleepRegularityVariabilityText = regularity.variability
         if failedHealthQueries.contains("workout history") {
             trainingLoadText = "Träningshistoriken kunde inte hämtas"
