@@ -473,33 +473,32 @@ struct HomeView: View {
 }
 
 private struct LumaWaveField: View {
+    @State private var cachedSize: CGSize = .zero
+    @State private var cachedPaths: [Path] = []
+
     var body: some View {
-        Canvas { context, size in
-            for index in 0..<7 {
-                var path = Path()
-                let baseline = size.height * (0.44 + CGFloat(index) * 0.055)
-                for step in 0...100 {
-                    let x = size.width * CGFloat(step) / 100
-                    let progress = CGFloat(step) / 100
-                    let primary = sin(progress * .pi * 2.0 + CGFloat(index) * 0.42) * size.height * 0.13
-                    let secondary = sin(progress * .pi * 4.0 - CGFloat(index) * 0.30) * size.height * 0.045
-                    let point = CGPoint(x: x, y: baseline + primary + secondary)
-                    if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        GeometryReader { geometry in
+            Canvas { context, size in
+                for (index, path) in cachedPaths.enumerated() {
+                    let opacity = 0.18 + Double(6 - index) * 0.035
+                    context.stroke(
+                        path,
+                        with: .linearGradient(
+                            Gradient(colors: [
+                                LumaPalette.teal.opacity(opacity * 0.42),
+                                .white.opacity(opacity * 0.30),
+                                LumaPalette.amber.opacity(opacity)
+                            ]),
+                            startPoint: .zero,
+                            endPoint: CGPoint(x: size.width, y: 0)
+                        ),
+                        lineWidth: index == 3 ? 1.6 : 0.8
+                    )
                 }
-                let opacity = 0.18 + Double(6 - index) * 0.035
-                context.stroke(
-                    path,
-                    with: .linearGradient(
-                        Gradient(colors: [
-                            LumaPalette.teal.opacity(opacity * 0.42),
-                            .white.opacity(opacity * 0.30),
-                            LumaPalette.amber.opacity(opacity)
-                        ]),
-                        startPoint: .zero,
-                        endPoint: CGPoint(x: size.width, y: 0)
-                    ),
-                    lineWidth: index == 3 ? 1.6 : 0.8
-                )
+            }
+            .onAppear { updatePaths(for: geometry.size) }
+            .onChange(of: geometry.size) { _, newSize in
+                updatePaths(for: newSize)
             }
         }
         .overlay(
@@ -509,6 +508,24 @@ private struct LumaWaveField: View {
                 endPoint: .bottom
             )
         )
+    }
+
+    private func updatePaths(for size: CGSize) {
+        guard size.width > 0, size.height > 0, size != cachedSize else { return }
+        cachedSize = size
+        cachedPaths = (0..<7).map { index in
+            var path = Path()
+            let baseline = size.height * (0.44 + CGFloat(index) * 0.055)
+            for step in 0...100 {
+                let x = size.width * CGFloat(step) / 100
+                let progress = CGFloat(step) / 100
+                let primary = sin(progress * .pi * 2.0 + CGFloat(index) * 0.42) * size.height * 0.13
+                let secondary = sin(progress * .pi * 4.0 - CGFloat(index) * 0.30) * size.height * 0.045
+                let point = CGPoint(x: x, y: baseline + primary + secondary)
+                if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            return path
+        }
     }
 }
 
