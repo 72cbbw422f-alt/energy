@@ -849,8 +849,8 @@ struct SleepHistoryBars: View {
 struct SleepStageTimeline: View {
     let segments: [SleepStageSegment]
 
-    private var orderedSegments: [SleepStageSegment] {
-        segments.filter {
+    var body: some View {
+        let orderedSegments = segments.filter {
             let start = $0.start.timeIntervalSince1970
             let end = $0.end.timeIntervalSince1970
             let duration = $0.end.timeIntervalSince($0.start)
@@ -859,31 +859,23 @@ struct SleepStageTimeline: View {
             if $0.start == $1.start { return $0.end < $1.end }
             return $0.start < $1.start
         }
-    }
-
-    private var rangeStart: Date { orderedSegments.first?.start ?? .now }
-    private var rangeEnd: Date { orderedSegments.map(\.end).max() ?? .now }
-    private var totalDuration: TimeInterval {
+        let rangeStart = orderedSegments.first?.start ?? .now
+        let rangeEnd = orderedSegments.map(\.end).max() ?? .now
         let duration = rangeEnd.timeIntervalSince(rangeStart)
-        return duration.isFinite && duration > 0 ? duration : 1
-    }
-
-    private var accessibilitySummary: String {
+        let totalDuration = duration.isFinite && duration > 0 ? duration : 1
         let labels = [
             "Deep": "djupsömn",
             "Core": "lätt sömn",
             "REM": "REM-sömn",
             "Unspecified": "ospecificerat sömnstadium"
         ]
-        return orderedSegments.map { segment in
+        let accessibilitySummary = orderedSegments.map { segment in
             let stage = labels[segment.stage] ?? "okänt sömnstadium"
             let start = segment.start.formatted(date: .omitted, time: .shortened)
             let end = segment.end.formatted(date: .omitted, time: .shortened)
             return "\(stage), \(start) till \(end)"
         }.joined(separator: ". ")
-    }
 
-    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
