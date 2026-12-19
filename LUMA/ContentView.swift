@@ -71,135 +71,149 @@ struct HomeView: View {
     @State private var showingActivityDetails = false
 
     var body: some View {
+        ZStack {
+            atmosphereBackground
+
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 13) {
+                    header
+                        .padding(.top, 7)
+
+                    greeting
+
+                    Button {
+                        selectedTab = 2
+                    } label: {
+                        EnergyOrb(score: health.bodyBattery, statusText: health.recoveryText)
+                            .frame(height: 280)
+                            .padding(.top, -5)
+                            .padding(.bottom, -2)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Öppna återhämtningsdetaljer")
+                    .accessibilityHint("Visar HRV, vilopuls och personlig historik")
+
+                    recoveryStatus
+                    stepsCard
+
+                    HStack(alignment: .top, spacing: 9) {
+                        HomeSignalCard(
+                            title: "SÖMN",
+                            value: health.sleepDurationText,
+                            detail: "Senaste natten",
+                            symbol: "bed.double.fill",
+                            tint: Color(red: 0.42, green: 0.82, blue: 0.94),
+                            action: { selectedTab = 1 }
+                        )
+                        HomeSignalCard(
+                            title: "HRV",
+                            value: health.hrvText,
+                            detail: health.hrvFreshnessText,
+                            symbol: "heart.text.square",
+                            tint: Color(red: 1.0, green: 0.39, blue: 0.32),
+                            action: { selectedTab = 2 }
+                        )
+                        HomeSignalCard(
+                            title: "VILOPULS",
+                            value: health.restingHeartRateText,
+                            detail: health.restingHeartRateFreshnessText,
+                            symbol: "heart",
+                            tint: Color(red: 1.0, green: 0.47, blue: 0.38),
+                            action: { selectedTab = 2 }
+                        )
+                    }
+
+                    dailyFocus
+
+                    LumaWaveField()
+                        .frame(height: 112)
+                        .padding(.top, -8)
+                        .padding(.bottom, -4)
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(health.dataQueryStatusText)
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(health.dataQueryStatusText.contains("misslyckades")
+                                ? LumaPalette.gold : .white.opacity(0.62))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if health.dataQueryStatusText.contains("misslyckades") {
+                            Button {
+                                Task { await retryHealthData() }
+                            } label: {
+                                Label(isRetryingHealthData ? "Hämtar hälsodata…" : "Försök igen",
+                                      systemImage: "arrow.clockwise")
+                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(LumaPalette.gold)
+                            }
+                            .disabled(isRetryingHealthData)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, -5)
+                }
+                .padding(.horizontal, 17)
+                .padding(.top, 8)
+                .padding(.bottom, 22)
+            }
+            .safeAreaPadding(.top, 28)
+            .safeAreaPadding(.bottom, 76)
+        }
+        .background(LumaPalette.background)
+    }
+
+    // Keep the minute-based clock dependency inside these small views. The
+    // scrolling dashboard no longer sits inside a TimelineView that invalidates
+    // its entire view hierarchy every minute.
+    private var atmosphereBackground: some View {
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
             let atmosphere = LumaAtmosphere.forDate(timeline.date)
-            ZStack {
-                GeometryReader { proxy in
-                    ZStack {
-                        if let landscapeImage = Self.landscapeImage {
-                            Image(uiImage: landscapeImage)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: proxy.size.width, height: proxy.size.height)
-                                .clipped()
-                                .overlay(atmosphere.tint.opacity(atmosphere.tintOpacity))
-                                .overlay(
-                                    LinearGradient(
-                                        stops: [
-                                            .init(color: .black.opacity(0.52), location: 0.0),
-                                            .init(color: .black.opacity(0.10), location: 0.24),
-                                            .init(color: .clear, location: 0.48),
-                                            .init(color: .black.opacity(0.48), location: 0.76),
-                                            .init(color: .black.opacity(0.97), location: 1.0)
-                                        ],
-                                        startPoint: .top,
-                                        endPoint: .bottom
-                                    )
+            GeometryReader { proxy in
+                ZStack {
+                    if let landscapeImage = Self.landscapeImage {
+                        Image(uiImage: landscapeImage)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                            .clipped()
+                            .overlay(atmosphere.tint.opacity(atmosphere.tintOpacity))
+                            .overlay(
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black.opacity(0.52), location: 0.0),
+                                        .init(color: .black.opacity(0.10), location: 0.24),
+                                        .init(color: .clear, location: 0.48),
+                                        .init(color: .black.opacity(0.48), location: 0.76),
+                                        .init(color: .black.opacity(0.97), location: 1.0)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
                                 )
-                        } else {
-                            LinearGradient(
-                                colors: [LumaPalette.background, LumaPalette.surface, LumaPalette.background],
-                                startPoint: .top,
-                                endPoint: .bottom
                             )
-                        }
+                    } else {
+                        LinearGradient(
+                            colors: [LumaPalette.background, LumaPalette.surface, LumaPalette.background],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     }
-                    .frame(width: proxy.size.width, height: proxy.size.height)
                 }
-                .ignoresSafeArea()
-
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 13) {
-                        header
-                            .padding(.top, 7)
-
-                        HStack(spacing: 4) {
-                            Text(atmosphere.greeting).foregroundStyle(.white)
-                            Text("Niklas").foregroundStyle(LumaPalette.gold)
-                        }
-                        .font(.system(size: 24, weight: .regular, design: .rounded))
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 1)
-
-                        Button {
-                            selectedTab = 2
-                        } label: {
-                            EnergyOrb(score: health.bodyBattery, statusText: health.recoveryText)
-                                .frame(height: 280)
-                                .padding(.top, -5)
-                                .padding(.bottom, -2)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Öppna återhämtningsdetaljer")
-                        .accessibilityHint("Visar HRV, vilopuls och personlig historik")
-
-                        recoveryStatus
-                        stepsCard
-
-                        HStack(alignment: .top, spacing: 9) {
-                            HomeSignalCard(
-                                title: "SÖMN",
-                                value: health.sleepDurationText,
-                                detail: "Senaste natten",
-                                symbol: "bed.double.fill",
-                                tint: Color(red: 0.42, green: 0.82, blue: 0.94),
-                                action: { selectedTab = 1 }
-                            )
-                            HomeSignalCard(
-                                title: "HRV",
-                                value: health.hrvText,
-                                detail: health.hrvFreshnessText,
-                                symbol: "heart.text.square",
-                                tint: Color(red: 1.0, green: 0.39, blue: 0.32),
-                                action: { selectedTab = 2 }
-                            )
-                            HomeSignalCard(
-                                title: "VILOPULS",
-                                value: health.restingHeartRateText,
-                                detail: health.restingHeartRateFreshnessText,
-                                symbol: "heart",
-                                tint: Color(red: 1.0, green: 0.47, blue: 0.38),
-                                action: { selectedTab = 2 }
-                            )
-                        }
-
-                        dailyFocus
-
-                        LumaWaveField()
-                            .frame(height: 112)
-                            .padding(.top, -8)
-                            .padding(.bottom, -4)
-                            .accessibilityHidden(true)
-
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(health.dataQueryStatusText)
-                                .font(.system(size: 10, weight: .medium, design: .rounded))
-                                .foregroundStyle(health.dataQueryStatusText.contains("misslyckades")
-                                    ? LumaPalette.gold : .white.opacity(0.62))
-                                .fixedSize(horizontal: false, vertical: true)
-                            if health.dataQueryStatusText.contains("misslyckades") {
-                                Button {
-                                    Task { await retryHealthData() }
-                                } label: {
-                                    Label(isRetryingHealthData ? "Hämtar hälsodata…" : "Försök igen",
-                                          systemImage: "arrow.clockwise")
-                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                        .foregroundStyle(LumaPalette.gold)
-                                }
-                                .disabled(isRetryingHealthData)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, -5)
-                    }
-                    .padding(.horizontal, 17)
-                    .padding(.top, 8)
-                    .padding(.bottom, 22)
-                }
-                .safeAreaPadding(.top, 28)
-                .safeAreaPadding(.bottom, 76)
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            .background(LumaPalette.background)
+            .ignoresSafeArea()
+        }
+    }
+
+    private var greeting: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { timeline in
+            let atmosphere = LumaAtmosphere.forDate(timeline.date)
+            HStack(spacing: 4) {
+                Text(atmosphere.greeting).foregroundStyle(.white)
+                Text("Niklas").foregroundStyle(LumaPalette.gold)
+            }
+            .font(.system(size: 24, weight: .regular, design: .rounded))
+            .frame(maxWidth: .infinity)
+            .padding(.top, 1)
         }
     }
 
