@@ -5,7 +5,6 @@ struct EnergyOrb: View {
     var statusText: String = "Personlig baslinje byggs upp"
     var compact = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var animate = false
 
     private var progress: CGFloat { CGFloat(score ?? 0) / 100 }
 
@@ -37,23 +36,9 @@ struct EnergyOrb: View {
                     .frame(width: diameter * 1.28, height: diameter * 1.28)
                     .blur(radius: 18)
 
-                // Fine atmospheric wave lines sit beneath the central information.
-                ForEach(0..<5) { index in
-                    Ellipse()
-                        .stroke(
-                            LinearGradient(colors: [
-                                LumaPalette.gold.opacity(0.20 - Double(index) * 0.025),
-                                .white.opacity(0.025),
-                                LumaPalette.amber.opacity(0.18 - Double(index) * 0.02)
-                            ], startPoint: .leading, endPoint: .trailing),
-                            lineWidth: 0.8
-                        )
-                        .frame(width: diameter * (1.10 + CGFloat(index) * 0.12),
-                               height: diameter * (0.36 + CGFloat(index) * 0.055))
-                        .rotationEffect(.degrees(Double(index) * 17 - 35 + (animate ? 3 : -3)))
-                        .offset(y: diameter * 0.43)
-                        .blur(radius: index == 4 ? 0.7 : 0)
-                }
+                // Keep the decorative motion in a child view so its animation
+                // does not invalidate the score, ring, and text layout.
+                EnergyOrbAtmosphere(diameter: diameter)
 
                 Circle()
                     .stroke(.white.opacity(0.16), lineWidth: compact ? 2 : 2.5)
@@ -121,24 +106,11 @@ struct EnergyOrb: View {
                 .padding(.horizontal, 12)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
-            .onAppear { updateAnimation(for: reduceMotion) }
-            .onChange(of: reduceMotion) { _, isReduced in
-                updateAnimation(for: isReduced)
-            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(score.map { "Kroppsbatteri \($0) av 100" } ?? "Personlig återhämtning. Ingen sammanvägd poäng visas ännu. \(statusText)")
     }
 
-    private func updateAnimation(for isReduced: Bool) {
-        guard !isReduced else {
-            animate = false
-            return
-        }
-        withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
-            animate = true
-        }
-    }
 }
 
 private struct MountainRidge: Shape {
@@ -222,5 +194,45 @@ struct LumaMetric: View {
             in: RoundedRectangle(cornerRadius: 19)
         )
         .overlay(RoundedRectangle(cornerRadius: 19).stroke(.white.opacity(0.075), lineWidth: 1))
+    }
+}
+
+
+private struct EnergyOrbAtmosphere: View {
+    let diameter: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var animate = false
+
+    var body: some View {
+        ForEach(0..<5) { index in
+            Ellipse()
+                .stroke(
+                    LinearGradient(colors: [
+                        LumaPalette.gold.opacity(0.20 - Double(index) * 0.025),
+                        .white.opacity(0.025),
+                        LumaPalette.amber.opacity(0.18 - Double(index) * 0.02)
+                    ], startPoint: .leading, endPoint: .trailing),
+                    lineWidth: 0.8
+                )
+                .frame(width: diameter * (1.10 + CGFloat(index) * 0.12),
+                       height: diameter * (0.36 + CGFloat(index) * 0.055))
+                .rotationEffect(.degrees(Double(index) * 17 - 35 + (animate ? 3 : -3)))
+                .offset(y: diameter * 0.43)
+                .blur(radius: index == 4 ? 0.7 : 0)
+        }
+        .onAppear { updateAnimation(for: reduceMotion) }
+        .onChange(of: reduceMotion) { _, isReduced in
+            updateAnimation(for: isReduced)
+        }
+    }
+
+    private func updateAnimation(for isReduced: Bool) {
+        guard !isReduced else {
+            animate = false
+            return
+        }
+        withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
+            animate = true
+        }
     }
 }
