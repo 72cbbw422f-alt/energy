@@ -4,7 +4,7 @@ import UserNotifications
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var health = HealthStore()
+    @State private var health = HealthStore()
     @State private var selectedTab = 0
     @State private var showingSettings = false
 
@@ -59,7 +59,7 @@ enum LumaPalette {
 }
 
 struct HomeView: View {
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
     @Binding var showingSettings: Bool
     @Binding var selectedTab: Int
     @State private var isRetryingHealthData = false
