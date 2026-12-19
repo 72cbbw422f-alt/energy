@@ -1578,6 +1578,9 @@ struct ActivityDetailsView: View {
                             }.frame(maxWidth: .infinity)
                         }
                     }.frame(height: 126, alignment: .bottom)
+                    Text("Registrerade värden: \(observedStepDays)/\(health.stepHistory.count) dagar. Staplar utan registrerat värde visas nedtonade och räknas inte som noll steg.")
+                        .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 13) {
