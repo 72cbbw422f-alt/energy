@@ -215,7 +215,7 @@ final class HealthStore: ObservableObject {
                             self.healthUpdateMonitoringText = "Bakgrundsbevakningen av hälsodata behöver kontrolleras"
                             return
                         }
-                        await self.refresh()
+                        await self.refresh(againIfBusy: true)
                     }
                 }
                 healthObservers.append(observer)
@@ -273,10 +273,14 @@ final class HealthStore: ObservableObject {
         startHealthUpdateObservers(for: Set(identifiers.compactMap { $0 }))
     }
 
-    func refresh() async {
+    func refresh(againIfBusy: Bool = false) async {
         configureHealthMonitoringIfNeeded()
         if refreshInProgress {
-            refreshAgainRequested = true
+            // App activation and the initial view task can arrive together.
+            // Ignore duplicate lifecycle refreshes instead of immediately
+            // running the full HealthKit query batch a second time. HealthKit
+            // observer events still request one follow-up refresh.
+            if againIfBusy { refreshAgainRequested = true }
             return
         }
 
