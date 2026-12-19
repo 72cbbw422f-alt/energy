@@ -90,8 +90,13 @@ final class HealthStore: ObservableObject {
     @Published private(set) var stepHistoryUnavailable = false
     @Published private(set) var stepHistory30: [StepDaySummary] = []
     @Published private(set) var stepHistory30Unavailable = false
-    @Published private(set) var dailyStepGoal = UserDefaults.standard.double(forKey: "luma.dailyStepGoal") > 0
-        ? UserDefaults.standard.double(forKey: "luma.dailyStepGoal") : 8000.0
+    private static let defaultDailyStepGoal = 8000.0
+    @Published private(set) var dailyStepGoal: Double = {
+        let stored = UserDefaults.standard.double(forKey: "luma.dailyStepGoal")
+        guard stored.isFinite, stored > 0 else { return defaultDailyStepGoal }
+        let bounded = min(max(stored, 2000), 30000)
+        return (bounded / 500).rounded() * 500
+    }()
     private var latestStepCount: Double?
 
     private let store = HKHealthStore()
