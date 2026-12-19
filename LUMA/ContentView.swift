@@ -59,6 +59,11 @@ enum LumaPalette {
 }
 
 struct HomeView: View {
+    // Cache the bundled backdrop once instead of reopening it on every SwiftUI redraw.
+    private static let landscapeImage = UIImage(
+        contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "PNG") ?? ""
+    )
+
     @ObservedObject var health: HealthStore
     @Binding var showingSettings: Bool
     @Binding var selectedTab: Int
@@ -71,9 +76,7 @@ struct HomeView: View {
             ZStack {
                 GeometryReader { proxy in
                     ZStack {
-                        if let landscapeImage = UIImage(
-                            contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "PNG") ?? ""
-                        ) {
+                        if let landscapeImage = Self.landscapeImage {
                             Image(uiImage: landscapeImage)
                                 .resizable()
                                 .scaledToFill()
