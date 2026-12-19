@@ -1453,7 +1453,7 @@ struct DetailScaffold<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            LazyVStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(title).font(.system(size: 34, weight: .regular, design: .serif))
