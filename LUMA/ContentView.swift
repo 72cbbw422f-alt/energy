@@ -4,7 +4,7 @@ import UserNotifications
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var health = HealthStore()
+    @State private var health = HealthStore()
     @State private var selectedTab = 0
     @State private var showingSettings = false
 
@@ -64,7 +64,7 @@ struct HomeView: View {
         contentsOfFile: Bundle.main.path(forResource: "LumaLandscape", ofType: "PNG") ?? ""
     )
 
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
     @Binding var showingSettings: Bool
     @Binding var selectedTab: Int
     @State private var isRetryingHealthData = false
@@ -599,7 +599,7 @@ private struct HomeSignalCard: View {
 }
 
 struct SleepView: View {
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
 
     var body: some View {
         DetailScaffold(title: "Sömn", subtitle: "Nattens rytm, återgiven med omsorg.", symbol: "bed.double.fill") {
@@ -969,7 +969,7 @@ struct SleepStageTimeline: View {
 }
 
 struct RecoveryView: View {
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
 
     var body: some View {
         DetailScaffold(title: "Återhämtning", subtitle: "Små signaler. Ett personligt sammanhang.", symbol: "heart.fill") {
@@ -1126,7 +1126,7 @@ private struct RecoverySignalCard: View {
 }
 
 struct TrendsView: View {
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
 
     var body: some View {
         DetailScaffold(title: "Trender", subtitle: "Mönster som växer fram över tid.", symbol: "chart.xyaxis.line") {
@@ -1219,7 +1219,7 @@ struct TrendsView: View {
 }
 
 struct MoreView: View {
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
     @Binding var showingSettings: Bool
     @State private var isRefreshing = false
 
@@ -1497,7 +1497,7 @@ struct DetailScaffold<Content: View>: View {
 
 
 struct ActivityDetailsView: View {
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
 
     private var weeklySteps: Double? {
         guard !health.stepHistoryUnavailable else { return nil }
@@ -1664,7 +1664,7 @@ struct ActivityDetailsView: View {
     }
 }
 struct LumaSettingsView: View {
-    @ObservedObject var health: HealthStore
+    let health: HealthStore
     @Environment(\.dismiss) private var dismiss
     @AppStorage("luma.morningEnabled") private var morningEnabled = true
     @AppStorage("luma.afternoonEnabled") private var afternoonEnabled = false
