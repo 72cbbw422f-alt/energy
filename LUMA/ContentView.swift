@@ -50,12 +50,16 @@ struct ContentView: View {
 }
 
 enum LumaPalette {
-    static let background = Color(red: 0.035, green: 0.039, blue: 0.047)
-    static let surface = Color(red: 0.085, green: 0.087, blue: 0.095)
-    static let amber = Color(red: 1.0, green: 0.57, blue: 0.24)
-    static let gold = Color(red: 1.0, green: 0.76, blue: 0.43)
-    static let teal = Color(red: 0.22, green: 0.82, blue: 0.68)
-    static let muted = Color(red: 0.62, green: 0.62, blue: 0.64)
+    // Organic Future: deep petrol/navy foundations with luminous spectral accents.
+    static let background = Color(red: 0.012, green: 0.025, blue: 0.065)
+    static let surface = Color(red: 0.035, green: 0.075, blue: 0.135)
+    static let amber = Color(red: 1.0, green: 0.43, blue: 0.25)
+    static let gold = Color(red: 1.0, green: 0.68, blue: 0.42)
+    static let teal = Color(red: 0.08, green: 0.88, blue: 0.82)
+    static let cyan = Color(red: 0.12, green: 0.76, blue: 1.0)
+    static let violet = Color(red: 0.56, green: 0.34, blue: 1.0)
+    static let magenta = Color(red: 0.88, green: 0.30, blue: 0.92)
+    static let muted = Color(red: 0.62, green: 0.72, blue: 0.82)
 }
 
 struct HomeView: View {
