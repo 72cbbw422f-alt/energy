@@ -343,15 +343,22 @@ final class HealthStore {
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
         async let stepsTask = todayStepCount(referenceDate: refreshNow, calendar: refreshCalendar)
         async let distanceTask = todayWalkingDistance(referenceDate: refreshNow, calendar: refreshCalendar)
-        async let stepHistoryTask = stepHistoryDays(days: 7, failureLabel: "step history", referenceDate: refreshNow, calendar: refreshCalendar)
-        async let stepHistory30Task = stepHistoryDays(days: 30, failureLabel: "30-day step history", referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, history, regularity, workouts, steps, distance, stepDays, stepDays30) = await (
-            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask, stepHistoryTask, stepHistory30Task
+        // One 30-day HealthKit statistics query supplies both visible windows.
+        // Derive the seven-day subset locally to avoid querying overlapping days twice.
+        async let stepHistory30Task = stepHistoryDays(days: 30, failureLabel: "step history", referenceDate: refreshNow, calendar: refreshCalendar)
+        let (stages, history, regularity, workouts, steps, distance, stepDays30) = await (
+            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask, stepHistory30Task
         )
+        let sevenDayStart = StepHistoryWindow.startDate(days: 7, referenceDate: refreshNow, calendar: refreshCalendar)
+        let stepDays = stepDays30.filter { day in
+            guard let sevenDayStart else { return false }
+            return day.date >= sevenDayStart
+        }
+        let stepHistoryFailed = failedHealthQueries.contains("step history")
         stepHistory = stepDays
-        stepHistoryUnavailable = failedHealthQueries.contains("step history")
+        stepHistoryUnavailable = stepHistoryFailed
         stepHistory30 = stepDays30
-        stepHistory30Unavailable = failedHealthQueries.contains("30-day step history")
+        stepHistory30Unavailable = stepHistoryFailed
         if failedHealthQueries.contains("step count") {
             latestStepCount = nil
             stepCountText = "—"
