@@ -1532,27 +1532,51 @@ struct DetailScaffold<Content: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(title).font(.system(size: 34, weight: .regular, design: .serif))
-                        Text(subtitle).font(.system(size: 14)).foregroundStyle(LumaPalette.muted)
+                HStack(alignment: .center, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 7) {
+                            Circle()
+                                .fill(LinearGradient(colors: [LumaPalette.teal, LumaPalette.violet], startPoint: .leading, endPoint: .trailing))
+                                .frame(width: 6, height: 6)
+                                .shadow(color: LumaPalette.teal.opacity(0.8), radius: 5)
+                            Text("LUMA  /  ORGANIC FUTURE")
+                                .font(.system(size: 8, weight: .bold, design: .rounded))
+                                .tracking(2.0)
+                                .foregroundStyle(LumaPalette.muted)
+                        }
+                        Text(title)
+                            .font(.system(size: 32, weight: .semibold, design: .rounded))
+                            .tracking(-0.8)
+                            .foregroundStyle(.white)
+                        Text(subtitle)
+                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .foregroundStyle(LumaPalette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                     if let symbol {
-                        Image(systemName: symbol)
-                            .font(.system(size: 22, weight: .medium))
-                            .foregroundStyle(LumaPalette.gold)
-                            .frame(width: 48, height: 48)
-                            .background(LumaPalette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
-                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(LumaPalette.gold.opacity(0.16), lineWidth: 1))
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(LinearGradient(colors: [LumaPalette.teal.opacity(0.22), LumaPalette.violet.opacity(0.20), LumaPalette.magenta.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            RoundedRectangle(cornerRadius: 18)
+                                .stroke(LinearGradient(colors: [LumaPalette.cyan.opacity(0.55), LumaPalette.violet.opacity(0.42), .white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                            Image(systemName: symbol)
+                                .font(.system(size: 21, weight: .medium))
+                                .foregroundStyle(LinearGradient(colors: [LumaPalette.cyan, LumaPalette.violet, .white], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .shadow(color: LumaPalette.violet.opacity(0.55), radius: 10)
+                        }
+                        .frame(width: 52, height: 52)
                     }
                 }
+                .padding(.bottom, 5)
                 content
             }
-            .padding(22)
-            .padding(.top, 20)
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 28)
         }
         .background(OrganicFutureAtmosphere().ignoresSafeArea())
+        .toolbarBackground(.hidden, for: .tabBar)
     }
 }
 
