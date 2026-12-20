@@ -10,7 +10,8 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            LumaPalette.background.ignoresSafeArea()
+            OrganicFutureAtmosphere()
+                .ignoresSafeArea()
 
             TabView(selection: $selectedTab) {
                 HomeView(health: health, showingSettings: $showingSettings, selectedTab: $selectedTab)
@@ -60,6 +61,55 @@ enum LumaPalette {
     static let violet = Color(red: 0.56, green: 0.34, blue: 1.0)
     static let magenta = Color(red: 0.88, green: 0.30, blue: 0.92)
     static let muted = Color(red: 0.62, green: 0.72, blue: 0.82)
+}
+
+/// Lightweight, static spectral lighting shared by every primary screen.
+/// Uses a small number of blurred gradients rather than animated layers so
+/// the new visual identity does not add continuous rendering work.
+private struct OrganicFutureAtmosphere: View {
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                LumaPalette.background
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [LumaPalette.teal.opacity(0.19), .clear],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 230
+                        )
+                    )
+                    .frame(width: 460, height: 460)
+                    .position(x: proxy.size.width * 0.06, y: proxy.size.height * 0.20)
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [LumaPalette.violet.opacity(0.20), .clear],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 250
+                        )
+                    )
+                    .frame(width: 500, height: 500)
+                    .position(x: proxy.size.width * 0.96, y: proxy.size.height * 0.52)
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [LumaPalette.cyan.opacity(0.10), .clear],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 210
+                        )
+                    )
+                    .frame(width: 420, height: 420)
+                    .position(x: proxy.size.width * 0.28, y: proxy.size.height * 0.96)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 struct HomeView: View {
