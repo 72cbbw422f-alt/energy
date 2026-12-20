@@ -14,8 +14,8 @@ struct EnergyOrb: View {
             ZStack {
                 Circle()
                     .fill(RadialGradient(colors: [
-                        LumaPalette.amber.opacity(0.30),
-                        LumaPalette.amber.opacity(0.10),
+                        LumaPalette.violet.opacity(0.30),
+                        LumaPalette.cyan.opacity(0.10),
                         .clear
                     ], center: .center, startRadius: 4, endRadius: diameter * 0.82))
                     .frame(width: diameter * 1.8, height: diameter * 1.8)
@@ -27,7 +27,7 @@ struct EnergyOrb: View {
                 Circle()
                     .fill(
                         RadialGradient(
-                            colors: [LumaPalette.amber.opacity(0.13), .clear],
+                            colors: [LumaPalette.violet.opacity(0.13), .clear],
                             center: .center,
                             startRadius: diameter * 0.12,
                             endRadius: diameter * 0.62
@@ -47,7 +47,7 @@ struct EnergyOrb: View {
                     Circle()
                         .trim(from: 0.04, to: 0.04 + 0.92 * progress)
                         .stroke(
-                            AngularGradient(colors: [LumaPalette.amber.opacity(0.16), LumaPalette.gold, LumaPalette.amber],
+                            AngularGradient(colors: [LumaPalette.amber.opacity(0.16), LumaPalette.cyan, LumaPalette.violet, LumaPalette.amber],
                                             center: .center),
                             style: StrokeStyle(lineWidth: compact ? 3 : 4, lineCap: .round)
                         )
@@ -59,7 +59,7 @@ struct EnergyOrb: View {
                     Circle()
                         .trim(from: 0.04, to: 0.30)
                         .stroke(
-                            AngularGradient(colors: [LumaPalette.amber.opacity(0.12), LumaPalette.gold.opacity(0.85), LumaPalette.amber.opacity(0.12)],
+                            AngularGradient(colors: [LumaPalette.amber.opacity(0.12), LumaPalette.cyan.opacity(0.85), LumaPalette.amber.opacity(0.12)],
                                             center: .center),
                             style: StrokeStyle(lineWidth: compact ? 2.5 : 3.5, lineCap: .round)
                         )
@@ -83,7 +83,7 @@ struct EnergyOrb: View {
                                 .font(.system(size: compact ? 48 : 68, weight: .ultraLight, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
-                                .shadow(color: LumaPalette.gold.opacity(0.22), radius: 16)
+                                .shadow(color: LumaPalette.cyan.opacity(0.22), radius: 16)
                             Text("%")
                                 .font(.system(size: compact ? 19 : 27, weight: .light, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.92))
