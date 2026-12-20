@@ -416,7 +416,7 @@ final class HealthStore {
         // One 91-day query per recovery signal supplies both the latest reading
         // and the daily history. The latest-reading window is filtered locally.
         async let hrvSummary = quantityHistoryAndLatest(
-            .heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli()),
+            .heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli),
             days: 91, referenceDate: refreshNow, calendar: refreshCalendar
         )
         async let restingSummary = quantityHistoryAndLatest(
