@@ -895,28 +895,6 @@ struct SleepStageTimeline: View {
         }
     }
 
-    private var rangeStart: Date { orderedSegments.first?.start ?? .now }
-    private var rangeEnd: Date { orderedSegments.map(\.end).max() ?? .now }
-    private var totalDuration: TimeInterval {
-        let duration = rangeEnd.timeIntervalSince(rangeStart)
-        return duration.isFinite && duration > 0 ? duration : 1
-    }
-
-    private var accessibilitySummary: String {
-        let labels = [
-            "Deep": "djupsömn",
-            "Core": "lätt sömn",
-            "REM": "REM-sömn",
-            "Unspecified": "ospecificerat sömnstadium"
-        ]
-        return orderedSegments.map { segment in
-            let stage = labels[segment.stage] ?? "okänt sömnstadium"
-            let start = segment.start.formatted(date: .omitted, time: .shortened)
-            let end = segment.end.formatted(date: .omitted, time: .shortened)
-            return "\(stage), \(start) till \(end)"
-        }.joined(separator: ". ")
-    }
-
     var body: some View {
         // Resolve the filtered/sorted segments and their shared metadata once
         // per render instead of recomputing them for each dependent property.
