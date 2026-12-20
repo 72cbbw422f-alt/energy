@@ -16,6 +16,11 @@ struct SleepSession {
     let timeInBed: TimeInterval?
 }
 
+struct LatestSleepSummary {
+    let session: SleepSession?
+    let stages: [SleepStageSegment]
+}
+
 struct SleepDaySummary: Identifiable {
     let date: Date
     let asleepDuration: TimeInterval?
@@ -331,13 +336,13 @@ final class HealthStore {
         let refreshNow = Date.now
         let refreshCalendar = Calendar.current
 
-        let sleepSession = await latestSleepSession(referenceDate: refreshNow, calendar: refreshCalendar)
+        let latestSleep = await latestSleepSummary(referenceDate: refreshNow, calendar: refreshCalendar)
+        let sleepSession = latestSleep.session
 
-        // These three reads do not depend on one another once the latest
+        // These reads do not depend on one another once the latest
         // principal sleep session is known. Run them concurrently so a slow
         // history query does not delay the sleep-stage and regularity results.
         sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
-        async let stagesTask = latestSleepStages(for: sleepSession)
         async let sleepSummaryTask = sleepHistoryAndRegularity(
             historyDays: 91, regularityDays: 30,
             referenceDate: refreshNow, calendar: refreshCalendar
@@ -347,9 +352,10 @@ final class HealthStore {
         // One 30-day HealthKit statistics query supplies both visible windows.
         // Derive the seven-day subset locally to avoid querying overlapping days twice.
         async let stepHistory30Task = stepHistoryDays(days: 30, failureLabel: "step history", referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, sleepSummary, workouts, distance, stepDays30) = await (
-            stagesTask, sleepSummaryTask, workoutsTask, distanceTask, stepHistory30Task
+        let (sleepSummary, workouts, distance, stepDays30) = await (
+            sleepSummaryTask, workoutsTask, distanceTask, stepHistory30Task
         )
+        let stages = latestSleep.stages
         let history = sleepSummary.history
         let regularity = sleepSummary.regularity
         let sevenDayStart = StepHistoryWindow.startDate(days: 7, referenceDate: refreshNow, calendar: refreshCalendar)
@@ -1138,44 +1144,55 @@ final class HealthStore {
         return "\(minutes / 60) tim \(minutes % 60) min"
     }
 
-    private func latestSleepSession(referenceDate: Date, calendar: Calendar) async -> SleepSession? {
+    /// Fetches the recent sleep-analysis window once, then derives the latest
+    /// principal sleep session and its resolved stage segments from the same samples.
+    private func latestSleepSummary(referenceDate: Date, calendar: Calendar) async -> LatestSleepSummary {
         let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
+            return LatestSleepSummary(session: nil, stages: [])
+        }
         guard referenceDate.timeIntervalSince1970.isFinite,
               let windowStart = calendar.date(byAdding: .hour, value: -36, to: referenceDate),
-              windowStart.timeIntervalSince1970.isFinite else { return nil }
+              windowStart.timeIntervalSince1970.isFinite else {
+            return LatestSleepSummary(session: nil, stages: [])
+        }
         let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: referenceDate)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { [weak self] _, samples, error in
                 if error != nil {
-                    // Record the failure before resuming the awaiting refresh.
-                    // This removes the race where an empty result was interpreted
-                    // before the MainActor diagnostic task had executed.
                     Task { @MainActor [weak self] in
                         self?.recordHealthQueryFailure("latest sleep", generation: queryGeneration)
-                        continuation.resume(returning: nil)
+                        self?.recordHealthQueryFailure("sleep stages", generation: queryGeneration)
+                        continuation.resume(returning: LatestSleepSummary(session: nil, stages: []))
                     }
                     return
                 }
+
+                let categories = (samples as? [HKCategorySample] ?? [])
+                    .filter { $0.endDate > $0.startDate }
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
                     HKCategoryValueSleepAnalysis.asleepCore.rawValue,
                     HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue
                 ]
-                let categories = (samples as? [HKCategorySample] ?? []).filter { $0.endDate > $0.startDate }
-                let queryNow = referenceDate
                 let rawAsleep = categories
                     .filter { asleepValues.contains($0.value) }
                     .map { SleepInterval(start: max($0.startDate, windowStart), end: $0.endDate) }
                 let completedAsleep = SleepIntervalProcessing.completedIntervals(
-                    from: rawAsleep, through: queryNow
+                    from: rawAsleep, through: referenceDate
                 )
                 let groups = SleepIntervalProcessing.sessions(from: completedAsleep)
                 guard let latest = SleepSessionSelection.latestMainSession(from: groups) else {
-                    continuation.resume(returning: nil)
+                    continuation.resume(returning: LatestSleepSummary(session: nil, stages: []))
                     return
                 }
+
                 let bedValue = HKCategoryValueSleepAnalysis.inBed.rawValue
                 let bedIntervals = categories.filter { $0.value == bedValue }
                     .map { (start: $0.startDate, end: $0.endDate) }
@@ -1185,55 +1202,40 @@ final class HealthStore {
                 let timeInBed = SleepDurationAggregation.unionDuration(
                     of: bedIntervals.map { SleepInterval(start: $0.start, end: $0.end) }
                 )
-                continuation.resume(returning: SleepSession(start: latest.start, end: latest.end, asleepDuration: latest.asleepDuration, timeInBed: timeInBed))
-            }
-            store.execute(query)
-        }
-    }
+                let session = SleepSession(
+                    start: latest.start,
+                    end: latest.end,
+                    asleepDuration: latest.asleepDuration,
+                    timeInBed: timeInBed
+                )
 
-
-    private func latestSleepStages(for session: SleepSession?) async -> [SleepStageSegment] {
-        let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
-              let session else { return [] }
-        let windowStart = session.start
-        let windowEnd = session.end
-        let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: windowEnd)
-        return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
-                if error != nil {
-                    // Record the failure before resuming the awaiting refresh.
-                    // This removes the race where an empty result was interpreted
-                    // before the MainActor diagnostic task had executed.
-                    Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure("sleep stages", generation: queryGeneration)
-                        continuation.resume(returning: [])
-                    }
-                    return
-                }
                 let stageNames: [Int: String] = [
                     HKCategoryValueSleepAnalysis.asleepCore.rawValue: "Core",
                     HKCategoryValueSleepAnalysis.asleepDeep.rawValue: "Deep",
                     HKCategoryValueSleepAnalysis.asleepREM.rawValue: "REM",
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue: "Unspecified"
                 ]
-                let records = (samples as? [HKCategorySample] ?? []).compactMap { sample -> SleepStageRecord? in
+                let records = categories.compactMap { sample -> SleepStageRecord? in
                     guard let stage = stageNames[sample.value] else { return nil }
                     return SleepStageRecord(
-                        stage: stage, start: sample.startDate, end: sample.endDate,
+                        stage: stage,
+                        start: sample.startDate,
+                        end: sample.endDate,
                         sourceIdentifier: sample.sourceRevision.source.bundleIdentifier
                     )
                 }
-                let resolved = SleepStageSourceSelection.resolve(
+                let resolvedStages = SleepStageSourceSelection.resolve(
                     records,
-                    within: SleepInterval(start: windowStart, end: windowEnd)
+                    within: SleepInterval(start: session.start, end: session.end)
                 ).map { item in
                     SleepStageSegment(
                         id: "\(item.start.timeIntervalSince1970)-\(item.stage)",
-                        start: item.start, end: item.end, stage: item.stage
+                        start: item.start,
+                        end: item.end,
+                        stage: item.stage
                     )
                 }
-                continuation.resume(returning: resolved)
+                continuation.resume(returning: LatestSleepSummary(session: session, stages: resolvedStages))
             }
             store.execute(query)
         }
