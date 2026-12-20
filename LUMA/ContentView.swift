@@ -1552,7 +1552,7 @@ struct DetailScaffold<Content: View>: View {
             .padding(22)
             .padding(.top, 20)
         }
-        .background(LumaPalette.background.ignoresSafeArea())
+        .background(OrganicFutureAtmosphere().ignoresSafeArea())
     }
 }
 
@@ -1736,7 +1736,8 @@ struct LumaSettingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                LumaPalette.background.ignoresSafeArea()
+                OrganicFutureAtmosphere()
+                    .ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
                         VStack(alignment: .leading, spacing: 7) {
