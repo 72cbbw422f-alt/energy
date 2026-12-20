@@ -343,13 +343,12 @@ final class HealthStore {
             referenceDate: refreshNow, calendar: refreshCalendar
         )
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
-        async let stepsTask = todayStepCount(referenceDate: refreshNow, calendar: refreshCalendar)
         async let distanceTask = todayWalkingDistance(referenceDate: refreshNow, calendar: refreshCalendar)
         // One 30-day HealthKit statistics query supplies both visible windows.
         // Derive the seven-day subset locally to avoid querying overlapping days twice.
         async let stepHistory30Task = stepHistoryDays(days: 30, failureLabel: "step history", referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, sleepSummary, workouts, steps, distance, stepDays30) = await (
-            stagesTask, sleepSummaryTask, workoutsTask, stepsTask, distanceTask, stepHistory30Task
+        let (stages, sleepSummary, workouts, distance, stepDays30) = await (
+            stagesTask, sleepSummaryTask, workoutsTask, distanceTask, stepHistory30Task
         )
         let history = sleepSummary.history
         let regularity = sleepSummary.regularity
@@ -363,14 +362,16 @@ final class HealthStore {
         stepHistoryUnavailable = stepHistoryFailed
         stepHistory30 = stepDays30
         stepHistory30Unavailable = stepHistoryFailed
-        if failedHealthQueries.contains("step count") {
+        let today = refreshCalendar.startOfDay(for: refreshNow)
+        let todaySteps = stepDays30.first { $0.date == today }?.count
+        if failedHealthQueries.contains("step history") {
             latestStepCount = nil
             stepCountText = "—"
             stepProgress = 0
             stepStatusText = "Steg kunde inte hämtas från Apple Hälsa"
-        } else if let steps {
-            latestStepCount = steps
-            stepCountText = String(format: "%.0f", steps)
+        } else if let todaySteps {
+            latestStepCount = todaySteps
+            stepCountText = String(format: "%.0f", todaySteps)
             updateStepProgress()
         } else {
             latestStepCount = nil
@@ -760,36 +761,6 @@ final class HealthStore {
         }
     }
 
-    /// Reads the cumulative step count for the current local calendar day.
-    /// A missing HealthKit sum is kept distinct from a measured zero.
-    private func todayStepCount(referenceDate: Date, calendar: Calendar) async -> Double? {
-        let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.quantityType(forIdentifier: .stepCount) else {
-            recordHealthQueryFailure("step count", generation: queryGeneration)
-            return nil
-        }
-        let start = calendar.startOfDay(for: referenceDate)
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: referenceDate)
-        return await withCheckedContinuation { continuation in
-            let query = HKStatisticsQuery(
-                quantityType: type,
-                quantitySamplePredicate: predicate,
-                options: .cumulativeSum
-            ) { [weak self] _, statistics, error in
-                if error != nil {
-                    Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure("step count", generation: queryGeneration)
-                        continuation.resume(returning: nil)
-                    }
-                    return
-                }
-                let total = statistics?.sumQuantity()?.doubleValue(for: .count())
-                continuation.resume(returning: total?.isFinite == true ? total : nil)
-            }
-            store.execute(query)
-        }
-    }
-
     /// Reads cumulative daily steps over a local-calendar window.
     /// Days without a HealthKit sum remain nil; query failures remain unavailable.
     private func stepHistoryDays(days: Int, failureLabel: String, referenceDate: Date, calendar: Calendar) async -> [StepDaySummary] {
@@ -799,6 +770,9 @@ final class HealthStore {
               ),
               let type = HKObjectType.quantityType(forIdentifier: .stepCount) else {
             recordHealthQueryFailure(failureLabel, generation: queryGeneration)
+            if failureLabel == "step history" {
+                recordHealthQueryFailure("step count", generation: queryGeneration)
+            }
             return []
         }
         var interval = DateComponents()
@@ -816,6 +790,9 @@ final class HealthStore {
                 if error != nil {
                     Task { @MainActor [weak self] in
                         self?.recordHealthQueryFailure(failureLabel, generation: queryGeneration)
+                        if failureLabel == "step history" {
+                            self?.recordHealthQueryFailure("step count", generation: queryGeneration)
+                        }
                         continuation.resume(returning: [])
                     }
                     return
