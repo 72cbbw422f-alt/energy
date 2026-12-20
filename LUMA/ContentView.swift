@@ -901,13 +901,33 @@ struct SleepStageTimeline: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        // Resolve the filtered/sorted segments and their shared metadata once
+        // per render instead of recomputing them for each dependent property.
+        let segments = orderedSegments
+        let startDate = segments.first?.start ?? .now
+        let endDate = segments.map(\.end).max() ?? .now
+        let duration = endDate.timeIntervalSince(startDate)
+        let totalDuration = duration.isFinite && duration > 0 ? duration : 1
+        let labels = [
+            "Deep": "djupsömn",
+            "Core": "lätt sömn",
+            "REM": "REM-sömn",
+            "Unspecified": "ospecificerat sömnstadium"
+        ]
+        let summary = segments.map { segment in
+            let stage = labels[segment.stage] ?? "okänt sömnstadium"
+            let start = segment.start.formatted(date: .omitted, time: .shortened)
+            let end = segment.end.formatted(date: .omitted, time: .shortened)
+            return "\(stage), \(start) till \(end)"
+        }.joined(separator: ". ")
+
+        return VStack(alignment: .leading, spacing: 12) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.055))
-                    ForEach(orderedSegments) { segment in
-                        let start = min(max(segment.start.timeIntervalSince(rangeStart), 0), totalDuration)
-                        let end = min(max(segment.end.timeIntervalSince(rangeStart), 0), totalDuration)
+                    ForEach(segments) { segment in
+                        let start = min(max(segment.start.timeIntervalSince(startDate), 0), totalDuration)
+                        let end = min(max(segment.end.timeIntervalSince(startDate), 0), totalDuration)
                         let leading = CGFloat(start / totalDuration) * proxy.size.width
                         let width = max(0, CGFloat(end - start) / totalDuration * proxy.size.width)
                         if width > 0 {
@@ -923,9 +943,9 @@ struct SleepStageTimeline: View {
             .frame(height: 22)
 
             HStack {
-                Text(rangeStart.formatted(date: .omitted, time: .shortened))
+                Text(startDate.formatted(date: .omitted, time: .shortened))
                 Spacer()
-                Text(rangeEnd.formatted(date: .omitted, time: .shortened))
+                Text(endDate.formatted(date: .omitted, time: .shortened))
             }
             .font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
             .foregroundStyle(LumaPalette.muted)
@@ -942,9 +962,9 @@ struct SleepStageTimeline: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tidslinje över registrerade sömnstadier")
-        .accessibilityValue(accessibilitySummary.isEmpty
+        .accessibilityValue(summary.isEmpty
             ? "Inga giltiga sömnstadieintervall"
-            : accessibilitySummary)
+            : summary)
     }
 
     private func color(for stage: String) -> Color {
