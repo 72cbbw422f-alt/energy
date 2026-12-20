@@ -336,13 +336,10 @@ final class HealthStore {
         let refreshNow = Date.now
         let refreshCalendar = Calendar.current
 
-        let latestSleep = await latestSleepSummary(referenceDate: refreshNow, calendar: refreshCalendar)
-        let sleepSession = latestSleep.session
-
-        // These reads do not depend on one another once the latest
-        // principal sleep session is known. Run them concurrently so a slow
-        // history query does not delay the sleep-stage and regularity results.
+        // Start independent HealthKit reads together. The latest sleep result
+        // is only needed when applying the snapshot, not to start these queries.
         sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
+        async let latestSleepTask = latestSleepSummary(referenceDate: refreshNow, calendar: refreshCalendar)
         async let sleepSummaryTask = sleepHistoryAndRegularity(
             historyDays: 91, regularityDays: 30,
             referenceDate: refreshNow, calendar: refreshCalendar
@@ -352,9 +349,20 @@ final class HealthStore {
         // One 30-day HealthKit statistics query supplies both visible windows.
         // Derive the seven-day subset locally to avoid querying overlapping days twice.
         async let stepHistory30Task = stepHistoryDays(days: 30, failureLabel: "step history", referenceDate: refreshNow, calendar: refreshCalendar)
-        let (sleepSummary, workouts, distance, stepDays30) = await (
-            sleepSummaryTask, workoutsTask, distanceTask, stepHistory30Task
+        // Each recovery signal uses one 91-day query for latest and history.
+        async let hrvSummary = quantityHistoryAndLatest(
+            .heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli),
+            days: 91, referenceDate: refreshNow, calendar: refreshCalendar
         )
+        async let restingSummary = quantityHistoryAndLatest(
+            .restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()),
+            days: 91, referenceDate: refreshNow, calendar: refreshCalendar
+        )
+        let (latestSleep, sleepSummary, workouts, distance, stepDays30, hrvResult, restingResult) = await (
+            latestSleepTask, sleepSummaryTask, workoutsTask, distanceTask,
+            stepHistory30Task, hrvSummary, restingSummary
+        )
+        let sleepSession = latestSleep.session
         let stages = latestSleep.stages
         let history = sleepSummary.history
         let regularity = sleepSummary.regularity
@@ -420,18 +428,8 @@ final class HealthStore {
                 trainingReadinessText = "\(readinessLabel) · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 baslinjeveckor · minst 3 krävs"
             }
         }
-        // One 91-day query per recovery signal supplies both the latest reading
-        // and the daily history. The latest-reading window is filtered locally.
-        async let hrvSummary = quantityHistoryAndLatest(
-            .heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli),
-            days: 91, referenceDate: refreshNow, calendar: refreshCalendar
-        )
-        async let restingSummary = quantityHistoryAndLatest(
-            .restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()),
-            days: 91, referenceDate: refreshNow, calendar: refreshCalendar
-        )
-        let summaries = await (hrvSummary, restingSummary)
-        let results = (summaries.0.latest, summaries.1.latest, summaries.0.history, summaries.1.history)
+        // Recovery summaries were started with the other independent reads above.
+        let results = (hrvResult.latest, restingResult.latest, hrvResult.history, restingResult.history)
         // Keep transport failures distinct from a successful query with no samples.
         sleepHistoryUnavailable = failedHealthQueries.contains("sleep history")
         latestSleepUnavailable = failedHealthQueries.contains("latest sleep")
