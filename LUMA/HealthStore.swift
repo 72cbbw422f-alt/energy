@@ -1263,7 +1263,7 @@ final class HealthStore {
     }
 
 
-    /// Returns one    /// Fetches a recovery signal once and derives both its latest valid
+    /// Fetches a recovery signal once and derives both its latest valid
     /// reading and source-balanced daily history from the same HealthKit samples.
     private func quantityHistoryAndLatest(
         _ identifier: HKQuantityTypeIdentifier,
@@ -1441,47 +1441,5 @@ final class HealthStore {
             : ageDescription
     }
 
-    private func latestQuantity(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, referenceDate: Date, calendar: Calendar) async -> LatestQuantityReading? {
-        let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return nil }
-        let queryNow = referenceDate
-        guard queryNow.timeIntervalSince1970.isFinite,
-              let start = calendar.date(byAdding: .day, value: -7, to: queryNow),
-              start.timeIntervalSince1970.isFinite else { return nil }
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: queryNow)
-        return await withCheckedContinuation { continuation in
-            let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
-            // Fetch the complete recent window so an invalid newest record
-            // cannot hide an older, valid measurement behind limit: 1.
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { [weak self] _, samples, error in
-                if error != nil {
-                    // Record the failure before resuming the awaiting refresh.
-                    // This removes the race where an empty result was interpreted
-                    // before the MainActor diagnostic task had executed.
-                    Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure(
-                            identifier == .heartRateVariabilitySDNN
-                                ? "latest HRV reading" : "latest resting heart rate reading",
-                            generation: queryGeneration
-                        )
-                        continuation.resume(returning: nil)
-                    }
-                    return
-                }
-                let readings = (samples as? [HKQuantitySample] ?? []).compactMap { sample -> LatestQuantityReading? in
-                    let value = sample.quantity.doubleValue(for: unit)
-                    let startTimestamp = sample.startDate.timeIntervalSince1970
-                    let endTimestamp = sample.endDate.timeIntervalSince1970
-                    guard value.isFinite, value > 0,
-                          startTimestamp.isFinite, endTimestamp.isFinite,
-                          sample.endDate >= sample.startDate else { return nil }
-                    return LatestQuantityReading(value: value, date: sample.endDate)
-                }
-                continuation.resume(
-                    returning: BodyBatteryModelV1.latestValidMeasurement(from: readings, now: queryNow)
-                )
-            }
-            store.execute(query)
-        }
-    }
+
 }
