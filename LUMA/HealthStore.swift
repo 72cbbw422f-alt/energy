@@ -413,11 +413,18 @@ final class HealthStore {
                 trainingReadinessText = "\(readinessLabel) · pass registrerade i \(trainingAssessment.completedBaselineWeeks) av 4 baslinjeveckor · minst 3 krävs"
             }
         }
-        async let hrv = latestQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), referenceDate: refreshNow, calendar: refreshCalendar)
-        async let resting = latestQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), referenceDate: refreshNow, calendar: refreshCalendar)
-        async let hrvHistorySamples = dailyQuantityMedians(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
-        async let restingHistorySamples = dailyQuantityMedians(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
-        let results = await (hrv, resting, hrvHistorySamples, restingHistorySamples)
+        // One 91-day query per recovery signal supplies both the latest reading
+        // and the daily history. The latest-reading window is filtered locally.
+        async let hrvSummary = quantityHistoryAndLatest(
+            .heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli()),
+            days: 91, referenceDate: refreshNow, calendar: refreshCalendar
+        )
+        async let restingSummary = quantityHistoryAndLatest(
+            .restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()),
+            days: 91, referenceDate: refreshNow, calendar: refreshCalendar
+        )
+        let summaries = await (hrvSummary, restingSummary)
+        let results = (summaries.0.latest, summaries.1.latest, summaries.0.history, summaries.1.history)
         // Keep transport failures distinct from a successful query with no samples.
         sleepHistoryUnavailable = failedHealthQueries.contains("sleep history")
         latestSleepUnavailable = failedHealthQueries.contains("latest sleep")
@@ -1256,36 +1263,70 @@ final class HealthStore {
     }
 
 
-    /// Returns one median per calendar day, preventing days with many samples
-    /// from carrying more weight in the provisional baseline than sparse days.
-    private func dailyQuantityMedians(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit, days: Int, referenceDate: Date, calendar: Calendar) async -> [RecoveryHistoryPoint] {
+    /// Returns one    /// Fetches a recovery signal once and derives both its latest valid
+    /// reading and source-balanced daily history from the same HealthKit samples.
+    private func quantityHistoryAndLatest(
+        _ identifier: HKQuantityTypeIdentifier,
+        unit: HKUnit,
+        days: Int,
+        referenceDate: Date,
+        calendar: Calendar
+    ) async -> (latest: LatestQuantityReading?, history: [RecoveryHistoryPoint]) {
         let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.quantityType(forIdentifier: identifier) else { return [] }
-        // Use inclusive local calendar-day boundaries. Callers may request
-        // 31 dates so the model can use 30 completed dates before today while
-        // the chart separately presents its 30-date display window.
+        let latestFailureLabel = identifier == .heartRateVariabilitySDNN
+            ? "latest HRV reading" : "latest resting heart rate reading"
+        let historyFailureLabel = identifier == .heartRateVariabilitySDNN
+            ? "HRV history" : "resting heart rate history"
+        guard let type = HKObjectType.quantityType(forIdentifier: identifier) else {
+            return (nil, [])
+        }
         let today = calendar.startOfDay(for: referenceDate)
-        guard days > 0, today.timeIntervalSince1970.isFinite,
+        guard days > 0,
+              referenceDate.timeIntervalSince1970.isFinite,
+              today.timeIntervalSince1970.isFinite,
               let firstVisibleDay = calendar.date(byAdding: .day, value: -(days - 1), to: today),
-              firstVisibleDay.timeIntervalSince1970.isFinite else { return [] }
+              firstVisibleDay.timeIntervalSince1970.isFinite,
+              let latestWindowStart = calendar.date(byAdding: .day, value: -7, to: referenceDate),
+              latestWindowStart.timeIntervalSince1970.isFinite else {
+            recordHealthQueryFailure(latestFailureLabel, generation: queryGeneration)
+            recordHealthQueryFailure(historyFailureLabel, generation: queryGeneration)
+            return (nil, [])
+        }
+
         let predicate = HKQuery.predicateForSamples(withStart: firstVisibleDay, end: referenceDate)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { [weak self] _, samples, error in
                 if error != nil {
-                    // Record the failure before resuming the awaiting refresh.
-                    // This removes the race where an empty result was interpreted
-                    // before the MainActor diagnostic task had executed.
                     Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure(
-                            identifier == .heartRateVariabilitySDNN
-                                ? "HRV history" : "resting heart rate history",
-                            generation: queryGeneration
-                        )
-                        continuation.resume(returning: [])
+                        self?.recordHealthQueryFailure(latestFailureLabel, generation: queryGeneration)
+                        self?.recordHealthQueryFailure(historyFailureLabel, generation: queryGeneration)
+                        continuation.resume(returning: (nil, []))
                     }
                     return
                 }
-                let sourceSamples = (samples as? [HKQuantitySample] ?? []).compactMap { sample -> SourceRecoveryHistoryPoint? in
+
+                let quantitySamples = (samples as? [HKQuantitySample] ?? [])
+                let latestReadings = quantitySamples
+                    .filter { $0.endDate >= latestWindowStart }
+                    .compactMap { sample -> LatestQuantityReading? in
+                        let value = sample.quantity.doubleValue(for: unit)
+                        let startTimestamp = sample.startDate.timeIntervalSince1970
+                        let endTimestamp = sample.endDate.timeIntervalSince1970
+                        guard value.isFinite, value > 0,
+                              startTimestamp.isFinite, endTimestamp.isFinite,
+                              sample.endDate >= sample.startDate else { return nil }
+                        return LatestQuantityReading(value: value, date: sample.endDate)
+                    }
+                let latest = BodyBatteryModelV1.latestValidMeasurement(
+                    from: latestReadings, now: referenceDate
+                )
+
+                let sourceSamples = quantitySamples.compactMap { sample -> SourceRecoveryHistoryPoint? in
                     let startTimestamp = sample.startDate.timeIntervalSince1970
                     let endTimestamp = sample.endDate.timeIntervalSince1970
                     guard startTimestamp.isFinite, endTimestamp.isFinite,
@@ -1296,12 +1337,12 @@ final class HealthStore {
                         sourceIdentifier: sample.sourceRevision.source.bundleIdentifier
                     )
                 }
-                let medians = BodyBatteryModelV1.aggregateSourceBalancedDailyMedians(
+                let history = BodyBatteryModelV1.aggregateSourceBalancedDailyMedians(
                     sourceSamples,
                     now: referenceDate,
                     calendar: calendar
                 )
-                continuation.resume(returning: medians)
+                continuation.resume(returning: (latest, history))
             }
             store.execute(query)
         }
