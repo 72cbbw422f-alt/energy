@@ -1360,41 +1360,19 @@ struct RecoveryHistoryBars: View {
         }
     }
 
-    // Only the exact 30 dates represented by the bars may influence coverage
-    // or the local vertical scale. The HealthKit query intentionally fetches
-    // one extra boundary day, which must not leak into this display window.
-    private var visiblePoints: [(date: Date, value: Double)] {
+    // Index valid readings by local calendar day once, rather than scanning
+    // the complete HealthKit result separately for every displayed bar.
+    private func readingsByDay() -> [Date: Double] {
         let calendar = Calendar.current
-        return visibleDates.compactMap { date in
-            guard let point = points.first(where: {
-                calendar.isDate($0.date, inSameDayAs: date) &&
-                $0.value.isFinite && $0.value > 0
-            }) else { return nil }
-            return (date: date, value: point.value)
+        return points.reduce(into: [:]) { result, point in
+            guard point.value.isFinite, point.value > 0 else { return }
+            let key = calendar.startOfDay(for: point.date)
+            // Preserve the previous first-match behavior if duplicate days exist.
+            if result[key] == nil { result[key] = point.value }
         }
     }
 
-    private var validValues: [Double] { visiblePoints.map { $0.value } }
-
-    private func value(for date: Date) -> Double? {
-        visiblePoints.first { Calendar.current.isDate($0.date, inSameDayAs: date) }?.value
-    }
-
-    private var lowerBound: Double {
-        guard let minimum = validValues.min() else { return 0 }
-        return max(0, minimum * 0.88)
-    }
-
-    private var upperBound: Double {
-        guard let maximum = validValues.max() else { return 1 }
-        // Multiplying a finite extreme value by 1.12 can overflow to infinity.
-        let paddedMaximum = maximum > Double.greatestFiniteMagnitude / 1.12
-            ? Double.greatestFiniteMagnitude
-            : maximum * 1.12
-        return max(paddedMaximum, lowerBound + 1)
-    }
-
-    private func normalizedHeight(for value: Double) -> CGFloat {
+    private func normalizedHeight(for value: Double, lowerBound: Double, upperBound: Double) -> CGFloat {
         guard value.isFinite, upperBound.isFinite, upperBound > 0 else { return 4 }
         let lower = lowerBound / upperBound
         let normalized = ((value / upperBound) - lower) / (1 - lower)
@@ -1410,14 +1388,26 @@ struct RecoveryHistoryBars: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        let dates = visibleDates
+        let lookup = readingsByDay()
+        let readings = dates.map { lookup[Calendar.current.startOfDay(for: $0)] }
+        let validValues = readings.compactMap { $0 }
+        let minimum = validValues.min()
+        let maximum = validValues.max()
+        let lowerBound = minimum.map { max(0, $0 * 0.88) } ?? 0
+        let paddedMaximum = (maximum ?? 1) > Double.greatestFiniteMagnitude / 1.12
+            ? Double.greatestFiniteMagnitude
+            : (maximum ?? 1) * 1.12
+        let upperBound = max(paddedMaximum, lowerBound + 1)
+
+        return VStack(alignment: .leading, spacing: 11) {
             HStack {
                 Text(title)
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.5)
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
-                Text(historyUnavailable ? "HÄMTNING MISSLYCKADES" : "\(validValues.count)/\(visibleDates.count) DAGAR")
+                Text(historyUnavailable ? "HÄMTNING MISSLYCKADES" : "\(validValues.count)/\(dates.count) DAGAR")
                     .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
                     .foregroundStyle(historyUnavailable ? LumaPalette.gold : LumaPalette.muted)
             }
@@ -1428,39 +1418,41 @@ struct RecoveryHistoryBars: View {
                     .foregroundStyle(LumaPalette.gold.opacity(0.9))
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-            HStack(alignment: .bottom, spacing: 3) {
-                ForEach(visibleDates, id: \.self) { date in
-                    let reading = value(for: date)
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(reading == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: reading.map { normalizedHeight(for: $0) } ?? 3)
-                        .accessibilityLabel(reading.map {
-                            "\(date.formatted(date: .abbreviated, time: .omitted)): \(formattedValue($0)) \(unit)"
-                        } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen mätning")
+                HStack(alignment: .bottom, spacing: 3) {
+                    ForEach(Array(dates.enumerated()), id: \.element) { index, date in
+                        let reading = readings[index]
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(reading == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: reading.map {
+                                normalizedHeight(for: $0, lowerBound: lowerBound, upperBound: upperBound)
+                            } ?? 3)
+                            .accessibilityLabel(reading.map {
+                                "\(date.formatted(date: .abbreviated, time: .omitted)): \(formattedValue($0)) \(unit)"
+                            } ?? "\(date.formatted(date: .abbreviated, time: .omitted)): ingen mätning")
+                    }
                 }
-            }
-            .frame(height: 56, alignment: .bottom)
+                .frame(height: 56, alignment: .bottom)
 
-            HStack {
-                Text(validValues.min().map { "\(formattedValue($0)) \(unit)" } ?? "—")
-                Spacer()
-                Text(validValues.max().map { "\(formattedValue($0)) \(unit)" } ?? "—")
-            }
-            .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-            .foregroundStyle(LumaPalette.muted)
+                HStack {
+                    Text(minimum.map { "\(formattedValue($0)) \(unit)" } ?? "—")
+                    Spacer()
+                    Text(maximum.map { "\(formattedValue($0)) \(unit)" } ?? "—")
+                }
+                .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
+                .foregroundStyle(LumaPalette.muted)
 
-            HStack {
-                Text(visibleDates.first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
-                Spacer()
-                Text(visibleDates.dropFirst(10).first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
-                Spacer()
-                Text(visibleDates.dropFirst(20).first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
-                Spacer()
-                Text("IDAG")
-            }
-            .font(.system(size: 8, weight: .medium, design: .rounded))
-            .foregroundStyle(LumaPalette.muted)
+                HStack {
+                    Text(dates.first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
+                    Spacer()
+                    Text(dates.dropFirst(10).first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
+                    Spacer()
+                    Text(dates.dropFirst(20).first?.formatted(.dateTime.day().month(.abbreviated)) ?? "")
+                    Spacer()
+                    Text("IDAG")
+                }
+                .font(.system(size: 8, weight: .medium, design: .rounded))
+                .foregroundStyle(LumaPalette.muted)
             }
         }
         .padding(16)
