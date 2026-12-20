@@ -712,9 +712,10 @@ struct SleepView: View {
             .padding(18)
             .background(
                 LinearGradient(colors: [
-                    Color(red: 0.10, green: 0.105, blue: 0.13),
-                    LumaPalette.amber.opacity(0.19),
-                    LumaPalette.surface
+                    LumaPalette.surface.opacity(0.92),
+                    LumaPalette.violet.opacity(0.18),
+                    LumaPalette.teal.opacity(0.10),
+                    LumaPalette.surface.opacity(0.86)
                 ], startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 24)
             )
@@ -1018,9 +1019,9 @@ struct SleepStageTimeline: View {
 
     private func color(for stage: String) -> Color {
         switch stage {
-        case "Deep": return Color(red: 0.72, green: 0.34, blue: 0.22)
-        case "Core": return LumaPalette.amber
-        case "REM": return LumaPalette.gold
+        case "Deep": return LumaPalette.violet
+        case "Core": return LumaPalette.cyan
+        case "REM": return LumaPalette.magenta
         default: return LumaPalette.muted.opacity(0.8)
         }
     }
@@ -1046,15 +1047,17 @@ struct RecoveryView: View {
                 ZStack {
                     Circle().stroke(.white.opacity(0.07), lineWidth: 8).frame(width: 174, height: 174)
                     Circle()
-                        .stroke(LumaPalette.amber.opacity(0.28), lineWidth: 1)
+                        .stroke(AngularGradient(colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet, LumaPalette.magenta, LumaPalette.teal], center: .center), lineWidth: 1.8)
                         .frame(width: 174, height: 174)
+                        .shadow(color: LumaPalette.violet.opacity(0.35), radius: 12)
                     Circle()
                         .stroke(.white.opacity(0.045), lineWidth: 8)
                         .frame(width: 158, height: 158)
                     VStack(spacing: 6) {
                         Image(systemName: "heart.fill")
                             .font(.system(size: 19))
-                            .foregroundStyle(LumaPalette.amber)
+                            .foregroundStyle(LinearGradient(colors: [LumaPalette.teal, LumaPalette.violet], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .shadow(color: LumaPalette.violet.opacity(0.5), radius: 8)
                         Text(health.hrvText)
                             .font(.system(size: 34, weight: .light, design: .rounded))
                             .monospacedDigit()
@@ -1074,7 +1077,7 @@ struct RecoveryView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .background(
-                LinearGradient(colors: [LumaPalette.surface, LumaPalette.amber.opacity(0.16), Color.black.opacity(0.12)],
+                LinearGradient(colors: [LumaPalette.surface, LumaPalette.violet.opacity(0.22), LumaPalette.teal.opacity(0.10), Color.black.opacity(0.12)],
                                startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 24)
             )
