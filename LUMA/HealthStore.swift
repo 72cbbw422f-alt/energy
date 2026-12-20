@@ -1,5 +1,5 @@
 import Foundation
-import Combine
+import Observation
 import HealthKit
 
 struct SleepStageSegment: Identifiable {
@@ -29,69 +29,70 @@ struct StepDaySummary: Identifiable {
 }
 
 @MainActor
-final class HealthStore: ObservableObject {
-    @Published private(set) var bodyBattery: Int?
-    @Published private(set) var hrvModelStatusText = "Väntar på HRV-underlag"
-    @Published private(set) var restingHeartRateModelStatusText = "Väntar på vilopulsunderlag"
-    @Published private(set) var recoveryRelationshipText = "Personlig jämförelse väntar på tillräckligt underlag."
-    @Published private(set) var sleepDurationText = "—"
-    @Published private(set) var timeInBedText = "—"
-    @Published private(set) var sleepSessionText = "Ingen registrerad sömn ännu"
-    @Published private(set) var sleepHistory: [SleepDaySummary] = []
-    @Published private(set) var sleepHistoryUnavailable = false
-    @Published private(set) var latestSleepUnavailable = false
-    @Published private(set) var sleepStagesUnavailable = false
-    @Published private(set) var sleepAverage7Text = "—"
-    @Published private(set) var sleepAverage30Text = "—"
-    @Published private(set) var typicalBedtimeText = "—"
-    @Published private(set) var typicalWakeTimeText = "—"
-    @Published private(set) var sleepRegularityDetail = "Sömnrytmen byggs upp från registrerade nätter."
-    @Published private(set) var sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
-    @Published private(set) var sleepStageSummary = "Sömnstadier visas när Apple Hälsa har tillgängliga registreringar."
-    @Published private(set) var sleepStageSegments: [SleepStageSegment] = []
-    @Published private(set) var hrvText = "—"
-    @Published private(set) var restingHeartRateText = "—"
-    @Published private(set) var hrvFreshnessText = "Ingen aktuell mätning"
-    @Published private(set) var restingHeartRateFreshnessText = "Ingen aktuell mätning"
-    @Published private(set) var hrvHistory: [RecoveryHistoryPoint] = []
-    @Published private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
-    @Published private(set) var hrvLongHistory: [RecoveryHistoryPoint] = []
-    @Published private(set) var restingHeartRateLongHistory: [RecoveryHistoryPoint] = []
-    @Published private(set) var hrvHistoryUnavailable = false
-    @Published private(set) var restingHeartRateHistoryUnavailable = false
-    @Published private(set) var hrvBaselineText = "Personlig baslinje byggs"
-    @Published private(set) var restingHeartRateBaselineText = "Personlig baslinje byggs"
-    @Published private(set) var hrvObservedRangeText = "Observerat intervall byggs"
-    @Published private(set) var restingHeartRateObservedRangeText = "Observerat intervall byggs"
-    @Published private(set) var hrvDeviationText = "Otillräcklig historik"
-    @Published private(set) var restingHeartRateDeviationText = "Otillräcklig historik"
-    @Published private(set) var recoveryCoverageText = "0/30 dagar med mätvärden"
-    @Published private(set) var sleepHRVAssociationText = "För få matchande dagar"
-    @Published private(set) var sleepRestingHeartRateAssociationText = "För få matchande dagar"
-    @Published private(set) var hrvTrendText = "Trend byggs upp från registrerade dagar."
-    @Published private(set) var restingHeartRateTrendText = "Trend byggs upp från registrerade dagar."
-    @Published private(set) var hrvLongTrendText = "60-dagars jämförelse byggs upp från registrerade dagar."
-    @Published private(set) var restingHeartRateLongTrendText = "60-dagars jämförelse byggs upp från registrerade dagar."
-    @Published private(set) var recoveryText = "Väntar på hälsodata"
-    @Published private(set) var insight = "Anslut Apple Hälsa för att börja bygga din personliga bild av sömn, återhämtning och energi."
-    @Published private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
-    @Published private(set) var recoveryMessage = "Återhämtningsbilden blir tydligare när LUMA har byggt upp din personliga baslinje."
-    @Published private(set) var lastUpdatedText = "INGEN DATA ÄNNU"
-    @Published private(set) var hasHealthAccessFlowCompleted = false
-    @Published private(set) var healthHistoryAccessText = "Historikens åtkomst har inte kontrollerats ännu"
-    @Published private(set) var healthAuthorizationRequestStatusText = "Behörighetsstatus har inte kontrollerats"
-    @Published private(set) var trainingLoadText = "Träningshistorik väntar på Apple Hälsa"
-    @Published private(set) var trainingReadinessText = "Personlig träningsbaslinje byggs upp"
-    @Published private(set) var stepCountText = "—"
-    @Published private(set) var stepProgress = 0.0
-    @Published private(set) var stepStatusText = "Steghistorik väntar på Apple Hälsa"
-    @Published private(set) var walkingDistanceText = "—"
-    @Published private(set) var stepHistory: [StepDaySummary] = []
-    @Published private(set) var stepHistoryUnavailable = false
-    @Published private(set) var stepHistory30: [StepDaySummary] = []
-    @Published private(set) var stepHistory30Unavailable = false
+@Observable
+final class HealthStore {
+    private(set) var bodyBattery: Int?
+    private(set) var hrvModelStatusText = "Väntar på HRV-underlag"
+    private(set) var restingHeartRateModelStatusText = "Väntar på vilopulsunderlag"
+    private(set) var recoveryRelationshipText = "Personlig jämförelse väntar på tillräckligt underlag."
+    private(set) var sleepDurationText = "—"
+    private(set) var timeInBedText = "—"
+    private(set) var sleepSessionText = "Ingen registrerad sömn ännu"
+    private(set) var sleepHistory: [SleepDaySummary] = []
+    private(set) var sleepHistoryUnavailable = false
+    private(set) var latestSleepUnavailable = false
+    private(set) var sleepStagesUnavailable = false
+    private(set) var sleepAverage7Text = "—"
+    private(set) var sleepAverage30Text = "—"
+    private(set) var typicalBedtimeText = "—"
+    private(set) var typicalWakeTimeText = "—"
+    private(set) var sleepRegularityDetail = "Sömnrytmen byggs upp från registrerade nätter."
+    private(set) var sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
+    private(set) var sleepStageSummary = "Sömnstadier visas när Apple Hälsa har tillgängliga registreringar."
+    private(set) var sleepStageSegments: [SleepStageSegment] = []
+    private(set) var hrvText = "—"
+    private(set) var restingHeartRateText = "—"
+    private(set) var hrvFreshnessText = "Ingen aktuell mätning"
+    private(set) var restingHeartRateFreshnessText = "Ingen aktuell mätning"
+    private(set) var hrvHistory: [RecoveryHistoryPoint] = []
+    private(set) var restingHeartRateHistory: [RecoveryHistoryPoint] = []
+    private(set) var hrvLongHistory: [RecoveryHistoryPoint] = []
+    private(set) var restingHeartRateLongHistory: [RecoveryHistoryPoint] = []
+    private(set) var hrvHistoryUnavailable = false
+    private(set) var restingHeartRateHistoryUnavailable = false
+    private(set) var hrvBaselineText = "Personlig baslinje byggs"
+    private(set) var restingHeartRateBaselineText = "Personlig baslinje byggs"
+    private(set) var hrvObservedRangeText = "Observerat intervall byggs"
+    private(set) var restingHeartRateObservedRangeText = "Observerat intervall byggs"
+    private(set) var hrvDeviationText = "Otillräcklig historik"
+    private(set) var restingHeartRateDeviationText = "Otillräcklig historik"
+    private(set) var recoveryCoverageText = "0/30 dagar med mätvärden"
+    private(set) var sleepHRVAssociationText = "För få matchande dagar"
+    private(set) var sleepRestingHeartRateAssociationText = "För få matchande dagar"
+    private(set) var hrvTrendText = "Trend byggs upp från registrerade dagar."
+    private(set) var restingHeartRateTrendText = "Trend byggs upp från registrerade dagar."
+    private(set) var hrvLongTrendText = "60-dagars jämförelse byggs upp från registrerade dagar."
+    private(set) var restingHeartRateLongTrendText = "60-dagars jämförelse byggs upp från registrerade dagar."
+    private(set) var recoveryText = "Väntar på hälsodata"
+    private(set) var insight = "Anslut Apple Hälsa för att börja bygga din personliga bild av sömn, återhämtning och energi."
+    private(set) var sleepMessage = "Sömninformationen visas när LUMA har tillgång till sömnanalysen i Apple Hälsa."
+    private(set) var recoveryMessage = "Återhämtningsbilden blir tydligare när LUMA har byggt upp din personliga baslinje."
+    private(set) var lastUpdatedText = "INGEN DATA ÄNNU"
+    private(set) var hasHealthAccessFlowCompleted = false
+    private(set) var healthHistoryAccessText = "Historikens åtkomst har inte kontrollerats ännu"
+    private(set) var healthAuthorizationRequestStatusText = "Behörighetsstatus har inte kontrollerats"
+    private(set) var trainingLoadText = "Träningshistorik väntar på Apple Hälsa"
+    private(set) var trainingReadinessText = "Personlig träningsbaslinje byggs upp"
+    private(set) var stepCountText = "—"
+    private(set) var stepProgress = 0.0
+    private(set) var stepStatusText = "Steghistorik väntar på Apple Hälsa"
+    private(set) var walkingDistanceText = "—"
+    private(set) var stepHistory: [StepDaySummary] = []
+    private(set) var stepHistoryUnavailable = false
+    private(set) var stepHistory30: [StepDaySummary] = []
+    private(set) var stepHistory30Unavailable = false
     private static let defaultDailyStepGoal = 8000.0
-    @Published private(set) var dailyStepGoal: Double = {
+    private(set) var dailyStepGoal: Double = {
         let stored = UserDefaults.standard.double(forKey: "luma.dailyStepGoal")
         guard stored.isFinite, stored > 0 else { return defaultDailyStepGoal }
         let bounded = min(max(stored, 2000), 30000)
@@ -108,8 +109,8 @@ final class HealthStore: ObservableObject {
     private var backgroundDeliveryFailures = Set<String>()
     private var backgroundDeliveryConfigured = Set<String>()
     private var backgroundDeliveryInFlight = Set<String>()
-    @Published private(set) var healthUpdateMonitoringText = "Bakgrundsuppdatering av Hälsa är inte konfigurerad"
-    @Published private(set) var dataQueryStatusText = "Hälsodata har inte hämtats ännu"
+    private(set) var healthUpdateMonitoringText = "Bakgrundsuppdatering av Hälsa är inte konfigurerad"
+    private(set) var dataQueryStatusText = "Hälsodata har inte hämtats ännu"
     private var failedHealthQueries = Set<String>()
     private var activeRefreshGeneration = UUID()
 
@@ -215,7 +216,7 @@ final class HealthStore: ObservableObject {
                             self.healthUpdateMonitoringText = "Bakgrundsbevakningen av hälsodata behöver kontrolleras"
                             return
                         }
-                        await self.refresh()
+                        await self.refresh(againIfBusy: true)
                     }
                 }
                 healthObservers.append(observer)
@@ -273,10 +274,14 @@ final class HealthStore: ObservableObject {
         startHealthUpdateObservers(for: Set(identifiers.compactMap { $0 }))
     }
 
-    func refresh() async {
+    func refresh(againIfBusy: Bool = false) async {
         configureHealthMonitoringIfNeeded()
         if refreshInProgress {
-            refreshAgainRequested = true
+            // App activation and the initial view task can arrive together.
+            // Ignore duplicate lifecycle refreshes instead of immediately
+            // running the full HealthKit query batch a second time. HealthKit
+            // observer events still request one follow-up refresh.
+            if againIfBusy { refreshAgainRequested = true }
             return
         }
 
