@@ -338,17 +338,21 @@ final class HealthStore {
         // history query does not delay the sleep-stage and regularity results.
         sleepRegularityVariabilityText = "Variation visas när minst tre nätter finns."
         async let stagesTask = latestSleepStages(for: sleepSession)
-        async let historyTask = sleepHistoryDays(days: 91, referenceDate: refreshNow, calendar: refreshCalendar)
-        async let regularityTask = sleepRegularity(days: 30, referenceDate: refreshNow, calendar: refreshCalendar)
+        async let sleepSummaryTask = sleepHistoryAndRegularity(
+            historyDays: 91, regularityDays: 30,
+            referenceDate: refreshNow, calendar: refreshCalendar
+        )
         async let workoutsTask = trainingSessions(days: 35, referenceDate: refreshNow, calendar: refreshCalendar)
         async let stepsTask = todayStepCount(referenceDate: refreshNow, calendar: refreshCalendar)
         async let distanceTask = todayWalkingDistance(referenceDate: refreshNow, calendar: refreshCalendar)
         // One 30-day HealthKit statistics query supplies both visible windows.
         // Derive the seven-day subset locally to avoid querying overlapping days twice.
         async let stepHistory30Task = stepHistoryDays(days: 30, failureLabel: "step history", referenceDate: refreshNow, calendar: refreshCalendar)
-        let (stages, history, regularity, workouts, steps, distance, stepDays30) = await (
-            stagesTask, historyTask, regularityTask, workoutsTask, stepsTask, distanceTask, stepHistory30Task
+        let (stages, sleepSummary, workouts, steps, distance, stepDays30) = await (
+            stagesTask, sleepSummaryTask, workoutsTask, stepsTask, distanceTask, stepHistory30Task
         )
+        let history = sleepSummary.history
+        let regularity = sleepSummary.regularity
         let sevenDayStart = StepHistoryWindow.startDate(days: 7, referenceDate: refreshNow, calendar: refreshCalendar)
         let stepDays = stepDays30.filter { day in
             guard let sevenDayStart else { return false }
@@ -888,33 +892,63 @@ final class HealthStore {
 
     /// Groups deduplicated asleep intervals into nights, assigning each complete
     /// session to the calendar date on which it ended (the wake date).
-    private func sleepHistoryDays(days: Int, referenceDate: Date, calendar: Calendar) async -> [SleepDaySummary] {
+    /// Fetches the overlapping sleep-analysis window once, then derives both
+    /// the daily history and regularity summaries from the same HealthKit samples.
+    private func sleepHistoryAndRegularity(
+        historyDays: Int,
+        regularityDays: Int,
+        referenceDate: Date,
+        calendar: Calendar
+    ) async -> (
+        history: [SleepDaySummary],
+        regularity: (bedtime: String, wakeTime: String, detail: String, variability: String)
+    ) {
         let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return [] }
-        let queryNow = referenceDate
-        guard days > 0, queryNow.timeIntervalSince1970.isFinite,
+        let unavailableRegularity = (
+            bedtime: "—",
+            wakeTime: "—",
+            detail: "Sömntider kunde inte hämtas från Apple Hälsa.",
+            variability: "Variation kunde inte hämtas."
+        )
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
+              historyDays > 0, regularityDays > 0,
+              referenceDate.timeIntervalSince1970.isFinite,
               let firstVisibleDate = calendar.date(
-                byAdding: .day, value: -(days - 1), to: queryNow
-              ) else { return [] }
+                byAdding: .day, value: -(historyDays - 1), to: referenceDate
+              ),
+              let regularityStart = calendar.date(
+                byAdding: .day, value: -regularityDays, to: referenceDate
+              ) else {
+            recordHealthQueryFailure("sleep history", generation: queryGeneration)
+            return ([], unavailableRegularity)
+        }
         let firstVisibleDay = calendar.startOfDay(for: firstVisibleDate)
         guard firstVisibleDay.timeIntervalSince1970.isFinite,
+              regularityStart.timeIntervalSince1970.isFinite,
               let queryStart = calendar.date(byAdding: .day, value: -1, to: firstVisibleDay),
-              queryStart.timeIntervalSince1970.isFinite else { return [] }
-        // Include the previous local calendar day so a night that started
-        // before the visible window is counted in full on its wake date.
-        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: queryNow)
+              queryStart.timeIntervalSince1970.isFinite else {
+            recordHealthQueryFailure("sleep history", generation: queryGeneration)
+            return ([], unavailableRegularity)
+        }
+
+        // Include the previous local day so sessions crossing the history
+        // boundary can still be attributed to their local wake date.
+        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: referenceDate)
         return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { [weak self] _, samples, error in
                 if error != nil {
-                    // Record the failure before resuming the awaiting refresh.
-                    // This removes the race where an empty result was interpreted
-                    // before the MainActor diagnostic task had executed.
                     Task { @MainActor [weak self] in
                         self?.recordHealthQueryFailure("sleep history", generation: queryGeneration)
-                        continuation.resume(returning: [])
+                        continuation.resume(returning: ([], unavailableRegularity))
                     }
                     return
                 }
+
                 let asleepValues: Set<Int> = [
                     HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
                     HKCategoryValueSleepAnalysis.asleepCore.rawValue,
@@ -925,119 +959,83 @@ final class HealthStore {
                     .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
                     .map { SleepInterval(start: $0.startDate, end: $0.endDate) }
                 let completedIntervals = SleepIntervalProcessing.completedIntervals(
-                    from: rawIntervals, through: queryNow
+                    from: rawIntervals, through: referenceDate
                 )
                 let sessions = SleepIntervalProcessing.sessions(from: completedIntervals)
 
                 let dailyTotals = SleepHistoryAggregation.principalTotals(
                     for: sessions, calendar: calendar, firstVisibleDay: firstVisibleDay
                 )
-                let output = dailyTotals.map {
+                let history = dailyTotals.map {
                     SleepDaySummary(date: $0.date, asleepDuration: $0.duration)
                 }
-                continuation.resume(returning: output)
-            }
-            store.execute(query)
-        }
-    }
 
-    /// Estimates typical sleep timing from complete, deduplicated sleep sessions.
-    /// Bedtimes are normalized across midnight before taking the median.
-    private func sleepRegularity(days: Int, referenceDate: Date, calendar: Calendar) async -> (bedtime: String, wakeTime: String, detail: String, variability: String) {
-        let queryGeneration = activeRefreshGeneration
-        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else {
-            return ("—", "—", "Sömntider är inte tillgängliga.", "Variation visas när minst tre nätter finns.")
-        }
-        let queryNow = referenceDate
-        guard days > 0, queryNow.timeIntervalSince1970.isFinite,
-              let queryStart = calendar.date(byAdding: .day, value: -days, to: queryNow),
-              queryStart.timeIntervalSince1970.isFinite else {
-            return ("—", "—", "Sömnfönstret kunde inte beräknas.", "Variation kunde inte beräknas.")
-        }
-        let predicate = HKQuery.predicateForSamples(withStart: queryStart, end: queryNow)
-        return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { [weak self] _, samples, error in
-                if error != nil {
-                    // Record the failure before resuming the awaiting refresh.
-                    // This removes the race where an empty result was interpreted
-                    // before the MainActor diagnostic task had executed.
-                    Task { @MainActor [weak self] in
-                        self?.recordHealthQueryFailure("sleep regularity", generation: queryGeneration)
-                        continuation.resume(returning: ("—", "—", "Sömntider kunde inte hämtas från Apple Hälsa.", "Variation kunde inte hämtas."))
-                    }
-                    return
-                }
-                let asleepValues: Set<Int> = [
-                    HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
-                    HKCategoryValueSleepAnalysis.asleepCore.rawValue,
-                    HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
-                    HKCategoryValueSleepAnalysis.asleepREM.rawValue
-                ]
-                let rawIntervals = (samples as? [HKCategorySample] ?? [])
-                    .filter { asleepValues.contains($0.value) && $0.endDate > $0.startDate }
-                    .map { SleepInterval(start: $0.startDate, end: $0.endDate) }
-                let completedIntervals = SleepIntervalProcessing.completedIntervals(
-                    from: rawIntervals, through: queryNow
-                )
-                let sessions = SleepIntervalProcessing.sessions(from: completedIntervals)
-
-                // Keep one qualifying principal session per local wake date.
-                // This prevents a second long sleep period on the same date
-                // from counting as another regularity observation.
+                // Preserve the existing one-principal-session-per-local-wake-day
+                // rule and the original regularity window boundary.
                 let mainSessions = SleepSessionSelection.representativeSessionsPerWakeDate(
                     from: sessions, calendar: calendar
-                ).filter { $0.end >= queryStart }
+                ).filter { $0.end >= regularityStart }
 
-                guard mainSessions.count >= 3 else {
-                    continuation.resume(returning: ("—", "—", "\(mainSessions.count)/3 nätter · mönster byggs upp", "Variation visas när minst tre nätter finns."))
-                    return
+                let regularity: (bedtime: String, wakeTime: String, detail: String, variability: String)
+                if mainSessions.count < 3 {
+                    regularity = (
+                        "—", "—",
+                        "\(mainSessions.count)/3 nätter · mönster byggs upp",
+                        "Variation visas när minst tre nätter finns."
+                    )
+                } else {
+                    let bedMinutes = mainSessions.compactMap { session -> Int? in
+                        let parts = calendar.dateComponents([.hour, .minute], from: session.start)
+                        guard let hour = parts.hour, let minute = parts.minute,
+                              (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
+                        return hour * 60 + minute
+                    }
+                    let wakeMinutes = mainSessions.compactMap { session -> Int? in
+                        let parts = calendar.dateComponents([.hour, .minute], from: session.end)
+                        guard let hour = parts.hour, let minute = parts.minute,
+                              (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
+                        return hour * 60 + minute
+                    }
+
+                    if let typicalBedtime = SleepClockAggregation.typicalMinuteOfDay(from: bedMinutes),
+                       let typicalWakeTime = SleepClockAggregation.typicalMinuteOfDay(from: wakeMinutes) {
+                        func clockText(_ minutes: Int) -> String {
+                            var components = DateComponents()
+                            components.year = 2001
+                            components.month = 1
+                            components.day = 1
+                            components.hour = minutes / 60
+                            components.minute = minutes % 60
+                            guard let date = calendar.date(from: components) else { return "—" }
+                            return date.formatted(date: .omitted, time: .shortened)
+                        }
+
+                        let bedtimeMAD = SleepClockAggregation.medianAbsoluteDeviationMinutes(from: bedMinutes)
+                        let wakeTimeMAD = SleepClockAggregation.medianAbsoluteDeviationMinutes(from: wakeMinutes)
+                        let variabilityParts = [
+                            bedtimeMAD.map { "läggtid ±\($0) min" },
+                            wakeTimeMAD.map { "uppvaknande ±\($0) min" }
+                        ].compactMap { $0 }
+                        let variability = variabilityParts.isEmpty
+                            ? "Variation kräver minst tre giltiga nätter."
+                            : "Median absolut avvikelse (MAD): " + variabilityParts.joined(separator: " · ")
+
+                        regularity = (
+                            clockText(typicalBedtime),
+                            clockText(typicalWakeTime),
+                            "Median för läggtid och uppvaknande från \(mainSessions.count) registrerade nätter · senaste \(regularityDays) dagarna",
+                            variability
+                        )
+                    } else {
+                        regularity = (
+                            "—", "—",
+                            "För få giltiga sömntider för att beräkna ett mönster.",
+                            "Variation kräver minst tre giltiga nätter."
+                        )
+                    }
                 }
 
-                let bedMinutes = mainSessions.compactMap { session -> Int? in
-                    let parts = calendar.dateComponents([.hour, .minute], from: session.start)
-                    guard let hour = parts.hour, let minute = parts.minute,
-                          (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
-                    return hour * 60 + minute
-                }
-                let wakeMinutes = mainSessions.compactMap { session -> Int? in
-                    let parts = calendar.dateComponents([.hour, .minute], from: session.end)
-                    guard let hour = parts.hour, let minute = parts.minute,
-                          (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
-                    return hour * 60 + minute
-                }
-                guard let typicalBedtime = SleepClockAggregation.typicalMinuteOfDay(from: bedMinutes),
-                      let typicalWakeTime = SleepClockAggregation.typicalMinuteOfDay(from: wakeMinutes) else {
-                    continuation.resume(returning: ("—", "—", "För få giltiga sömntider för att beräkna ett mönster.", "Variation kräver minst tre giltiga nätter."))
-                    return
-                }
-
-                func clockText(_ minutes: Int) -> String {
-                    var components = DateComponents()
-                    components.year = 2001
-                    components.month = 1
-                    components.day = 1
-                    components.hour = minutes / 60
-                    components.minute = minutes % 60
-                    guard let date = calendar.date(from: components) else { return "—" }
-                    return date.formatted(date: .omitted, time: .shortened)
-                }
-
-                let bedtimeMAD = SleepClockAggregation.medianAbsoluteDeviationMinutes(from: bedMinutes)
-                let wakeTimeMAD = SleepClockAggregation.medianAbsoluteDeviationMinutes(from: wakeMinutes)
-                let variabilityParts = [
-                    bedtimeMAD.map { "läggtid ±\($0) min" },
-                    wakeTimeMAD.map { "uppvaknande ±\($0) min" }
-                ].compactMap { $0 }
-                let variability = variabilityParts.isEmpty
-                    ? "Variation kräver minst tre giltiga nätter."
-                    : "Median absolut avvikelse (MAD): " + variabilityParts.joined(separator: " · ")
-
-                continuation.resume(returning: (
-                    clockText(typicalBedtime),
-                    clockText(typicalWakeTime),
-                    "Median för läggtid och uppvaknande från \(mainSessions.count) registrerade nätter · senaste \(days) dagarna",
-                    variability
-                ))
+                continuation.resume(returning: (history, regularity))
             }
             store.execute(query)
         }
