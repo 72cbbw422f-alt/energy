@@ -1511,31 +1511,6 @@ struct DetailScaffold<Content: View>: View {
 struct ActivityDetailsView: View {
     let health: HealthStore
 
-    private var weeklySteps: Double? {
-        guard !health.stepHistoryUnavailable else { return nil }
-        return StepHistoryWindow.completeTotal(health.stepHistory.map(\.count))
-    }
-
-    private var dailyAverageSteps: Double? {
-        guard !health.stepHistoryUnavailable else { return nil }
-        return StepHistoryWindow.averageObservedCount(health.stepHistory.map(\.count))
-    }
-
-    private var observedStepDays: Int {
-        health.stepHistoryUnavailable ? 0 : StepHistoryWindow.observedDayCount(health.stepHistory.map(\.count))
-    }
-
-    private var stepGoalDays: Int? {
-        guard !health.stepHistoryUnavailable, observedStepDays > 0 else { return nil }
-        return health.stepHistory.filter { ($0.count ?? -1) >= health.dailyStepGoal }.count
-    }
-
-    private var bestStepDay: StepDaySummary? {
-        guard !health.stepHistoryUnavailable else { return nil }
-        return health.stepHistory.filter { $0.count?.isFinite == true }
-            .max { ($0.count ?? 0) < ($1.count ?? 0) }
-    }
-
     private func activityMetric(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.system(size: 8, weight: .semibold, design: .rounded)).tracking(0.8).foregroundStyle(LumaPalette.muted)
@@ -1553,6 +1528,25 @@ struct ActivityDetailsView: View {
 
     var body: some View {
         DetailScaffold(title: "Aktivitet", subtitle: "Dina steg och din rörelse i vardagen.", symbol: "figure.walk") {
+            // Resolve the shared seven- and thirty-day inputs once per body
+            // evaluation. The summary cards and bar charts reuse these values.
+            let sevenDayCounts = health.stepHistory.map(\.count)
+            let thirtyDayCounts = health.stepHistory30.map(\.count)
+            let weeklyTotal = health.stepHistoryUnavailable ? nil : StepHistoryWindow.completeTotal(sevenDayCounts)
+            let dailyAverage = health.stepHistoryUnavailable ? nil : StepHistoryWindow.averageObservedCount(sevenDayCounts)
+            let observedDays = health.stepHistoryUnavailable ? 0 : StepHistoryWindow.observedDayCount(sevenDayCounts)
+            let goalDays = (!health.stepHistoryUnavailable && observedDays > 0)
+                ? health.stepHistory.filter { ($0.count ?? -1) >= health.dailyStepGoal }.count
+                : nil
+            let bestDay = health.stepHistoryUnavailable ? nil : health.stepHistory
+                .filter { $0.count?.isFinite == true }
+                .max { ($0.count ?? 0) < ($1.count ?? 0) }
+            let sevenDayPeak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
+            let thirtyDayPeak = max(health.stepHistory30.compactMap(\.count).max() ?? 0, 1)
+            let thirtyDayObserved = StepHistoryWindow.observedDayCount(thirtyDayCounts)
+            let thirtyDayAverage = StepHistoryWindow.averageObservedCount(thirtyDayCounts)
+            let thirtyDayMaximum = StepHistoryWindow.maximumObservedCount(thirtyDayCounts)
+
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("IDAG · STEG")
                 HStack(alignment: .firstTextBaseline) {
@@ -1578,27 +1572,27 @@ struct ActivityDetailsView: View {
                         .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
                 } else {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(weeklySteps.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 29, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+                        Text(weeklyTotal.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 29, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
                         Text("steg totalt").font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
                     }
-                    if weeklySteps == nil {
+                    if weeklyTotal == nil {
                         Text("Totalen visas först när alla sju dagar har giltiga värden.")
                             .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                     }
                     HStack(spacing: 0) {
-                        activityMetric(title: "SNITT / REG. DAG", value: dailyAverageSteps.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "SNITT / REG. DAG", value: dailyAverage.map { String(format: "%.0f", $0) } ?? "—")
                         Spacer()
-                        activityMetric(title: "MÅLDAGAR / REG.", value: stepGoalDays.map { "\($0)/\(observedStepDays)" } ?? "—")
+                        activityMetric(title: "MÅLDAGAR / REG.", value: goalDays.map { "\($0)/\(observedDays)" } ?? "—")
                         Spacer()
                         activityMetric(
-                            title: bestStepDay.map {
+                            title: bestDay.map {
                                 "BÄSTA · " + $0.date.formatted(.dateTime.weekday(.abbreviated).day()).uppercased()
                             } ?? "BÄSTA REG. DAG",
-                            value: bestStepDay?.count.map { String(format: "%.0f", $0) } ?? "—"
+                            value: bestDay?.count.map { String(format: "%.0f", $0) } ?? "—"
                         )
                     }
                     HStack(alignment: .bottom, spacing: 10) {
-                        let peak = max(health.stepHistory.compactMap(\.count).max() ?? 0, 1)
+                        let peak = sevenDayPeak
                         ForEach(health.stepHistory) { day in
                             VStack(spacing: 7) {
                                 Text(day.count.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
@@ -1607,7 +1601,7 @@ struct ActivityDetailsView: View {
                             }.frame(maxWidth: .infinity)
                         }
                     }.frame(height: 126, alignment: .bottom)
-                    Text("Registrerade värden: \(observedStepDays)/\(health.stepHistory.count) dagar. Staplar utan registrerat värde visas nedtonade och räknas inte som noll steg.")
+                    Text("Registrerade värden: \(observedDays)/\(health.stepHistory.count) dagar. Staplar utan registrerat värde visas nedtonade och räknas inte som noll steg.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1621,7 +1615,7 @@ struct ActivityDetailsView: View {
                     Text("Ingen längre steghistorik tillgänglig ännu.")
                         .font(.system(size: 11)).foregroundStyle(LumaPalette.muted)
                 } else {
-                    let peak = max(health.stepHistory30.compactMap(\.count).max() ?? 0, 1)
+                    let peak = thirtyDayPeak
                     Text("Daglig stegräkning · rulla i sidled för hela perioden")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -1648,13 +1642,12 @@ struct ActivityDetailsView: View {
                             }
                         }
                     }
-                    let activityCounts = health.stepHistory30.map(\.count)
-                    Text("Registrerade värden: \(StepHistoryWindow.observedDayCount(activityCounts))/\(health.stepHistory30.count) dagar.")
+                    Text("Registrerade värden: \(thirtyDayObserved)/\(health.stepHistory30.count) dagar.")
                         .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
                     HStack(spacing: 0) {
-                        activityMetric(title: "SNITT / REGISTRERAD DAG", value: StepHistoryWindow.averageObservedCount(activityCounts).map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "SNITT / REGISTRERAD DAG", value: thirtyDayAverage.map { String(format: "%.0f", $0) } ?? "—")
                         Spacer()
-                        activityMetric(title: "HÖGSTA REGISTRERADE DAG", value: StepHistoryWindow.maximumObservedCount(activityCounts).map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "HÖGSTA REGISTRERADE DAG", value: thirtyDayMaximum.map { String(format: "%.0f", $0) } ?? "—")
                     }
                     Text("Snittet räknas bara på dagar med giltiga värden. Dagar utan ett summerat värde markeras som saknade; det betyder inte säkert att du varit inaktiv.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
