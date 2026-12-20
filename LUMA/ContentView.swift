@@ -1511,31 +1511,6 @@ struct DetailScaffold<Content: View>: View {
 struct ActivityDetailsView: View {
     let health: HealthStore
 
-    private var weeklySteps: Double? {
-        guard !health.stepHistoryUnavailable else { return nil }
-        return StepHistoryWindow.completeTotal(health.stepHistory.map(\.count))
-    }
-
-    private var dailyAverageSteps: Double? {
-        guard !health.stepHistoryUnavailable else { return nil }
-        return StepHistoryWindow.averageObservedCount(health.stepHistory.map(\.count))
-    }
-
-    private var observedStepDays: Int {
-        health.stepHistoryUnavailable ? 0 : StepHistoryWindow.observedDayCount(health.stepHistory.map(\.count))
-    }
-
-    private var stepGoalDays: Int? {
-        guard !health.stepHistoryUnavailable, observedStepDays > 0 else { return nil }
-        return health.stepHistory.filter { ($0.count ?? -1) >= health.dailyStepGoal }.count
-    }
-
-    private var bestStepDay: StepDaySummary? {
-        guard !health.stepHistoryUnavailable else { return nil }
-        return health.stepHistory.filter { $0.count?.isFinite == true }
-            .max { ($0.count ?? 0) < ($1.count ?? 0) }
-    }
-
     private func activityMetric(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.system(size: 8, weight: .semibold, design: .rounded)).tracking(0.8).foregroundStyle(LumaPalette.muted)
@@ -1667,7 +1642,6 @@ struct ActivityDetailsView: View {
                             }
                         }
                     }
-                    let activityCounts = thirtyDayCounts
                     Text("Registrerade värden: \(thirtyDayObserved)/\(health.stepHistory30.count) dagar.")
                         .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
                     HStack(spacing: 0) {
