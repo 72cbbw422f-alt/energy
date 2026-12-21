@@ -1329,12 +1329,15 @@ struct TrendsView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+            .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.violet.opacity(0.045), LumaPalette.cyan.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.16), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             Text("Luckor i diagrammen betyder att det saknas registrerade mätvärden, inte att värdet varit noll.")
                 .font(.system(size: 11))
                 .foregroundStyle(LumaPalette.muted)
                 .padding(16)
+            .organicGlass(radius: 18, tint: LumaPalette.cyan)
         }
     }
 }
@@ -1986,7 +1989,7 @@ struct LumaSettingsView: View {
                                 .foregroundStyle(.black)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 13)
-                                .background(LumaPalette.gold, in: Capsule())
+                                .background(LinearGradient(colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet], startPoint: .leading, endPoint: .trailing), in: Capsule())
                             }
                             .disabled(isRequestingHealthAccess || !health.isHealthDataAvailable)
 
@@ -2042,7 +2045,7 @@ struct LumaSettingsView: View {
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(LumaPalette.gold, in: Capsule())
+                            .background(LinearGradient(colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet], startPoint: .leading, endPoint: .trailing), in: Capsule())
                         }
                         .disabled(isSaving)
                     }
