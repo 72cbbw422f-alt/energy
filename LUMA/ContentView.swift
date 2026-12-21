@@ -327,9 +327,9 @@ struct HomeView: View {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "figure.walk")
                     .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.teal)
                     .frame(width: 43, height: 43)
-                    .background(LumaPalette.amber.opacity(0.15), in: Circle())
+                    .background(LumaPalette.teal.opacity(0.13), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("STEG IDAG")
                         .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -360,7 +360,7 @@ struct HomeView: View {
                         step: 500
                     )
                     .labelsHidden()
-                    .tint(LumaPalette.gold)
+                    .tint(LumaPalette.cyan)
                     .scaleEffect(0.82, anchor: .trailing)
                 }
             }
@@ -385,7 +385,7 @@ struct HomeView: View {
                 Spacer()
                 Text("\(Int(health.stepProgress * 100))%")
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                     .monospacedDigit()
             }
             HStack(spacing: 7) {
@@ -809,7 +809,8 @@ struct SleepView: View {
                 .foregroundStyle(.white.opacity(0.82))
                 .padding(19)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPalette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
+                .background(LumaPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+                .organicGlass(radius: 20, tint: LumaPalette.violet)
         }
     }
 }
