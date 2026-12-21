@@ -1718,10 +1718,16 @@ struct DetailScaffold<Content: View>: View {
 struct ActivityDetailsView: View {
     let health: HealthStore
 
-    private func activityMetric(title: String, value: String) -> some View {
+    private func activityMetric(title: String, value: String, tint: Color = LumaPalette.cyan) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 8, weight: .semibold, design: .rounded)).tracking(0.8).foregroundStyle(LumaPalette.muted)
-            Text(value).font(.system(size: 15, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+            Text(title)
+                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                .tracking(0.8)
+                .foregroundStyle(LumaPalette.muted)
+            Text(value)
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(tint)
         }
     }
 
@@ -1794,9 +1800,9 @@ struct ActivityDetailsView: View {
                             .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                     }
                     HStack(spacing: 0) {
-                        activityMetric(title: "SNITT / REG. DAG", value: dailyAverage.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "SNITT / REG. DAG", value: dailyAverage.map { String(format: "%.0f", $0) } ?? "—", tint: LumaPalette.cyan)
                         Spacer()
-                        activityMetric(title: "MÅLDAGAR / REG.", value: goalDays.map { "\($0)/\(observedDays)" } ?? "—")
+                        activityMetric(title: "MÅLDAGAR / REG.", value: goalDays.map { "\($0)/\(observedDays)" } ?? "—", tint: LumaPalette.teal)
                         Spacer()
                         activityMetric(
                             title: bestDay.map {
@@ -1874,9 +1880,9 @@ struct ActivityDetailsView: View {
                     Text("Registrerade värden: \(thirtyDayObserved)/\(health.stepHistory30.count) dagar.")
                         .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
                     HStack(spacing: 0) {
-                        activityMetric(title: "SNITT / REGISTRERAD DAG", value: thirtyDayAverage.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "SNITT / REGISTRERAD DAG", value: thirtyDayAverage.map { String(format: "%.0f", $0) } ?? "—", tint: LumaPalette.violet)
                         Spacer()
-                        activityMetric(title: "HÖGSTA REGISTRERADE DAG", value: thirtyDayMaximum.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "HÖGSTA REGISTRERADE DAG", value: thirtyDayMaximum.map { String(format: "%.0f", $0) } ?? "—", tint: LumaPalette.cyan)
                     }
                     Text("Snittet räknas bara på dagar med giltiga värden. Dagar utan ett summerat värde markeras som saknade; det betyder inte säkert att du varit inaktiv.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
