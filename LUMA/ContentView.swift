@@ -498,7 +498,8 @@ struct HomeView: View {
                 ], startPoint: .leading, endPoint: .trailing),
                 in: RoundedRectangle(cornerRadius: 21)
             )
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.19), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.teal.opacity(0.22), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.teal)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Dagens fokus. Öppna återhämtning")
@@ -516,8 +517,8 @@ struct HomeView: View {
         HStack {
             Image(systemName: "chart.bar.fill")
                 .font(.system(size: 21, weight: .medium))
-                .foregroundStyle(LumaPalette.amber)
-                .shadow(color: LumaPalette.amber.opacity(0.65), radius: 10)
+                .foregroundStyle(LumaPalette.cyan)
+                .shadow(color: LumaPalette.cyan.opacity(0.55), radius: 10)
                 .frame(width: 42, height: 42)
                 .background(.white.opacity(0.055), in: Circle())
 
@@ -526,8 +527,8 @@ struct HomeView: View {
             HStack(spacing: 8) {
                 Image(systemName: "waveform.path")
                     .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(LumaPalette.amber)
-                    .shadow(color: LumaPalette.amber.opacity(0.65), radius: 9)
+                    .foregroundStyle(LumaPalette.teal)
+                    .shadow(color: LumaPalette.teal.opacity(0.55), radius: 9)
                 Text("L U M A")
                     .font(.system(size: 21, weight: .medium, design: .rounded))
                     .tracking(3.2)
@@ -717,6 +718,7 @@ struct SleepView: View {
                 }
                 .padding(.vertical, 15)
                 .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
+                .organicGlass(radius: 18, tint: LumaPalette.violet)
             }
             .padding(18)
             .background(
@@ -1757,7 +1759,7 @@ struct ActivityDetailsView: View {
                     }
                 }.frame(height: 8)
                 Text(health.stepStatusText).font(.system(size: 12, weight: .medium)).foregroundStyle(LumaPalette.muted)
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.teal)
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("SENASTE SJU DAGARNA")
                 if health.stepHistoryUnavailable {
@@ -1864,18 +1866,18 @@ struct ActivityDetailsView: View {
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.cyan)
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("DAGLIGT STEGMÅL")
                 HStack { Text("Personligt mål").foregroundStyle(.white); Spacer(); Text("\\(Int(health.dailyStepGoal)) steg").foregroundStyle(LumaPalette.gold).monospacedDigit() }
                 Stepper("Ändra stegmål", value: Binding(get: { health.dailyStepGoal }, set: { health.setDailyStepGoal($0) }), in: 2000...30000, step: 500).tint(LumaPalette.gold)
                 Text("Målet sparas på den här enheten och påverkar stegringen direkt.").font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.violet)
             VStack(alignment: .leading, spacing: 9) {
                 sectionEyebrow("DISTANS")
                 HStack { Text("Registrerad gångdistans").font(.system(size: 12)).foregroundStyle(LumaPalette.muted); Spacer(); Text(health.walkingDistanceText).font(.system(size: 16, weight: .medium, design: .rounded)).foregroundStyle(.white) }
                 Text("Distansen kommer från Apple Hälsa och uppskattas inte utifrån stegräkningen.").font(.system(size: 10)).foregroundStyle(LumaPalette.muted).fixedSize(horizontal: false, vertical: true)
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.cyan)
         }
     }
 }
@@ -2129,6 +2131,7 @@ struct LumaSettingsView: View {
             in: RoundedRectangle(cornerRadius: 18)
         )
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.075), lineWidth: 1))
+        .organicGlass(radius: 18, tint: LumaPalette.violet)
     }
 
     @MainActor
