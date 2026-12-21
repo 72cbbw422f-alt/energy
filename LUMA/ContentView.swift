@@ -405,7 +405,13 @@ struct HomeView: View {
                     ForEach(health.stepHistory) { day in
                         VStack(spacing: 5) {
                             RoundedRectangle(cornerRadius: 3)
-                                .fill(day.count == nil ? .white.opacity(0.12) : LumaPalette.amber.opacity(0.85))
+                                .fill(day.count == nil
+                                    ? AnyShapeStyle(Color.white.opacity(0.12))
+                                    : AnyShapeStyle(LinearGradient(
+                                        colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
+                                        startPoint: .bottom,
+                                        endPoint: .top
+                                    )))
                                 .frame(height: max(3, 35 * ((day.count ?? 0) / peak)))
                             Text(day.date.formatted(.dateTime.weekday(.narrow)))
                                 .font(.system(size: 8, weight: .medium, design: .rounded))
@@ -1776,7 +1782,16 @@ struct ActivityDetailsView: View {
                         ForEach(health.stepHistory) { day in
                             VStack(spacing: 7) {
                                 Text(day.count.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
-                                RoundedRectangle(cornerRadius: 5).fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.9)).frame(height: max(4, 88 * ((day.count ?? 0) / peak)))
+                                RoundedRectangle(cornerRadius: 5)
+                            .fill(day.count == nil
+                                ? AnyShapeStyle(Color.white.opacity(0.12))
+                                : AnyShapeStyle(LinearGradient(
+                                    colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
+                                    startPoint: .bottom,
+                                    endPoint: .top
+                                )))
+                            .shadow(color: day.count == nil ? .clear : LumaPalette.cyan.opacity(0.24), radius: 5)
+                            .frame(height: max(4, 88 * ((day.count ?? 0) / peak)))
                                 Text(day.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted)
                             }.frame(maxWidth: .infinity)
                         }
@@ -1808,7 +1823,13 @@ struct ActivityDetailsView: View {
                                         .foregroundStyle(LumaPalette.gold)
                                         .frame(width: 22, height: 9)
                                     RoundedRectangle(cornerRadius: 4)
-                                        .fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.88))
+                                        .fill(day.count == nil
+                            ? AnyShapeStyle(Color.white.opacity(0.12))
+                            : AnyShapeStyle(LinearGradient(
+                                colors: [LumaPalette.violet, LumaPalette.cyan, LumaPalette.teal],
+                                startPoint: .bottom,
+                                endPoint: .top
+                            )))
                                         .frame(width: 11, height: max(3, 74 * ((day.count ?? 0) / peak)))
                                     Text(day.date.formatted(.dateTime.day()))
                                         .font(.system(size: 8, weight: .medium, design: .rounded))
