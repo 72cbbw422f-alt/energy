@@ -1294,7 +1294,7 @@ struct TrendsView: View {
                 }
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.cyan.opacity(0.035), LumaPalette.violet.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
             .organicGlass(radius: 21, tint: LumaPalette.cyan)
 
@@ -1312,7 +1312,7 @@ struct TrendsView: View {
             }
             .padding(18)
             .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.14), lineWidth: 1))
             .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 12) {
@@ -1320,14 +1320,14 @@ struct TrendsView: View {
                 Text("KORTSIKTIGT · 14 DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.3)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                     .padding(.top, 5)
                 baselineLine(title: "HRV", value: health.hrvTrendText)
                 baselineLine(title: "VILOPULS", value: health.restingHeartRateTrendText)
                 Text("LÅNGSIKTIGT · 60 DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.3)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.violet)
                     .padding(.top, 5)
                 baselineLine(title: "HRV", value: health.hrvLongTrendText)
                 baselineLine(title: "VILOPULS", value: health.restingHeartRateLongTrendText)
@@ -1344,7 +1344,10 @@ struct TrendsView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(LumaPalette.muted)
                 .padding(16)
-            .organicGlass(radius: 18, tint: LumaPalette.cyan)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(LumaPalette.cyan.opacity(0.12), lineWidth: 1))
+                .organicGlass(radius: 18, tint: LumaPalette.cyan)
         }
     }
 }
@@ -1389,7 +1392,7 @@ struct MoreView: View {
                 Text("UPPDATERING I BAKGRUNDEN")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.4)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.violet)
                 Text(monitoringDescription)
                     .font(.system(size: 11))
                     .foregroundStyle(LumaPalette.muted)
@@ -1403,7 +1406,7 @@ struct MoreView: View {
                 } label: {
                     HStack(spacing: 8) {
                         if isRefreshing {
-                            ProgressView().tint(LumaPalette.gold)
+                            ProgressView().tint(LumaPalette.cyan)
                             Text("Hämtar hälsodata…")
                         } else {
                             Label("Uppdatera hälsodata", systemImage: "arrow.clockwise")
@@ -2027,7 +2030,7 @@ struct LumaSettingsView: View {
                         .padding(15)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(
-                            LinearGradient(colors: [LumaPalette.amber.opacity(0.10), .white.opacity(0.025)],
+                            LinearGradient(colors: [LumaPalette.cyan.opacity(0.08), LumaPalette.violet.opacity(0.035), .white.opacity(0.025)],
                                            startPoint: .topLeading, endPoint: .bottomTrailing),
                             in: RoundedRectangle(cornerRadius: 18)
                         )
