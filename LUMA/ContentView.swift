@@ -1924,7 +1924,7 @@ struct LumaSettingsView: View {
                             Text("DINA DAGLIGA RUTINER")
                                 .font(.system(size: 9, weight: .semibold, design: .rounded))
                                 .tracking(2.0)
-                                .foregroundStyle(LumaPalette.gold)
+                                .foregroundStyle(LumaPalette.cyan)
                             Text("Låt LUMA hitta rätt ögonblick.")
                                 .font(.system(size: 25, weight: .regular, design: .serif))
                                 .foregroundStyle(.white)
@@ -2077,7 +2077,7 @@ struct LumaSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Klar") { dismiss() }.tint(LumaPalette.gold)
+                    Button("Klar") { dismiss() }.tint(LumaPalette.cyan)
                 }
             }
         }
@@ -2111,12 +2111,16 @@ struct LumaSettingsView: View {
         symbol: String,
         isOn: Binding<Bool>
     ) -> some View {
-        HStack(spacing: 13) {
+        let accent = symbol == "sunrise.fill" ? LumaPalette.amber
+            : symbol == "sun.max.fill" ? LumaPalette.cyan
+            : LumaPalette.violet
+
+        return HStack(spacing: 13) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(LumaPalette.gold)
+                .foregroundStyle(accent)
                 .frame(width: 40, height: 40)
-                .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                .background(accent.opacity(0.13), in: Circle())
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
