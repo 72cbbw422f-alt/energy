@@ -827,9 +827,10 @@ private func sleepValue(title: String, value: String) -> some View {
 
 private func sectionEyebrow(_ title: String) -> some View {
     Text(title)
-        .font(.system(size: 9, weight: .semibold, design: .rounded))
+        .font(.system(size: 9, weight: .bold, design: .rounded))
         .tracking(1.8)
-        .foregroundStyle(LumaPalette.gold)
+        .foregroundStyle(LumaPalette.cyan.opacity(0.92))
+        .accessibilityAddTraits(.isHeader)
 }
 
 private func historyAverage(title: String, value: String) -> some View {
@@ -1584,17 +1585,22 @@ struct RecoveryHistoryBars: View {
 }
 
 private func baselineLine(title: String, value: String) -> some View {
-    HStack(alignment: .firstTextBaseline) {
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
         Text(title)
-            .font(.system(size: 10, weight: .medium, design: .rounded))
-            .tracking(0.8)
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .tracking(0.65)
             .foregroundStyle(LumaPalette.muted)
-        Spacer()
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
+        Spacer(minLength: 8)
         Text(value)
             .font(.system(size: 12, weight: .medium, design: .rounded))
             .foregroundStyle(LumaPalette.cyan)
             .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(2)
     }
+    .accessibilityElement(children: .combine)
 }
 
 private struct OrganicGlassPanel: ViewModifier {
@@ -1668,6 +1674,9 @@ struct DetailScaffold<Content: View>: View {
                             .font(.system(size: 32, weight: .semibold, design: .rounded))
                             .tracking(-0.8)
                             .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.76)
+                            .accessibilityAddTraits(.isHeader)
                         Text(subtitle)
                             .font(.system(size: 13, weight: .medium, design: .rounded))
                             .foregroundStyle(LumaPalette.muted)
@@ -1691,9 +1700,9 @@ struct DetailScaffold<Content: View>: View {
                 .padding(.bottom, 5)
                 content
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 18)
             .padding(.top, 18)
-            .padding(.bottom, 28)
+            .padding(.bottom, 30)
         }
         .background(OrganicFutureAtmosphere().ignoresSafeArea())
         .toolbarBackground(.hidden, for: .tabBar)
