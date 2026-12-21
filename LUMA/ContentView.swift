@@ -1415,16 +1415,16 @@ struct MoreView: View {
             }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.cyan.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.cyan.opacity(0.14), lineWidth: 1))
             .organicGlass(radius: 20, tint: LumaPalette.cyan)
 
             Button { showingSettings = true } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 19)).foregroundStyle(LumaPalette.gold)
+                        .font(.system(size: 19)).foregroundStyle(LumaPalette.cyan)
                         .frame(width: 42, height: 42)
-                        .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                        .background(LumaPalette.cyan.opacity(0.13), in: Circle())
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Inställningar").font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
@@ -1437,7 +1437,7 @@ struct MoreView: View {
                 }
                 .padding(16)
                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.08), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.violet.opacity(0.14), lineWidth: 1))
                 .organicGlass(radius: 20, tint: LumaPalette.violet)
             }
             .buttonStyle(.plain)
@@ -1592,7 +1592,7 @@ private func baselineLine(title: String, value: String) -> some View {
         Spacer()
         Text(value)
             .font(.system(size: 12, weight: .medium, design: .rounded))
-            .foregroundStyle(LumaPalette.gold)
+            .foregroundStyle(LumaPalette.cyan)
             .multilineTextAlignment(.trailing)
     }
 }
