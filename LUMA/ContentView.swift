@@ -1479,7 +1479,18 @@ struct RecoveryHistoryBars: View {
                     ForEach(Array(dates.enumerated()), id: \.element) { index, date in
                         let reading = readings[index]
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(reading == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
+                            .fill(
+                                reading == nil
+                                    ? AnyShapeStyle(Color.white.opacity(0.07))
+                                    : AnyShapeStyle(
+                                        LinearGradient(
+                                            colors: [tint, LumaPalette.cyan, LumaPalette.violet],
+                                            startPoint: .bottom,
+                                            endPoint: .top
+                                        )
+                                    )
+                            )
+                            .shadow(color: reading == nil ? .clear : tint.opacity(0.22), radius: 5, x: 0, y: 0)
                             .frame(maxWidth: .infinity)
                             .frame(height: reading.map {
                                 normalizedHeight(for: $0, lowerBound: lowerBound, upperBound: upperBound)
@@ -1515,6 +1526,7 @@ struct RecoveryHistoryBars: View {
         .padding(16)
         .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.06), lineWidth: 1))
+        .organicGlass(radius: 18, tint: tint)
     }
 }
 
