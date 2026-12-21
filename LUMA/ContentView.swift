@@ -752,8 +752,8 @@ struct SleepView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.violet.opacity(0.045), LumaPalette.cyan.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.16), lineWidth: 1))
             .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 14) {
@@ -800,8 +800,8 @@ struct SleepView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.cyan.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.cyan.opacity(0.13), lineWidth: 1))
             .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             Text(health.sleepMessage)
@@ -1177,8 +1177,8 @@ struct RecoveryView: View {
                     .lineSpacing(3)
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.violet.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.16), lineWidth: 1))
             .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 13) {
@@ -1243,7 +1243,7 @@ private struct RecoverySignalCard: View {
         }
         .padding(15)
         .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
-        .background(LinearGradient(colors: [.white.opacity(0.065), LumaPalette.amber.opacity(0.045)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19))
+        .background(LinearGradient(colors: [.white.opacity(0.065), tint.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19))
         .overlay(RoundedRectangle(cornerRadius: 19).stroke(tint.opacity(0.22), lineWidth: 1))
         .organicGlass(radius: 19, tint: tint)
     }
@@ -1274,7 +1274,7 @@ struct TrendsView: View {
                             .foregroundStyle(LumaPalette.muted)
                         Text(health.sleepAverage30Text)
                             .font(.system(size: 20, weight: .light, design: .rounded))
-                            .foregroundStyle(LumaPalette.gold)
+                            .foregroundStyle(LumaPalette.cyan)
                     }
                 }
                 if health.sleepHistoryUnavailable {
