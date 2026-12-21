@@ -901,15 +901,18 @@ struct SleepHistoryBars: View {
         let recordedCount = values.compactMap { $0 }.count
 
         return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("SÖMN PER NATT · SENASTE \(dates.count) DAGAR")
+            HStack(alignment: .firstTextBaseline) {
+                Text("SÖMN PER NATT · SENASTE \\(dates.count) DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.4)
-                    .foregroundStyle(LumaPalette.muted)
-                Spacer()
-                Text("\(recordedCount)/\(dates.count) NÄTTER")
-                    .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(LumaPalette.muted)
+                    .foregroundStyle(LumaPalette.cyan)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                Text("\\(recordedCount)/\\(dates.count) NÄTTER")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(LumaPalette.violet)
+                    .fixedSize()
             }
 
             HStack(alignment: .bottom, spacing: visibleDayCount > 30 ? 2 : 5) {
@@ -1058,6 +1061,7 @@ struct SleepStageTimeline: View {
             }
         }
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isImage)
         .accessibilityLabel("Tidslinje över registrerade sömnstadier")
         .accessibilityValue(summary.isEmpty
             ? "Inga giltiga sömnstadieintervall"
