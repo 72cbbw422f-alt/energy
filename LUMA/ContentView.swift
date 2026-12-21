@@ -1854,7 +1854,7 @@ struct ActivityDetailsView: View {
                                 VStack(spacing: 6) {
                                     Text(monthMarker(for: day, previousDay: previousDay))
                                         .font(.system(size: 7, weight: .bold, design: .rounded))
-                                        .foregroundStyle(LumaPalette.gold)
+                                        .foregroundStyle(LumaPalette.violet)
                                         .frame(width: 22, height: 9)
                                     RoundedRectangle(cornerRadius: 4)
                                         .fill(day.count == nil
@@ -1878,7 +1878,7 @@ struct ActivityDetailsView: View {
                         }
                     }
                     Text("Registrerade värden: \(thirtyDayObserved)/\(health.stepHistory30.count) dagar.")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.cyan)
                     HStack(spacing: 0) {
                         activityMetric(title: "SNITT / REGISTRERAD DAG", value: thirtyDayAverage.map { String(format: "%.0f", $0) } ?? "—", tint: LumaPalette.violet)
                         Spacer()
