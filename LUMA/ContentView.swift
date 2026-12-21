@@ -1137,9 +1137,9 @@ struct RecoveryView: View {
                 HStack(spacing: 9) {
                     Image(systemName: "figure.run")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(LumaPalette.gold)
+                        .foregroundStyle(LumaPalette.magenta)
                         .frame(width: 34, height: 34)
-                        .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                        .background(LumaPalette.magenta.opacity(0.13), in: Circle())
                     VStack(alignment: .leading, spacing: 3) {
                         sectionEyebrow("TRÄNING · SENASTE 7 DAGAR")
                         Text(health.trainingLoadText)
@@ -1158,8 +1158,8 @@ struct RecoveryView: View {
                     .lineSpacing(3)
             }
             .padding(17)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.12), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.magenta.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.magenta.opacity(0.16), lineWidth: 1))
             .organicGlass(radius: 21, tint: LumaPalette.magenta)
 
             RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
@@ -1217,7 +1217,8 @@ struct RecoveryView: View {
                 .foregroundStyle(.white.opacity(0.82))
                 .padding(19)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPalette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
+                .background(LumaPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+                .organicGlass(radius: 20, tint: LumaPalette.violet)
         }
     }
 }
