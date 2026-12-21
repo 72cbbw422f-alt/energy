@@ -263,7 +263,7 @@ struct HomeView: View {
             let atmosphere = LumaAtmosphere.forDate(timeline.date)
             HStack(spacing: 4) {
                 Text(atmosphere.greeting).foregroundStyle(.white)
-                Text("Niklas").foregroundStyle(LumaPalette.gold)
+                Text("Niklas").foregroundStyle(LinearGradient(colors: [LumaPalette.cyan, LumaPalette.violet], startPoint: .leading, endPoint: .trailing))
             }
             .font(.system(size: 24, weight: .regular, design: .rounded))
             .frame(maxWidth: .infinity)
@@ -315,7 +315,8 @@ struct HomeView: View {
             ], startPoint: .leading, endPoint: .trailing),
             in: RoundedRectangle(cornerRadius: 22)
         )
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.18), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(LumaPalette.teal.opacity(0.24), lineWidth: 1))
+        .organicGlass(radius: 22, tint: LumaPalette.teal)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Personlig återhämtning")
@@ -444,7 +445,7 @@ struct HomeView: View {
         .padding(15)
         .background(
             LinearGradient(
-                colors: [.white.opacity(0.065), LumaPalette.amber.opacity(0.075)],
+                colors: [LumaPalette.teal.opacity(0.105), .white.opacity(0.035), LumaPalette.violet.opacity(0.085)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
@@ -540,9 +541,9 @@ struct HomeView: View {
             Button { showingSettings = true } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.92))
+                    .foregroundStyle(LumaPalette.cyan)
                     .frame(width: 42, height: 42)
-                    .background(LumaPalette.surface.opacity(0.82), in: Circle())
+                    .background(LumaPalette.surface.opacity(0.88), in: Circle())
                     .overlay(Circle().stroke(LumaPalette.cyan.opacity(0.28), lineWidth: 1))
                     .shadow(color: LumaPalette.cyan.opacity(0.12), radius: 9, x: 0, y: 3)
             }
