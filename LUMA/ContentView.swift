@@ -1641,7 +1641,7 @@ private struct OrganicGlassPanel: ViewModifier {
                         lineWidth: 1
                     )
             }
-            .shadow(color: tint.opacity(0.075), radius: 18, x: 0, y: 8)
+            .shadow(color: tint.opacity(0.055), radius: 12, x: 0, y: 5)
     }
 }
 
