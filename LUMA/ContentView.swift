@@ -692,7 +692,7 @@ struct SleepView: View {
                         Text("SENASTE NATTEN")
                             .font(.system(size: 9, weight: .semibold, design: .rounded))
                             .tracking(1.8)
-                            .foregroundStyle(LumaPalette.gold)
+                            .foregroundStyle(LumaPalette.violet)
                         Text(health.sleepDurationText)
                             .font(.system(size: 38, weight: .light, design: .rounded))
                             .monospacedDigit()
@@ -843,7 +843,7 @@ private func historyAverage(title: String, value: String) -> some View {
             .foregroundStyle(LumaPalette.muted)
         Text(value)
             .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundStyle(LumaPalette.gold)
+            .foregroundStyle(LumaPalette.cyan)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
     }
@@ -1153,7 +1153,7 @@ struct RecoveryView: View {
                 }
                 Text(health.trainingReadinessText)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.magenta)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Jämförelsen bygger på träningspassens registrerade varaktighet och din egen historik. Den tar inte hänsyn till puls under passet, intensitet eller upplevd ansträngning och är inte en medicinsk rekommendation.")
                     .font(.system(size: 10))
@@ -1756,7 +1756,7 @@ struct ActivityDetailsView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(health.stepCountText).font(.system(size: 42, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
                     Spacer()
-                    Text("Mål \\(Int(health.dailyStepGoal))").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.gold)
+                    Text("Mål \\(Int(health.dailyStepGoal))").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.cyan)
                 }
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
@@ -1882,8 +1882,8 @@ struct ActivityDetailsView: View {
             }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.cyan)
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("DAGLIGT STEGMÅL")
-                HStack { Text("Personligt mål").foregroundStyle(.white); Spacer(); Text("\\(Int(health.dailyStepGoal)) steg").foregroundStyle(LumaPalette.gold).monospacedDigit() }
-                Stepper("Ändra stegmål", value: Binding(get: { health.dailyStepGoal }, set: { health.setDailyStepGoal($0) }), in: 2000...30000, step: 500).tint(LumaPalette.gold)
+                HStack { Text("Personligt mål").foregroundStyle(.white); Spacer(); Text("\\(Int(health.dailyStepGoal)) steg").foregroundStyle(LumaPalette.cyan).monospacedDigit() }
+                Stepper("Ändra stegmål", value: Binding(get: { health.dailyStepGoal }, set: { health.setDailyStepGoal($0) }), in: 2000...30000, step: 500).tint(LumaPalette.cyan)
                 Text("Målet sparas på den här enheten och påverkar stegringen direkt.").font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
             }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.violet)
             VStack(alignment: .leading, spacing: 9) {
