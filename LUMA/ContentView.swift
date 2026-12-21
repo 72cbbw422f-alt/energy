@@ -746,6 +746,7 @@ struct SleepView: View {
             .padding(18)
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 14) {
                 sectionEyebrow("SÖMNHISTORIK")
@@ -772,6 +773,7 @@ struct SleepView: View {
             .padding(18)
             .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.cyan)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("DIN SÖMNRYTM")
@@ -792,6 +794,7 @@ struct SleepView: View {
             .padding(18)
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             Text(health.sleepMessage)
                 .font(.system(size: 15, design: .serif))
@@ -1117,8 +1120,8 @@ struct RecoveryView: View {
             .organicGlass(radius: 24, tint: LumaPalette.violet)
 
             HStack(spacing: 11) {
-                RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.gold)
-                RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.amber)
+                RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.cyan)
+                RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.magenta)
             }
 
             VStack(alignment: .leading, spacing: 13) {
@@ -1149,8 +1152,8 @@ struct RecoveryView: View {
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.12), lineWidth: 1))
 
-            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
-            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
+            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
+            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("MODELLENS DATAGRUND")
@@ -1226,7 +1229,8 @@ private struct RecoverySignalCard: View {
         .padding(15)
         .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
         .background(LinearGradient(colors: [.white.opacity(0.065), LumaPalette.amber.opacity(0.045)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19))
-        .overlay(RoundedRectangle(cornerRadius: 19).stroke(LumaPalette.gold.opacity(0.11), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 19).stroke(tint.opacity(0.22), lineWidth: 1))
+        .organicGlass(radius: 19, tint: tint)
     }
 }
 
@@ -1276,8 +1280,8 @@ struct TrendsView: View {
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
 
-            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
-            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
+            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
+            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("LÅNGSIKTIG HISTORIK · 90 DAGAR")
@@ -1285,8 +1289,8 @@ struct TrendsView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(LumaPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                RecoveryHistoryBars(title: "HRV · 90 DAGAR", points: health.hrvLongHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable, days: 90)
-                RecoveryHistoryBars(title: "VILOPULS · 90 DAGAR", points: health.restingHeartRateLongHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable, days: 90)
+                RecoveryHistoryBars(title: "HRV · 90 DAGAR", points: health.hrvLongHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable, days: 90)
+                RecoveryHistoryBars(title: "VILOPULS · 90 DAGAR", points: health.restingHeartRateLongHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable, days: 90)
             }
             .padding(18)
             .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 21))
