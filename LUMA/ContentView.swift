@@ -164,7 +164,7 @@ struct HomeView: View {
                             value: health.hrvText,
                             detail: health.hrvFreshnessText,
                             symbol: "heart.text.square",
-                            tint: Color(red: 1.0, green: 0.39, blue: 0.32),
+                            tint: LumaPalette.cyan,
                             action: { selectedTab = 2 }
                         )
                         HomeSignalCard(
@@ -172,7 +172,7 @@ struct HomeView: View {
                             value: health.restingHeartRateText,
                             detail: health.restingHeartRateFreshnessText,
                             symbol: "heart",
-                            tint: Color(red: 1.0, green: 0.47, blue: 0.38),
+                            tint: LumaPalette.magenta,
                             action: { selectedTab = 2 }
                         )
                     }
@@ -1126,7 +1126,7 @@ struct RecoveryView: View {
                                startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 24)
             )
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(LumaPalette.gold.opacity(0.13), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(LumaPalette.violet.opacity(0.20), lineWidth: 1))
             .organicGlass(radius: 24, tint: LumaPalette.violet)
 
             HStack(spacing: 11) {
@@ -1408,7 +1408,7 @@ struct MoreView: View {
                         }
                     }
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                 }
                 .buttonStyle(.plain)
                 .disabled(isRefreshing)
@@ -1956,11 +1956,11 @@ struct LumaSettingsView: View {
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(spacing: 8) {
                                 Image(systemName: "heart.text.square")
-                                    .foregroundStyle(LumaPalette.gold)
+                                    .foregroundStyle(LumaPalette.cyan)
                                 Text("APPLE HÄLSA")
                                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                                     .tracking(1.7)
-                                    .foregroundStyle(LumaPalette.gold)
+                                    .foregroundStyle(LumaPalette.cyan)
                             }
                             Text("Anslut Apple Hälsa")
                                 .font(.system(size: 14, weight: .semibold, design: .rounded))
@@ -2014,7 +2014,7 @@ struct LumaSettingsView: View {
 
                             Text("Behörighetskontroll: \(health.healthAuthorizationRequestStatusText)")
                                 .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(LumaPalette.gold)
+                                .foregroundStyle(LumaPalette.cyan)
                                 .fixedSize(horizontal: false, vertical: true)
 
                             Text("Status: \(health.dataQueryStatusText) · Senaste hämtning: \(health.lastUpdatedText)")
