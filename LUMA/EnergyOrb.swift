@@ -71,8 +71,8 @@ struct EnergyOrb: View {
                 VStack(spacing: compact ? 5 : 8) {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: compact ? 14 : 22, weight: .medium))
-                        .foregroundStyle(LumaPalette.gold)
-                        .shadow(color: LumaPalette.amber.opacity(0.75), radius: 12)
+                        .foregroundStyle(LumaPalette.cyan)
+                        .shadow(color: LumaPalette.cyan.opacity(0.72), radius: 12)
                     Text(score == nil ? "PERSONLIG ÅTERHÄMTNING" : "KROPPSBATTERI")
                         .font(.system(size: compact ? 8 : 10, weight: .semibold, design: .rounded))
                         .tracking(2.2)
@@ -97,7 +97,7 @@ struct EnergyOrb: View {
                     Text(score == nil ? statusText.uppercased() : score! >= 75 ? "HÖG ENERGI" : score! >= 45 ? "HITTA DIN RYTM" : "DAGS ATT ÅTERHÄMTA")
                         .font(.system(size: compact ? 7 : 9, weight: .semibold, design: .rounded))
                         .tracking(1.2)
-                        .foregroundStyle(LumaPalette.gold)
+                        .foregroundStyle(LumaPalette.teal)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.72)
@@ -207,9 +207,9 @@ private struct EnergyOrbAtmosphere: View {
             Ellipse()
                 .stroke(
                     LinearGradient(colors: [
-                        LumaPalette.gold.opacity(0.20 - Double(index) * 0.025),
-                        .white.opacity(0.025),
-                        LumaPalette.amber.opacity(0.18 - Double(index) * 0.02)
+                        LumaPalette.cyan.opacity(0.30 - Double(index) * 0.035),
+                        LumaPalette.violet.opacity(0.10),
+                        LumaPalette.teal.opacity(0.24 - Double(index) * 0.025)
                     ], startPoint: .leading, endPoint: .trailing),
                     lineWidth: 0.8
                 )
