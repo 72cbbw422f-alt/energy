@@ -720,6 +720,7 @@ struct SleepView: View {
                 in: RoundedRectangle(cornerRadius: 24)
             )
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.09), lineWidth: 1))
+            .organicGlass(radius: 24, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 14) {
                 sectionEyebrow("SÖMNENS FASER")
@@ -1082,6 +1083,7 @@ struct RecoveryView: View {
                 in: RoundedRectangle(cornerRadius: 24)
             )
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(LumaPalette.gold.opacity(0.13), lineWidth: 1))
+            .organicGlass(radius: 24, tint: LumaPalette.violet)
 
             HStack(spacing: 11) {
                 RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.gold)
