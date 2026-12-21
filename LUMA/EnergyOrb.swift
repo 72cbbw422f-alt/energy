@@ -47,25 +47,25 @@ struct EnergyOrb: View {
                     Circle()
                         .trim(from: 0.04, to: 0.04 + 0.92 * progress)
                         .stroke(
-                            AngularGradient(colors: [LumaPalette.amber.opacity(0.16), LumaPalette.cyan, LumaPalette.violet, LumaPalette.amber],
+                            AngularGradient(colors: [LumaPalette.teal.opacity(0.22), LumaPalette.cyan, LumaPalette.violet, LumaPalette.magenta],
                                             center: .center),
                             style: StrokeStyle(lineWidth: compact ? 3 : 4, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
                         .frame(width: diameter * 1.08, height: diameter * 1.08)
-                        .shadow(color: LumaPalette.amber.opacity(0.72), radius: 11)
+                        .shadow(color: LumaPalette.violet.opacity(0.48), radius: 9)
                         .animation(reduceMotion ? nil : .easeInOut(duration: 1.3), value: score)
                 } else {
                     Circle()
                         .trim(from: 0.04, to: 0.30)
                         .stroke(
-                            AngularGradient(colors: [LumaPalette.amber.opacity(0.12), LumaPalette.cyan.opacity(0.85), LumaPalette.amber.opacity(0.12)],
+                            AngularGradient(colors: [LumaPalette.violet.opacity(0.12), LumaPalette.cyan.opacity(0.85), LumaPalette.teal.opacity(0.18)],
                                             center: .center),
                             style: StrokeStyle(lineWidth: compact ? 2.5 : 3.5, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
                         .frame(width: diameter * 1.08, height: diameter * 1.08)
-                        .shadow(color: LumaPalette.amber.opacity(0.38), radius: 8)
+                        .shadow(color: LumaPalette.cyan.opacity(0.28), radius: 7)
                 }
 
                 VStack(spacing: compact ? 5 : 8) {
@@ -169,7 +169,7 @@ struct LumaMetric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: symbol).foregroundStyle(LumaPalette.amber)
+                Image(systemName: symbol).foregroundStyle(LumaPalette.cyan)
                 Spacer()
                 Text(title)
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
