@@ -349,7 +349,7 @@ struct HomeView: View {
                     Text("\(Int(health.dailyStepGoal))")
                         .font(.system(size: 15, weight: .medium, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(LumaPalette.gold)
+                        .foregroundStyle(LumaPalette.cyan)
                     Stepper(
                         "Ändra stegmål",
                         value: Binding(
@@ -390,7 +390,7 @@ struct HomeView: View {
             }
             HStack(spacing: 7) {
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                 Text("Registrerad gångdistans")
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
@@ -432,7 +432,7 @@ struct HomeView: View {
                     Image(systemName: "arrow.up.right")
                 }
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(LumaPalette.gold)
+                .foregroundStyle(LumaPalette.cyan)
             }
             .buttonStyle(.plain)
             .sheet(isPresented: $showingActivityDetails) {
@@ -452,7 +452,7 @@ struct HomeView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 21)
-                .stroke(LumaPalette.gold.opacity(0.14), lineWidth: 1)
+                .stroke(LumaPalette.teal.opacity(0.18), lineWidth: 1)
         )
         .organicGlass(radius: 21, tint: LumaPalette.teal)
     }
@@ -542,8 +542,9 @@ struct HomeView: View {
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(.white.opacity(0.92))
                     .frame(width: 42, height: 42)
-                    .background(.ultraThinMaterial.opacity(0.72), in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
+                    .background(LumaPalette.surface.opacity(0.82), in: Circle())
+                    .overlay(Circle().stroke(LumaPalette.cyan.opacity(0.28), lineWidth: 1))
+                    .shadow(color: LumaPalette.cyan.opacity(0.12), radius: 9, x: 0, y: 3)
             }
             .buttonStyle(.plain)
             .frame(width: 42)
@@ -1375,7 +1376,7 @@ struct MoreView: View {
                 Text("APPLE HÄLSA")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.6)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                 Text(health.dataQueryStatusText)
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(health.dataQueryStatusText.contains("misslyckades") ? LumaPalette.amber : .white)
