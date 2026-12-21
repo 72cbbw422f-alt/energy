@@ -165,11 +165,12 @@ struct LumaMetric: View {
     let value: String
     let detail: String
     let symbol: String
+    var tint: Color = LumaPalette.cyan
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: symbol).foregroundStyle(LumaPalette.cyan)
+                Image(systemName: symbol).foregroundStyle(tint)
                 Spacer()
                 Text(title)
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -192,7 +193,8 @@ struct LumaMetric: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 19)
         )
-        .overlay(RoundedRectangle(cornerRadius: 19).stroke(.white.opacity(0.075), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 19).stroke(tint.opacity(0.18), lineWidth: 1))
+        .organicGlass(radius: 19, tint: tint)
     }
 }
 
