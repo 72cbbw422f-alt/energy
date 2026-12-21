@@ -464,15 +464,15 @@ struct HomeView: View {
             HStack(spacing: 12) {
                 ZStack {
                     Circle()
-                        .fill(LumaPalette.amber.opacity(0.20))
+                        .fill(LumaPalette.cyan.opacity(0.16))
                         .frame(width: 48, height: 48)
                     Circle()
-                        .stroke(LumaPalette.amber.opacity(0.42), lineWidth: 1)
+                        .stroke(LumaPalette.violet.opacity(0.48), lineWidth: 1)
                         .frame(width: 34, height: 34)
                     Image(systemName: "scope")
                         .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(LumaPalette.gold)
-                        .shadow(color: LumaPalette.amber.opacity(0.65), radius: 8)
+                        .foregroundStyle(LumaPalette.cyan)
+                        .shadow(color: LumaPalette.cyan.opacity(0.48), radius: 7)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Så samspelar dina signaler")
@@ -492,9 +492,9 @@ struct HomeView: View {
             .padding(14)
             .background(
                 LinearGradient(colors: [
-                    Color(red: 0.07, green: 0.15, blue: 0.19).opacity(0.96),
-                    Color(red: 0.13, green: 0.12, blue: 0.12).opacity(0.96),
-                    LumaPalette.amber.opacity(0.34)
+                    LumaPalette.teal.opacity(0.20),
+                    LumaPalette.surface.opacity(0.96),
+                    LumaPalette.violet.opacity(0.24)
                 ], startPoint: .leading, endPoint: .trailing),
                 in: RoundedRectangle(cornerRadius: 21)
             )
@@ -565,9 +565,9 @@ private struct LumaWaveField: View {
                         path,
                         with: .linearGradient(
                             Gradient(colors: [
-                                LumaPalette.teal.opacity(opacity * 0.42),
-                                .white.opacity(opacity * 0.30),
-                                LumaPalette.amber.opacity(opacity)
+                                LumaPalette.teal.opacity(opacity * 0.48),
+                                LumaPalette.cyan.opacity(opacity * 0.34),
+                                LumaPalette.violet.opacity(opacity)
                             ]),
                             startPoint: .zero,
                             endPoint: CGPoint(x: size.width, y: 0)
@@ -701,12 +701,12 @@ struct SleepView: View {
                     }
                     Spacer()
                     ZStack {
-                        Circle().fill(LumaPalette.amber.opacity(0.10)).frame(width: 76, height: 76)
-                        Circle().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1).frame(width: 76, height: 76)
+                        Circle().fill(LumaPalette.violet.opacity(0.16)).frame(width: 76, height: 76)
+                        Circle().stroke(LumaPalette.violet.opacity(0.34), lineWidth: 1).frame(width: 76, height: 76)
                         Image(systemName: "moon.stars.fill")
                             .font(.system(size: 29, weight: .light))
-                            .foregroundStyle(LumaPalette.gold)
-                            .shadow(color: LumaPalette.amber.opacity(0.45), radius: 12)
+                            .foregroundStyle(LumaPalette.cyan)
+                            .shadow(color: LumaPalette.violet.opacity(0.42), radius: 10)
                     }
                 }
                 HStack(spacing: 0) {
