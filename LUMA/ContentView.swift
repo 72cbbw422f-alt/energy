@@ -1743,7 +1743,14 @@ struct ActivityDetailsView: View {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.white.opacity(0.09))
-                        Capsule().fill(LinearGradient(colors: [LumaPalette.amber, LumaPalette.gold], startPoint: .leading, endPoint: .trailing)).frame(width: geometry.size.width * health.stepProgress)
+                        Capsule()
+                            .fill(LinearGradient(
+                                colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ))
+                            .shadow(color: LumaPalette.cyan.opacity(0.30), radius: 7)
+                            .frame(width: geometry.size.width * health.stepProgress)
                     }
                 }.frame(height: 8)
                 Text(health.stepStatusText).font(.system(size: 12, weight: .medium)).foregroundStyle(LumaPalette.muted)
@@ -1800,7 +1807,7 @@ struct ActivityDetailsView: View {
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.cyan)
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("UTVECKLING · 30 DAGAR")
                 if health.stepHistory30Unavailable {
