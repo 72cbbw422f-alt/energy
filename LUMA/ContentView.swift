@@ -2016,7 +2016,8 @@ struct LumaSettingsView: View {
                                            startPoint: .topLeading, endPoint: .bottomTrailing),
                             in: RoundedRectangle(cornerRadius: 18)
                         )
-                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.075), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(LumaPalette.cyan.opacity(0.18), lineWidth: 1))
+                        .organicGlass(radius: 18, tint: LumaPalette.cyan)
 
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "info.circle")
@@ -2029,6 +2030,7 @@ struct LumaSettingsView: View {
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
+                        .organicGlass(radius: 16, tint: LumaPalette.violet)
 
                         Button {
                             Task { await saveNotifications() }
@@ -2112,11 +2114,11 @@ struct LumaSettingsView: View {
                 DatePicker(title, selection: time, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .datePickerStyle(.compact)
-                    .tint(LumaPalette.gold)
+                    .tint(LumaPalette.cyan)
                     .environment(\.locale, Locale(identifier: "sv_SE"))
                 Toggle(title, isOn: isOn)
                     .labelsHidden()
-                    .tint(LumaPalette.amber)
+                    .tint(LumaPalette.violet)
                     .scaleEffect(0.88, anchor: .trailing)
             }
         }
