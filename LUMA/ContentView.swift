@@ -1527,6 +1527,53 @@ private func baselineLine(title: String, value: String) -> some View {
     }
 }
 
+private struct OrganicGlassPanel: ViewModifier {
+    var radius: CGFloat = 22
+    var tint: Color = LumaPalette.cyan
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.085),
+                                tint.opacity(0.075),
+                                LumaPalette.surface.opacity(0.72),
+                                Color.white.opacity(0.025)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.24),
+                                tint.opacity(0.26),
+                                LumaPalette.violet.opacity(0.18),
+                                Color.white.opacity(0.055)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            }
+            .shadow(color: tint.opacity(0.075), radius: 18, x: 0, y: 8)
+    }
+}
+
+private extension View {
+    func organicGlass(radius: CGFloat = 22, tint: Color = LumaPalette.cyan) -> some View {
+        modifier(OrganicGlassPanel(radius: radius, tint: tint))
+    }
+}
+
 struct DetailScaffold<Content: View>: View {
     let title: String
     let subtitle: String
