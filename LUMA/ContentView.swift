@@ -1363,6 +1363,7 @@ struct MoreView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .organicGlass(radius: 20, tint: LumaPalette.cyan)
 
             Button { showingSettings = true } label: {
                 HStack(spacing: 14) {
@@ -1383,6 +1384,7 @@ struct MoreView: View {
                 .padding(16)
                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20))
                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.08), lineWidth: 1))
+                .organicGlass(radius: 20, tint: LumaPalette.violet)
             }
             .buttonStyle(.plain)
         }
