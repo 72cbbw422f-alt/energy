@@ -916,7 +916,21 @@ struct SleepHistoryBars: View {
                         }
 
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(value == nil ? Color.white.opacity(0.07) : LumaPalette.amber.opacity(0.9))
+                            .fill(value == nil
+                                ? AnyShapeStyle(Color.white.opacity(0.07))
+                                : AnyShapeStyle(LinearGradient(
+                                    colors: [LumaPalette.violet, LumaPalette.cyan, LumaPalette.teal],
+                                    startPoint: .bottom,
+                                    endPoint: .top
+                                )))
+                            .overlay(alignment: .top) {
+                                if value != nil {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(.white.opacity(0.24))
+                                        .frame(height: 1)
+                                }
+                            }
+                            .shadow(color: value == nil ? .clear : LumaPalette.violet.opacity(0.22), radius: 5, x: 0, y: 0)
                             .frame(height: value.map { min(48, max(4, CGFloat($0 / maximum) * 48)) } ?? 3)
 
                         if visibleDayCount <= 14 || (visibleDayCount <= 30 && calendar.component(.day, from: date) % 5 == 0) {
@@ -986,7 +1000,21 @@ struct SleepStageTimeline: View {
                         let width = max(0, CGFloat(end - start) / totalDuration * proxy.size.width)
                         if width > 0 {
                             Capsule()
-                                .fill(color(for: segment.stage))
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            color(for: segment.stage).opacity(0.72),
+                                            color(for: segment.stage),
+                                            color(for: segment.stage).opacity(0.88)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .overlay {
+                                    Capsule().stroke(.white.opacity(0.24), lineWidth: 0.8)
+                                }
+                                .shadow(color: color(for: segment.stage).opacity(0.38), radius: 5, x: 0, y: 0)
                                 .frame(width: width, height: 22)
                                 .offset(x: leading)
                         }
