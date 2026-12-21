@@ -1151,6 +1151,7 @@ struct RecoveryView: View {
             .padding(17)
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.12), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.magenta)
 
             RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
             RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
@@ -1168,6 +1169,7 @@ struct RecoveryView: View {
             .padding(18)
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("DIN PERSONLIGA REFERENS")
@@ -1185,6 +1187,7 @@ struct RecoveryView: View {
             .padding(18)
             .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.cyan)
 
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("SÖMN & ÅTERHÄMTNING · EXPERIMENTELLT")
@@ -1198,6 +1201,7 @@ struct RecoveryView: View {
             .padding(18)
             .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             Text(health.recoveryMessage)
                 .font(.system(size: 15, design: .serif))
@@ -1279,6 +1283,7 @@ struct TrendsView: View {
             .padding(18)
             .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.cyan)
 
             RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
             RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
@@ -1295,6 +1300,7 @@ struct TrendsView: View {
             .padding(18)
             .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.08), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("KORTSIKTIG UTVECKLING · 14 DAGAR")
