@@ -448,6 +448,7 @@ struct HomeView: View {
             RoundedRectangle(cornerRadius: 21)
                 .stroke(LumaPalette.gold.opacity(0.14), lineWidth: 1)
         )
+        .organicGlass(radius: 21, tint: LumaPalette.teal)
     }
 
     private var dailyFocus: some View {
@@ -663,6 +664,7 @@ private struct HomeSignalCard: View {
             in: RoundedRectangle(cornerRadius: 18)
         )
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.085), lineWidth: 1))
+            .organicGlass(radius: 18, tint: tint)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
