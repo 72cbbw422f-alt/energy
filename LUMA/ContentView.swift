@@ -30,7 +30,7 @@ struct ContentView: View {
                     .tabItem { Label("Mer", systemImage: "square.grid.2x2") }
                     .tag(4)
             }
-            .tint(LumaPalette.amber)
+            .tint(LumaPalette.cyan)
         }
         .task { await health.refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -369,10 +369,11 @@ struct HomeView: View {
                     Capsule().fill(.white.opacity(0.09))
                     Capsule()
                         .fill(LinearGradient(
-                            colors: [LumaPalette.amber, LumaPalette.gold],
+                            colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
                             startPoint: .leading,
                             endPoint: .trailing
                         ))
+                        .shadow(color: LumaPalette.cyan.opacity(0.35), radius: 8, x: 0, y: 0)
                         .frame(width: geometry.size.width * health.stepProgress)
                 }
             }
