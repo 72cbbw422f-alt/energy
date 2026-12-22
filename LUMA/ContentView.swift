@@ -1525,11 +1525,14 @@ struct RecoveryHistoryBars: View {
                 Text(title)
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.5)
-                    .foregroundStyle(LumaPalette.muted)
-                Spacer()
+                    .foregroundStyle(LumaPalette.cyan)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 6)
                 Text(historyUnavailable ? "HÄMTNING MISSLYCKADES" : "\(validValues.count)/\(dates.count) DAGAR")
-                    .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(historyUnavailable ? LumaPalette.gold : LumaPalette.muted)
+                    .font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(historyUnavailable ? LumaPalette.gold : LumaPalette.violet)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
             if historyUnavailable {
@@ -1553,7 +1556,6 @@ struct RecoveryHistoryBars: View {
                                         )
                                     )
                             )
-                            .shadow(color: reading == nil ? .clear : tint.opacity(0.22), radius: 5, x: 0, y: 0)
                             .frame(maxWidth: .infinity)
                             .frame(height: reading.map {
                                 normalizedHeight(for: $0, lowerBound: lowerBound, upperBound: upperBound)
