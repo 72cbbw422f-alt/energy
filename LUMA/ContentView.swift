@@ -1653,7 +1653,7 @@ private struct OrganicGlassPanel: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     func organicGlass(radius: CGFloat = 22, tint: Color = LumaPalette.cyan) -> some View {
         modifier(OrganicGlassPanel(radius: radius, tint: tint))
     }
