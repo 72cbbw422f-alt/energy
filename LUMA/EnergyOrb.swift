@@ -14,8 +14,8 @@ struct EnergyOrb: View {
             ZStack {
                 Circle()
                     .fill(RadialGradient(colors: [
-                        LumaPalette.amber.opacity(0.30),
-                        LumaPalette.amber.opacity(0.10),
+                        LumaPalette.violet.opacity(0.30),
+                        LumaPalette.cyan.opacity(0.10),
                         .clear
                     ], center: .center, startRadius: 4, endRadius: diameter * 0.82))
                     .frame(width: diameter * 1.8, height: diameter * 1.8)
@@ -27,7 +27,7 @@ struct EnergyOrb: View {
                 Circle()
                     .fill(
                         RadialGradient(
-                            colors: [LumaPalette.amber.opacity(0.13), .clear],
+                            colors: [LumaPalette.violet.opacity(0.13), .clear],
                             center: .center,
                             startRadius: diameter * 0.12,
                             endRadius: diameter * 0.62
@@ -47,32 +47,32 @@ struct EnergyOrb: View {
                     Circle()
                         .trim(from: 0.04, to: 0.04 + 0.92 * progress)
                         .stroke(
-                            AngularGradient(colors: [LumaPalette.amber.opacity(0.16), LumaPalette.gold, LumaPalette.amber],
+                            AngularGradient(colors: [LumaPalette.teal.opacity(0.22), LumaPalette.cyan, LumaPalette.violet, LumaPalette.magenta],
                                             center: .center),
                             style: StrokeStyle(lineWidth: compact ? 3 : 4, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
                         .frame(width: diameter * 1.08, height: diameter * 1.08)
-                        .shadow(color: LumaPalette.amber.opacity(0.72), radius: 11)
+                        .shadow(color: LumaPalette.violet.opacity(0.48), radius: 9)
                         .animation(reduceMotion ? nil : .easeInOut(duration: 1.3), value: score)
                 } else {
                     Circle()
                         .trim(from: 0.04, to: 0.30)
                         .stroke(
-                            AngularGradient(colors: [LumaPalette.amber.opacity(0.12), LumaPalette.gold.opacity(0.85), LumaPalette.amber.opacity(0.12)],
+                            AngularGradient(colors: [LumaPalette.violet.opacity(0.12), LumaPalette.cyan.opacity(0.85), LumaPalette.teal.opacity(0.18)],
                                             center: .center),
                             style: StrokeStyle(lineWidth: compact ? 2.5 : 3.5, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
                         .frame(width: diameter * 1.08, height: diameter * 1.08)
-                        .shadow(color: LumaPalette.amber.opacity(0.38), radius: 8)
+                        .shadow(color: LumaPalette.cyan.opacity(0.28), radius: 7)
                 }
 
                 VStack(spacing: compact ? 5 : 8) {
                     Image(systemName: "bolt.fill")
                         .font(.system(size: compact ? 14 : 22, weight: .medium))
-                        .foregroundStyle(LumaPalette.gold)
-                        .shadow(color: LumaPalette.amber.opacity(0.75), radius: 12)
+                        .foregroundStyle(LumaPalette.cyan)
+                        .shadow(color: LumaPalette.cyan.opacity(0.72), radius: 12)
                     Text(score == nil ? "PERSONLIG ÅTERHÄMTNING" : "KROPPSBATTERI")
                         .font(.system(size: compact ? 8 : 10, weight: .semibold, design: .rounded))
                         .tracking(2.2)
@@ -83,7 +83,7 @@ struct EnergyOrb: View {
                                 .font(.system(size: compact ? 48 : 68, weight: .ultraLight, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
-                                .shadow(color: LumaPalette.gold.opacity(0.22), radius: 16)
+                                .shadow(color: LumaPalette.cyan.opacity(0.22), radius: 16)
                             Text("%")
                                 .font(.system(size: compact ? 19 : 27, weight: .light, design: .rounded))
                                 .foregroundStyle(.white.opacity(0.92))
@@ -97,7 +97,7 @@ struct EnergyOrb: View {
                     Text(score == nil ? statusText.uppercased() : score! >= 75 ? "HÖG ENERGI" : score! >= 45 ? "HITTA DIN RYTM" : "DAGS ATT ÅTERHÄMTA")
                         .font(.system(size: compact ? 7 : 9, weight: .semibold, design: .rounded))
                         .tracking(1.2)
-                        .foregroundStyle(LumaPalette.gold)
+                        .foregroundStyle(LumaPalette.teal)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                         .minimumScaleFactor(0.72)
@@ -165,11 +165,12 @@ struct LumaMetric: View {
     let value: String
     let detail: String
     let symbol: String
+    var tint: Color = LumaPalette.cyan
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: symbol).foregroundStyle(LumaPalette.amber)
+                Image(systemName: symbol).foregroundStyle(tint)
                 Spacer()
                 Text(title)
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -192,7 +193,8 @@ struct LumaMetric: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 19)
         )
-        .overlay(RoundedRectangle(cornerRadius: 19).stroke(.white.opacity(0.075), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 19).stroke(tint.opacity(0.18), lineWidth: 1))
+        .organicGlass(radius: 19, tint: tint)
     }
 }
 
@@ -207,9 +209,9 @@ private struct EnergyOrbAtmosphere: View {
             Ellipse()
                 .stroke(
                     LinearGradient(colors: [
-                        LumaPalette.gold.opacity(0.20 - Double(index) * 0.025),
-                        .white.opacity(0.025),
-                        LumaPalette.amber.opacity(0.18 - Double(index) * 0.02)
+                        LumaPalette.cyan.opacity(0.30 - Double(index) * 0.035),
+                        LumaPalette.violet.opacity(0.10),
+                        LumaPalette.teal.opacity(0.24 - Double(index) * 0.025)
                     ], startPoint: .leading, endPoint: .trailing),
                     lineWidth: 0.8
                 )

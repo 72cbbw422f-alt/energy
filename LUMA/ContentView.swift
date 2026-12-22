@@ -10,7 +10,8 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            LumaPalette.background.ignoresSafeArea()
+            OrganicFutureAtmosphere()
+                .ignoresSafeArea()
 
             TabView(selection: $selectedTab) {
                 HomeView(health: health, showingSettings: $showingSettings, selectedTab: $selectedTab)
@@ -29,7 +30,7 @@ struct ContentView: View {
                     .tabItem { Label("Mer", systemImage: "square.grid.2x2") }
                     .tag(4)
             }
-            .tint(LumaPalette.amber)
+            .tint(LumaPalette.cyan)
         }
         .task { await health.refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -50,12 +51,65 @@ struct ContentView: View {
 }
 
 enum LumaPalette {
-    static let background = Color(red: 0.035, green: 0.039, blue: 0.047)
-    static let surface = Color(red: 0.085, green: 0.087, blue: 0.095)
-    static let amber = Color(red: 1.0, green: 0.57, blue: 0.24)
-    static let gold = Color(red: 1.0, green: 0.76, blue: 0.43)
-    static let teal = Color(red: 0.22, green: 0.82, blue: 0.68)
-    static let muted = Color(red: 0.62, green: 0.62, blue: 0.64)
+    // Organic Future: deep petrol/navy foundations with luminous spectral accents.
+    static let background = Color(red: 0.012, green: 0.025, blue: 0.065)
+    static let surface = Color(red: 0.035, green: 0.075, blue: 0.135)
+    static let amber = Color(red: 1.0, green: 0.43, blue: 0.25)
+    static let gold = Color(red: 1.0, green: 0.68, blue: 0.42)
+    static let teal = Color(red: 0.08, green: 0.88, blue: 0.82)
+    static let cyan = Color(red: 0.12, green: 0.76, blue: 1.0)
+    static let violet = Color(red: 0.56, green: 0.34, blue: 1.0)
+    static let magenta = Color(red: 0.88, green: 0.30, blue: 0.92)
+    static let muted = Color(red: 0.62, green: 0.72, blue: 0.82)
+}
+
+/// Lightweight, static spectral lighting shared by every primary screen.
+/// Uses a small number of blurred gradients rather than animated layers so
+/// the new visual identity does not add continuous rendering work.
+private struct OrganicFutureAtmosphere: View {
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                LumaPalette.background
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [LumaPalette.teal.opacity(0.19), .clear],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 230
+                        )
+                    )
+                    .frame(width: 460, height: 460)
+                    .position(x: proxy.size.width * 0.06, y: proxy.size.height * 0.20)
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [LumaPalette.violet.opacity(0.20), .clear],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 250
+                        )
+                    )
+                    .frame(width: 500, height: 500)
+                    .position(x: proxy.size.width * 0.96, y: proxy.size.height * 0.52)
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [LumaPalette.cyan.opacity(0.10), .clear],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 210
+                        )
+                    )
+                    .frame(width: 420, height: 420)
+                    .position(x: proxy.size.width * 0.28, y: proxy.size.height * 0.96)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 struct HomeView: View {
@@ -110,7 +164,7 @@ struct HomeView: View {
                             value: health.hrvText,
                             detail: health.hrvFreshnessText,
                             symbol: "heart.text.square",
-                            tint: Color(red: 1.0, green: 0.39, blue: 0.32),
+                            tint: LumaPalette.cyan,
                             action: { selectedTab = 2 }
                         )
                         HomeSignalCard(
@@ -118,7 +172,7 @@ struct HomeView: View {
                             value: health.restingHeartRateText,
                             detail: health.restingHeartRateFreshnessText,
                             symbol: "heart",
-                            tint: Color(red: 1.0, green: 0.47, blue: 0.38),
+                            tint: LumaPalette.magenta,
                             action: { selectedTab = 2 }
                         )
                     }
@@ -209,7 +263,7 @@ struct HomeView: View {
             let atmosphere = LumaAtmosphere.forDate(timeline.date)
             HStack(spacing: 4) {
                 Text(atmosphere.greeting).foregroundStyle(.white)
-                Text("Niklas").foregroundStyle(LumaPalette.gold)
+                Text("Niklas").foregroundStyle(LinearGradient(colors: [LumaPalette.cyan, LumaPalette.violet], startPoint: .leading, endPoint: .trailing))
             }
             .font(.system(size: 24, weight: .regular, design: .rounded))
             .frame(maxWidth: .infinity)
@@ -261,7 +315,8 @@ struct HomeView: View {
             ], startPoint: .leading, endPoint: .trailing),
             in: RoundedRectangle(cornerRadius: 22)
         )
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.18), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(LumaPalette.teal.opacity(0.24), lineWidth: 1))
+        .organicGlass(radius: 22, tint: LumaPalette.teal)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Personlig återhämtning")
@@ -273,9 +328,9 @@ struct HomeView: View {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "figure.walk")
                     .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.teal)
                     .frame(width: 43, height: 43)
-                    .background(LumaPalette.amber.opacity(0.15), in: Circle())
+                    .background(LumaPalette.teal.opacity(0.13), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("STEG IDAG")
                         .font(.system(size: 9, weight: .semibold, design: .rounded))
@@ -295,7 +350,7 @@ struct HomeView: View {
                     Text("\(Int(health.dailyStepGoal))")
                         .font(.system(size: 15, weight: .medium, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(LumaPalette.gold)
+                        .foregroundStyle(LumaPalette.cyan)
                     Stepper(
                         "Ändra stegmål",
                         value: Binding(
@@ -306,7 +361,7 @@ struct HomeView: View {
                         step: 500
                     )
                     .labelsHidden()
-                    .tint(LumaPalette.gold)
+                    .tint(LumaPalette.cyan)
                     .scaleEffect(0.82, anchor: .trailing)
                 }
             }
@@ -315,10 +370,11 @@ struct HomeView: View {
                     Capsule().fill(.white.opacity(0.09))
                     Capsule()
                         .fill(LinearGradient(
-                            colors: [LumaPalette.amber, LumaPalette.gold],
+                            colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
                             startPoint: .leading,
                             endPoint: .trailing
                         ))
+                        .shadow(color: LumaPalette.cyan.opacity(0.35), radius: 8, x: 0, y: 0)
                         .frame(width: geometry.size.width * health.stepProgress)
                 }
             }
@@ -330,12 +386,12 @@ struct HomeView: View {
                 Spacer()
                 Text("\(Int(health.stepProgress * 100))%")
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                     .monospacedDigit()
             }
             HStack(spacing: 7) {
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                 Text("Registrerad gångdistans")
                     .foregroundStyle(LumaPalette.muted)
                 Spacer()
@@ -350,7 +406,13 @@ struct HomeView: View {
                     ForEach(health.stepHistory) { day in
                         VStack(spacing: 5) {
                             RoundedRectangle(cornerRadius: 3)
-                                .fill(day.count == nil ? .white.opacity(0.12) : LumaPalette.amber.opacity(0.85))
+                                .fill(day.count == nil
+                                    ? AnyShapeStyle(Color.white.opacity(0.12))
+                                    : AnyShapeStyle(LinearGradient(
+                                        colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
+                                        startPoint: .bottom,
+                                        endPoint: .top
+                                    )))
                                 .frame(height: max(3, 35 * ((day.count ?? 0) / peak)))
                             Text(day.date.formatted(.dateTime.weekday(.narrow)))
                                 .font(.system(size: 8, weight: .medium, design: .rounded))
@@ -371,7 +433,7 @@ struct HomeView: View {
                     Image(systemName: "arrow.up.right")
                 }
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(LumaPalette.gold)
+                .foregroundStyle(LumaPalette.cyan)
             }
             .buttonStyle(.plain)
             .sheet(isPresented: $showingActivityDetails) {
@@ -383,7 +445,7 @@ struct HomeView: View {
         .padding(15)
         .background(
             LinearGradient(
-                colors: [.white.opacity(0.065), LumaPalette.amber.opacity(0.075)],
+                colors: [LumaPalette.teal.opacity(0.105), .white.opacity(0.035), LumaPalette.violet.opacity(0.085)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
@@ -391,8 +453,9 @@ struct HomeView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 21)
-                .stroke(LumaPalette.gold.opacity(0.14), lineWidth: 1)
+                .stroke(LumaPalette.teal.opacity(0.18), lineWidth: 1)
         )
+        .organicGlass(radius: 21, tint: LumaPalette.teal)
     }
 
     private var dailyFocus: some View {
@@ -402,15 +465,15 @@ struct HomeView: View {
             HStack(spacing: 12) {
                 ZStack {
                     Circle()
-                        .fill(LumaPalette.amber.opacity(0.20))
+                        .fill(LumaPalette.cyan.opacity(0.16))
                         .frame(width: 48, height: 48)
                     Circle()
-                        .stroke(LumaPalette.amber.opacity(0.42), lineWidth: 1)
+                        .stroke(LumaPalette.violet.opacity(0.48), lineWidth: 1)
                         .frame(width: 34, height: 34)
                     Image(systemName: "scope")
                         .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(LumaPalette.gold)
-                        .shadow(color: LumaPalette.amber.opacity(0.65), radius: 8)
+                        .foregroundStyle(LumaPalette.cyan)
+                        .shadow(color: LumaPalette.cyan.opacity(0.48), radius: 7)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Så samspelar dina signaler")
@@ -430,13 +493,14 @@ struct HomeView: View {
             .padding(14)
             .background(
                 LinearGradient(colors: [
-                    Color(red: 0.07, green: 0.15, blue: 0.19).opacity(0.96),
-                    Color(red: 0.13, green: 0.12, blue: 0.12).opacity(0.96),
-                    LumaPalette.amber.opacity(0.34)
+                    LumaPalette.teal.opacity(0.20),
+                    LumaPalette.surface.opacity(0.96),
+                    LumaPalette.violet.opacity(0.24)
                 ], startPoint: .leading, endPoint: .trailing),
                 in: RoundedRectangle(cornerRadius: 21)
             )
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.19), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.teal.opacity(0.22), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.teal)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Dagens fokus. Öppna återhämtning")
@@ -454,8 +518,8 @@ struct HomeView: View {
         HStack {
             Image(systemName: "chart.bar.fill")
                 .font(.system(size: 21, weight: .medium))
-                .foregroundStyle(LumaPalette.amber)
-                .shadow(color: LumaPalette.amber.opacity(0.65), radius: 10)
+                .foregroundStyle(LumaPalette.cyan)
+                .shadow(color: LumaPalette.cyan.opacity(0.55), radius: 10)
                 .frame(width: 42, height: 42)
                 .background(.white.opacity(0.055), in: Circle())
 
@@ -464,8 +528,8 @@ struct HomeView: View {
             HStack(spacing: 8) {
                 Image(systemName: "waveform.path")
                     .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(LumaPalette.amber)
-                    .shadow(color: LumaPalette.amber.opacity(0.65), radius: 9)
+                    .foregroundStyle(LumaPalette.teal)
+                    .shadow(color: LumaPalette.teal.opacity(0.55), radius: 9)
                 Text("L U M A")
                     .font(.system(size: 21, weight: .medium, design: .rounded))
                     .tracking(3.2)
@@ -477,10 +541,11 @@ struct HomeView: View {
             Button { showingSettings = true } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.92))
+                    .foregroundStyle(LumaPalette.cyan)
                     .frame(width: 42, height: 42)
-                    .background(.ultraThinMaterial.opacity(0.72), in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
+                    .background(LumaPalette.surface.opacity(0.88), in: Circle())
+                    .overlay(Circle().stroke(LumaPalette.cyan.opacity(0.28), lineWidth: 1))
+                    .shadow(color: LumaPalette.cyan.opacity(0.12), radius: 9, x: 0, y: 3)
             }
             .buttonStyle(.plain)
             .frame(width: 42)
@@ -502,9 +567,9 @@ private struct LumaWaveField: View {
                         path,
                         with: .linearGradient(
                             Gradient(colors: [
-                                LumaPalette.teal.opacity(opacity * 0.42),
-                                .white.opacity(opacity * 0.30),
-                                LumaPalette.amber.opacity(opacity)
+                                LumaPalette.teal.opacity(opacity * 0.48),
+                                LumaPalette.cyan.opacity(opacity * 0.34),
+                                LumaPalette.violet.opacity(opacity)
                             ]),
                             startPoint: .zero,
                             endPoint: CGPoint(x: size.width, y: 0)
@@ -608,6 +673,7 @@ private struct HomeSignalCard: View {
             in: RoundedRectangle(cornerRadius: 18)
         )
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.085), lineWidth: 1))
+            .organicGlass(radius: 18, tint: tint)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -626,7 +692,7 @@ struct SleepView: View {
                         Text("SENASTE NATTEN")
                             .font(.system(size: 9, weight: .semibold, design: .rounded))
                             .tracking(1.8)
-                            .foregroundStyle(LumaPalette.gold)
+                            .foregroundStyle(LumaPalette.violet)
                         Text(health.sleepDurationText)
                             .font(.system(size: 38, weight: .light, design: .rounded))
                             .monospacedDigit()
@@ -637,12 +703,12 @@ struct SleepView: View {
                     }
                     Spacer()
                     ZStack {
-                        Circle().fill(LumaPalette.amber.opacity(0.10)).frame(width: 76, height: 76)
-                        Circle().stroke(LumaPalette.amber.opacity(0.22), lineWidth: 1).frame(width: 76, height: 76)
+                        Circle().fill(LumaPalette.violet.opacity(0.16)).frame(width: 76, height: 76)
+                        Circle().stroke(LumaPalette.violet.opacity(0.34), lineWidth: 1).frame(width: 76, height: 76)
                         Image(systemName: "moon.stars.fill")
                             .font(.system(size: 29, weight: .light))
-                            .foregroundStyle(LumaPalette.gold)
-                            .shadow(color: LumaPalette.amber.opacity(0.45), radius: 12)
+                            .foregroundStyle(LumaPalette.cyan)
+                            .shadow(color: LumaPalette.violet.opacity(0.42), radius: 10)
                     }
                 }
                 HStack(spacing: 0) {
@@ -654,17 +720,20 @@ struct SleepView: View {
                 }
                 .padding(.vertical, 15)
                 .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 18))
+                .organicGlass(radius: 18, tint: LumaPalette.violet)
             }
             .padding(18)
             .background(
                 LinearGradient(colors: [
-                    Color(red: 0.10, green: 0.105, blue: 0.13),
-                    LumaPalette.amber.opacity(0.19),
-                    LumaPalette.surface
+                    LumaPalette.surface.opacity(0.92),
+                    LumaPalette.violet.opacity(0.18),
+                    LumaPalette.teal.opacity(0.10),
+                    LumaPalette.surface.opacity(0.86)
                 ], startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 24)
             )
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.09), lineWidth: 1))
+            .organicGlass(radius: 24, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 14) {
                 sectionEyebrow("SÖMNENS FASER")
@@ -685,8 +754,9 @@ struct SleepView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.violet.opacity(0.045), LumaPalette.cyan.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.16), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 14) {
                 sectionEyebrow("SÖMNHISTORIK")
@@ -713,6 +783,7 @@ struct SleepView: View {
             .padding(18)
             .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.cyan)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("DIN SÖMNRYTM")
@@ -731,15 +802,17 @@ struct SleepView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.cyan.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.cyan.opacity(0.13), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             Text(health.sleepMessage)
                 .font(.system(size: 15, design: .serif))
                 .foregroundStyle(.white.opacity(0.82))
                 .padding(19)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPalette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
+                .background(LumaPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+                .organicGlass(radius: 20, tint: LumaPalette.violet)
         }
     }
 }
@@ -756,9 +829,10 @@ private func sleepValue(title: String, value: String) -> some View {
 
 private func sectionEyebrow(_ title: String) -> some View {
     Text(title)
-        .font(.system(size: 9, weight: .semibold, design: .rounded))
+        .font(.system(size: 9, weight: .bold, design: .rounded))
         .tracking(1.8)
-        .foregroundStyle(LumaPalette.gold)
+        .foregroundStyle(LumaPalette.cyan.opacity(0.92))
+        .accessibilityAddTraits(.isHeader)
 }
 
 private func historyAverage(title: String, value: String) -> some View {
@@ -769,7 +843,7 @@ private func historyAverage(title: String, value: String) -> some View {
             .foregroundStyle(LumaPalette.muted)
         Text(value)
             .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundStyle(LumaPalette.gold)
+            .foregroundStyle(LumaPalette.cyan)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
     }
@@ -827,15 +901,18 @@ struct SleepHistoryBars: View {
         let recordedCount = values.compactMap { $0 }.count
 
         return VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text("SÖMN PER NATT · SENASTE \(dates.count) DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.4)
-                    .foregroundStyle(LumaPalette.muted)
-                Spacer()
+                    .foregroundStyle(LumaPalette.cyan)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
                 Text("\(recordedCount)/\(dates.count) NÄTTER")
-                    .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(LumaPalette.muted)
+                    .font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(LumaPalette.violet)
+                    .fixedSize()
             }
 
             HStack(alignment: .bottom, spacing: visibleDayCount > 30 ? 2 : 5) {
@@ -857,7 +934,21 @@ struct SleepHistoryBars: View {
                         }
 
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(value == nil ? Color.white.opacity(0.07) : LumaPalette.amber.opacity(0.9))
+                            .fill(value == nil
+                                ? AnyShapeStyle(Color.white.opacity(0.07))
+                                : AnyShapeStyle(LinearGradient(
+                                    colors: [LumaPalette.violet, LumaPalette.cyan, LumaPalette.teal],
+                                    startPoint: .bottom,
+                                    endPoint: .top
+                                )))
+                            .overlay(alignment: .top) {
+                                if value != nil {
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .fill(.white.opacity(0.24))
+                                        .frame(height: 1)
+                                }
+                            }
+                            .shadow(color: value == nil ? .clear : LumaPalette.violet.opacity(0.22), radius: 5, x: 0, y: 0)
                             .frame(height: value.map { min(48, max(4, CGFloat($0 / maximum) * 48)) } ?? 3)
 
                         if visibleDayCount <= 14 || (visibleDayCount <= 30 && calendar.component(.day, from: date) % 5 == 0) {
@@ -927,7 +1018,21 @@ struct SleepStageTimeline: View {
                         let width = max(0, CGFloat(end - start) / totalDuration * proxy.size.width)
                         if width > 0 {
                             Capsule()
-                                .fill(color(for: segment.stage))
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            color(for: segment.stage).opacity(0.72),
+                                            color(for: segment.stage),
+                                            color(for: segment.stage).opacity(0.88)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .overlay {
+                                    Capsule().stroke(.white.opacity(0.24), lineWidth: 0.8)
+                                }
+                                .shadow(color: color(for: segment.stage).opacity(0.38), radius: 5, x: 0, y: 0)
                                 .frame(width: width, height: 22)
                                 .offset(x: leading)
                         }
@@ -956,6 +1061,7 @@ struct SleepStageTimeline: View {
             }
         }
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isImage)
         .accessibilityLabel("Tidslinje över registrerade sömnstadier")
         .accessibilityValue(summary.isEmpty
             ? "Inga giltiga sömnstadieintervall"
@@ -964,9 +1070,9 @@ struct SleepStageTimeline: View {
 
     private func color(for stage: String) -> Color {
         switch stage {
-        case "Deep": return Color(red: 0.72, green: 0.34, blue: 0.22)
-        case "Core": return LumaPalette.amber
-        case "REM": return LumaPalette.gold
+        case "Deep": return LumaPalette.violet
+        case "Core": return LumaPalette.cyan
+        case "REM": return LumaPalette.magenta
         default: return LumaPalette.muted.opacity(0.8)
         }
     }
@@ -992,15 +1098,17 @@ struct RecoveryView: View {
                 ZStack {
                     Circle().stroke(.white.opacity(0.07), lineWidth: 8).frame(width: 174, height: 174)
                     Circle()
-                        .stroke(LumaPalette.amber.opacity(0.28), lineWidth: 1)
+                        .stroke(AngularGradient(colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet, LumaPalette.magenta, LumaPalette.teal], center: .center), lineWidth: 1.8)
                         .frame(width: 174, height: 174)
+                        .shadow(color: LumaPalette.violet.opacity(0.35), radius: 12)
                     Circle()
                         .stroke(.white.opacity(0.045), lineWidth: 8)
                         .frame(width: 158, height: 158)
                     VStack(spacing: 6) {
                         Image(systemName: "heart.fill")
                             .font(.system(size: 19))
-                            .foregroundStyle(LumaPalette.amber)
+                            .foregroundStyle(LinearGradient(colors: [LumaPalette.teal, LumaPalette.violet], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .shadow(color: LumaPalette.violet.opacity(0.5), radius: 8)
                         Text(health.hrvText)
                             .font(.system(size: 34, weight: .light, design: .rounded))
                             .monospacedDigit()
@@ -1020,24 +1128,25 @@ struct RecoveryView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .background(
-                LinearGradient(colors: [LumaPalette.surface, LumaPalette.amber.opacity(0.16), Color.black.opacity(0.12)],
+                LinearGradient(colors: [LumaPalette.surface, LumaPalette.violet.opacity(0.22), LumaPalette.teal.opacity(0.10), Color.black.opacity(0.12)],
                                startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 24)
             )
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(LumaPalette.gold.opacity(0.13), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(LumaPalette.violet.opacity(0.20), lineWidth: 1))
+            .organicGlass(radius: 24, tint: LumaPalette.violet)
 
             HStack(spacing: 11) {
-                RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.gold)
-                RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.amber)
+                RecoverySignalCard(title: "HRV", value: health.hrvText, detail: health.hrvFreshnessText, symbol: "waveform.path.ecg", tint: LumaPalette.cyan)
+                RecoverySignalCard(title: "VILOPULS", value: health.restingHeartRateText, detail: health.restingHeartRateFreshnessText, symbol: "heart", tint: LumaPalette.magenta)
             }
 
             VStack(alignment: .leading, spacing: 13) {
                 HStack(spacing: 9) {
                     Image(systemName: "figure.run")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(LumaPalette.gold)
+                        .foregroundStyle(LumaPalette.magenta)
                         .frame(width: 34, height: 34)
-                        .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                        .background(LumaPalette.magenta.opacity(0.13), in: Circle())
                     VStack(alignment: .leading, spacing: 3) {
                         sectionEyebrow("TRÄNING · SENASTE 7 DAGAR")
                         Text(health.trainingLoadText)
@@ -1048,7 +1157,7 @@ struct RecoveryView: View {
                 }
                 Text(health.trainingReadinessText)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.magenta)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Jämförelsen bygger på träningspassens registrerade varaktighet och din egen historik. Den tar inte hänsyn till puls under passet, intensitet eller upplevd ansträngning och är inte en medicinsk rekommendation.")
                     .font(.system(size: 10))
@@ -1056,11 +1165,12 @@ struct RecoveryView: View {
                     .lineSpacing(3)
             }
             .padding(17)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.12), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.magenta.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.magenta.opacity(0.16), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.magenta)
 
-            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
-            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
+            RecoveryHistoryBars(title: "HRV · 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
+            RecoveryHistoryBars(title: "VILOPULS · 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("MODELLENS DATAGRUND")
@@ -1073,8 +1183,9 @@ struct RecoveryView: View {
                     .lineSpacing(3)
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.violet.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.16), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("DIN PERSONLIGA REFERENS")
@@ -1092,6 +1203,7 @@ struct RecoveryView: View {
             .padding(18)
             .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.cyan)
 
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("SÖMN & ÅTERHÄMTNING · EXPERIMENTELLT")
@@ -1105,13 +1217,15 @@ struct RecoveryView: View {
             .padding(18)
             .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.07), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             Text(health.recoveryMessage)
                 .font(.system(size: 15, design: .serif))
                 .foregroundStyle(.white.opacity(0.82))
                 .padding(19)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPalette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
+                .background(LumaPalette.violet.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+                .organicGlass(radius: 20, tint: LumaPalette.violet)
         }
     }
 }
@@ -1135,8 +1249,9 @@ private struct RecoverySignalCard: View {
         }
         .padding(15)
         .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
-        .background(LinearGradient(colors: [.white.opacity(0.065), LumaPalette.amber.opacity(0.045)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19))
-        .overlay(RoundedRectangle(cornerRadius: 19).stroke(LumaPalette.gold.opacity(0.11), lineWidth: 1))
+        .background(LinearGradient(colors: [.white.opacity(0.065), tint.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19))
+        .overlay(RoundedRectangle(cornerRadius: 19).stroke(tint.opacity(0.22), lineWidth: 1))
+        .organicGlass(radius: 19, tint: tint)
     }
 }
 
@@ -1165,7 +1280,7 @@ struct TrendsView: View {
                             .foregroundStyle(LumaPalette.muted)
                         Text(health.sleepAverage30Text)
                             .font(.system(size: 20, weight: .light, design: .rounded))
-                            .foregroundStyle(LumaPalette.gold)
+                            .foregroundStyle(LumaPalette.cyan)
                     }
                 }
                 if health.sleepHistoryUnavailable {
@@ -1183,11 +1298,12 @@ struct TrendsView: View {
                 }
             }
             .padding(18)
-            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.amber.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .background(LinearGradient(colors: [.white.opacity(0.055), LumaPalette.cyan.opacity(0.035), LumaPalette.violet.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
             .overlay(RoundedRectangle(cornerRadius: 21).stroke(.white.opacity(0.075), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.cyan)
 
-            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
-            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
+            RecoveryHistoryBars(title: "HRV · SENASTE 30 DAGAR", points: health.hrvHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable)
+            RecoveryHistoryBars(title: "VILOPULS · SENASTE 30 DAGAR", points: health.restingHeartRateHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable)
 
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("LÅNGSIKTIG HISTORIK · 90 DAGAR")
@@ -1195,26 +1311,27 @@ struct TrendsView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(LumaPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                RecoveryHistoryBars(title: "HRV · 90 DAGAR", points: health.hrvLongHistory, tint: LumaPalette.gold, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable, days: 90)
-                RecoveryHistoryBars(title: "VILOPULS · 90 DAGAR", points: health.restingHeartRateLongHistory, tint: LumaPalette.amber, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable, days: 90)
+                RecoveryHistoryBars(title: "HRV · 90 DAGAR", points: health.hrvLongHistory, tint: LumaPalette.cyan, unit: "ms", historyUnavailable: health.hrvHistoryUnavailable, days: 90)
+                RecoveryHistoryBars(title: "VILOPULS · 90 DAGAR", points: health.restingHeartRateLongHistory, tint: LumaPalette.magenta, unit: "bpm", historyUnavailable: health.restingHeartRateHistoryUnavailable, days: 90)
             }
             .padding(18)
             .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 21))
-            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.gold.opacity(0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.14), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("KORTSIKTIG UTVECKLING · 14 DAGAR")
                 Text("KORTSIKTIGT · 14 DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.3)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                     .padding(.top, 5)
                 baselineLine(title: "HRV", value: health.hrvTrendText)
                 baselineLine(title: "VILOPULS", value: health.restingHeartRateTrendText)
                 Text("LÅNGSIKTIGT · 60 DAGAR")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.3)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.violet)
                     .padding(.top, 5)
                 baselineLine(title: "HRV", value: health.hrvLongTrendText)
                 baselineLine(title: "VILOPULS", value: health.restingHeartRateLongTrendText)
@@ -1223,12 +1340,18 @@ struct TrendsView: View {
                     .foregroundStyle(LumaPalette.muted)
             }
             .padding(18)
-            .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 21))
+            .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.violet.opacity(0.045), LumaPalette.cyan.opacity(0.025)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+            .overlay(RoundedRectangle(cornerRadius: 21).stroke(LumaPalette.violet.opacity(0.16), lineWidth: 1))
+            .organicGlass(radius: 21, tint: LumaPalette.violet)
 
             Text("Luckor i diagrammen betyder att det saknas registrerade mätvärden, inte att värdet varit noll.")
                 .font(.system(size: 11))
                 .foregroundStyle(LumaPalette.muted)
                 .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
+                .overlay(RoundedRectangle(cornerRadius: 18).stroke(LumaPalette.cyan.opacity(0.12), lineWidth: 1))
+                .organicGlass(radius: 18, tint: LumaPalette.cyan)
         }
     }
 }
@@ -1261,7 +1384,7 @@ struct MoreView: View {
                 Text("APPLE HÄLSA")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.6)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                 Text(health.dataQueryStatusText)
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(health.dataQueryStatusText.contains("misslyckades") ? LumaPalette.amber : .white)
@@ -1273,7 +1396,7 @@ struct MoreView: View {
                 Text("UPPDATERING I BAKGRUNDEN")
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.4)
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.violet)
                 Text(monitoringDescription)
                     .font(.system(size: 11))
                     .foregroundStyle(LumaPalette.muted)
@@ -1287,14 +1410,14 @@ struct MoreView: View {
                 } label: {
                     HStack(spacing: 8) {
                         if isRefreshing {
-                            ProgressView().tint(LumaPalette.gold)
+                            ProgressView().tint(LumaPalette.cyan)
                             Text("Hämtar hälsodata…")
                         } else {
                             Label("Uppdatera hälsodata", systemImage: "arrow.clockwise")
                         }
                     }
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(LumaPalette.gold)
+                    .foregroundStyle(LumaPalette.cyan)
                 }
                 .buttonStyle(.plain)
                 .disabled(isRefreshing)
@@ -1302,15 +1425,16 @@ struct MoreView: View {
             }
             .padding(17)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.amber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.gold.opacity(0.10), lineWidth: 1))
+            .background(LinearGradient(colors: [.white.opacity(0.06), LumaPalette.cyan.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.cyan.opacity(0.14), lineWidth: 1))
+            .organicGlass(radius: 20, tint: LumaPalette.cyan)
 
             Button { showingSettings = true } label: {
                 HStack(spacing: 14) {
                     Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 19)).foregroundStyle(LumaPalette.gold)
+                        .font(.system(size: 19)).foregroundStyle(LumaPalette.cyan)
                         .frame(width: 42, height: 42)
-                        .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                        .background(LumaPalette.cyan.opacity(0.13), in: Circle())
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Inställningar").font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(.white)
@@ -1323,7 +1447,8 @@ struct MoreView: View {
                 }
                 .padding(16)
                 .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.08), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(LumaPalette.violet.opacity(0.14), lineWidth: 1))
+                .organicGlass(radius: 20, tint: LumaPalette.violet)
             }
             .buttonStyle(.plain)
         }
@@ -1400,11 +1525,14 @@ struct RecoveryHistoryBars: View {
                 Text(title)
                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                     .tracking(1.5)
-                    .foregroundStyle(LumaPalette.muted)
-                Spacer()
+                    .foregroundStyle(LumaPalette.cyan)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 6)
                 Text(historyUnavailable ? "HÄMTNING MISSLYCKADES" : "\(validValues.count)/\(dates.count) DAGAR")
-                    .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
-                    .foregroundStyle(historyUnavailable ? LumaPalette.gold : LumaPalette.muted)
+                    .font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(historyUnavailable ? LumaPalette.gold : LumaPalette.violet)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
             if historyUnavailable {
@@ -1417,7 +1545,17 @@ struct RecoveryHistoryBars: View {
                     ForEach(Array(dates.enumerated()), id: \.element) { index, date in
                         let reading = readings[index]
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(reading == nil ? Color.white.opacity(0.07) : tint.opacity(0.88))
+                            .fill(
+                                reading == nil
+                                    ? AnyShapeStyle(Color.white.opacity(0.07))
+                                    : AnyShapeStyle(
+                                        LinearGradient(
+                                            colors: [tint, LumaPalette.cyan, LumaPalette.violet],
+                                            startPoint: .bottom,
+                                            endPoint: .top
+                                        )
+                                    )
+                            )
                             .frame(maxWidth: .infinity)
                             .frame(height: reading.map {
                                 normalizedHeight(for: $0, lowerBound: lowerBound, upperBound: upperBound)
@@ -1453,20 +1591,73 @@ struct RecoveryHistoryBars: View {
         .padding(16)
         .background(.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.06), lineWidth: 1))
+        .organicGlass(radius: 18, tint: tint)
     }
 }
 
 private func baselineLine(title: String, value: String) -> some View {
-    HStack(alignment: .firstTextBaseline) {
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
         Text(title)
-            .font(.system(size: 10, weight: .medium, design: .rounded))
-            .tracking(0.8)
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .tracking(0.65)
             .foregroundStyle(LumaPalette.muted)
-        Spacer()
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
+        Spacer(minLength: 8)
         Text(value)
             .font(.system(size: 12, weight: .medium, design: .rounded))
-            .foregroundStyle(LumaPalette.gold)
+            .foregroundStyle(LumaPalette.cyan)
             .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(2)
+    }
+    .accessibilityElement(children: .combine)
+}
+
+private struct OrganicGlassPanel: ViewModifier {
+    var radius: CGFloat = 22
+    var tint: Color = LumaPalette.cyan
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.085),
+                                tint.opacity(0.075),
+                                LumaPalette.surface.opacity(0.72),
+                                Color.white.opacity(0.025)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.24),
+                                tint.opacity(0.26),
+                                LumaPalette.violet.opacity(0.18),
+                                Color.white.opacity(0.055)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            }
+            .shadow(color: tint.opacity(0.055), radius: 12, x: 0, y: 5)
+    }
+}
+
+extension View {
+    func organicGlass(radius: CGFloat = 22, tint: Color = LumaPalette.cyan) -> some View {
+        modifier(OrganicGlassPanel(radius: radius, tint: tint))
     }
 }
 
@@ -1478,27 +1669,54 @@ struct DetailScaffold<Content: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(title).font(.system(size: 34, weight: .regular, design: .serif))
-                        Text(subtitle).font(.system(size: 14)).foregroundStyle(LumaPalette.muted)
+                HStack(alignment: .center, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 7) {
+                            Circle()
+                                .fill(LinearGradient(colors: [LumaPalette.teal, LumaPalette.violet], startPoint: .leading, endPoint: .trailing))
+                                .frame(width: 6, height: 6)
+                                .shadow(color: LumaPalette.teal.opacity(0.8), radius: 5)
+                            Text("LUMA  /  ORGANIC FUTURE")
+                                .font(.system(size: 8, weight: .bold, design: .rounded))
+                                .tracking(2.0)
+                                .foregroundStyle(LumaPalette.muted)
+                        }
+                        Text(title)
+                            .font(.system(size: 32, weight: .semibold, design: .rounded))
+                            .tracking(-0.8)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.76)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(subtitle)
+                            .font(.system(size: 13, weight: .medium, design: .rounded))
+                            .foregroundStyle(LumaPalette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                     if let symbol {
-                        Image(systemName: symbol)
-                            .font(.system(size: 22, weight: .medium))
-                            .foregroundStyle(LumaPalette.gold)
-                            .frame(width: 48, height: 48)
-                            .background(LumaPalette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
-                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(LumaPalette.gold.opacity(0.16), lineWidth: 1))
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 18)
+                                .fill(LinearGradient(colors: [LumaPalette.teal.opacity(0.22), LumaPalette.violet.opacity(0.20), LumaPalette.magenta.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            RoundedRectangle(cornerRadius: 18)
+                                .stroke(LinearGradient(colors: [LumaPalette.cyan.opacity(0.55), LumaPalette.violet.opacity(0.42), .white.opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                            Image(systemName: symbol)
+                                .font(.system(size: 21, weight: .medium))
+                                .foregroundStyle(LinearGradient(colors: [LumaPalette.cyan, LumaPalette.violet, .white], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .shadow(color: LumaPalette.violet.opacity(0.55), radius: 10)
+                        }
+                        .frame(width: 52, height: 52)
                     }
                 }
+                .padding(.bottom, 5)
                 content
             }
-            .padding(22)
-            .padding(.top, 20)
+            .padding(.horizontal, 18)
+            .padding(.top, 18)
+            .padding(.bottom, 30)
         }
-        .background(LumaPalette.background.ignoresSafeArea())
+        .background(OrganicFutureAtmosphere().ignoresSafeArea())
+        .toolbarBackground(.hidden, for: .tabBar)
     }
 }
 
@@ -1506,10 +1724,16 @@ struct DetailScaffold<Content: View>: View {
 struct ActivityDetailsView: View {
     let health: HealthStore
 
-    private func activityMetric(title: String, value: String) -> some View {
+    private func activityMetric(title: String, value: String, tint: Color = LumaPalette.cyan) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 8, weight: .semibold, design: .rounded)).tracking(0.8).foregroundStyle(LumaPalette.muted)
-            Text(value).font(.system(size: 15, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(.white)
+            Text(title)
+                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                .tracking(0.8)
+                .foregroundStyle(LumaPalette.muted)
+            Text(value)
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(tint)
         }
     }
 
@@ -1547,16 +1771,23 @@ struct ActivityDetailsView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(health.stepCountText).font(.system(size: 42, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(.white)
                     Spacer()
-                    Text("Mål \\(Int(health.dailyStepGoal))").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.gold)
+                    Text("Mål \(Int(health.dailyStepGoal))").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.cyan)
                 }
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.white.opacity(0.09))
-                        Capsule().fill(LinearGradient(colors: [LumaPalette.amber, LumaPalette.gold], startPoint: .leading, endPoint: .trailing)).frame(width: geometry.size.width * health.stepProgress)
+                        Capsule()
+                            .fill(LinearGradient(
+                                colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ))
+                            .shadow(color: LumaPalette.cyan.opacity(0.30), radius: 7)
+                            .frame(width: geometry.size.width * health.stepProgress)
                     }
                 }.frame(height: 8)
                 Text(health.stepStatusText).font(.system(size: 12, weight: .medium)).foregroundStyle(LumaPalette.muted)
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.teal)
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("SENASTE SJU DAGARNA")
                 if health.stepHistoryUnavailable {
@@ -1575,9 +1806,9 @@ struct ActivityDetailsView: View {
                             .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                     }
                     HStack(spacing: 0) {
-                        activityMetric(title: "SNITT / REG. DAG", value: dailyAverage.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "SNITT / REG. DAG", value: dailyAverage.map { String(format: "%.0f", $0) } ?? "—", tint: LumaPalette.cyan)
                         Spacer()
-                        activityMetric(title: "MÅLDAGAR / REG.", value: goalDays.map { "\($0)/\(observedDays)" } ?? "—")
+                        activityMetric(title: "MÅLDAGAR / REG.", value: goalDays.map { "\($0)/\(observedDays)" } ?? "—", tint: LumaPalette.teal)
                         Spacer()
                         activityMetric(
                             title: bestDay.map {
@@ -1591,7 +1822,16 @@ struct ActivityDetailsView: View {
                         ForEach(health.stepHistory) { day in
                             VStack(spacing: 7) {
                                 Text(day.count.map { String(format: "%.0f", $0) } ?? "—").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted).lineLimit(1).minimumScaleFactor(0.7)
-                                RoundedRectangle(cornerRadius: 5).fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.9)).frame(height: max(4, 88 * ((day.count ?? 0) / peak)))
+                                RoundedRectangle(cornerRadius: 5)
+                            .fill(day.count == nil
+                                ? AnyShapeStyle(Color.white.opacity(0.12))
+                                : AnyShapeStyle(LinearGradient(
+                                    colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet],
+                                    startPoint: .bottom,
+                                    endPoint: .top
+                                )))
+                            .shadow(color: day.count == nil ? .clear : LumaPalette.cyan.opacity(0.24), radius: 5)
+                            .frame(height: max(4, 88 * ((day.count ?? 0) / peak)))
                                 Text(day.date.formatted(.dateTime.weekday(.abbreviated))).font(.system(size: 9, weight: .medium, design: .rounded)).foregroundStyle(LumaPalette.muted)
                             }.frame(maxWidth: .infinity)
                         }
@@ -1600,7 +1840,7 @@ struct ActivityDetailsView: View {
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.cyan)
             VStack(alignment: .leading, spacing: 13) {
                 sectionEyebrow("UTVECKLING · 30 DAGAR")
                 if health.stepHistory30Unavailable {
@@ -1620,10 +1860,16 @@ struct ActivityDetailsView: View {
                                 VStack(spacing: 6) {
                                     Text(monthMarker(for: day, previousDay: previousDay))
                                         .font(.system(size: 7, weight: .bold, design: .rounded))
-                                        .foregroundStyle(LumaPalette.gold)
+                                        .foregroundStyle(LumaPalette.violet)
                                         .frame(width: 22, height: 9)
                                     RoundedRectangle(cornerRadius: 4)
-                                        .fill(LumaPalette.amber.opacity(day.count == nil ? 0.18 : 0.88))
+                                        .fill(day.count == nil
+                            ? AnyShapeStyle(Color.white.opacity(0.12))
+                            : AnyShapeStyle(LinearGradient(
+                                colors: [LumaPalette.violet, LumaPalette.cyan, LumaPalette.teal],
+                                startPoint: .bottom,
+                                endPoint: .top
+                            )))
                                         .frame(width: 11, height: max(3, 74 * ((day.count ?? 0) / peak)))
                                     Text(day.date.formatted(.dateTime.day()))
                                         .font(.system(size: 8, weight: .medium, design: .rounded))
@@ -1638,28 +1884,28 @@ struct ActivityDetailsView: View {
                         }
                     }
                     Text("Registrerade värden: \(thirtyDayObserved)/\(health.stepHistory30.count) dagar.")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.gold)
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(LumaPalette.cyan)
                     HStack(spacing: 0) {
-                        activityMetric(title: "SNITT / REGISTRERAD DAG", value: thirtyDayAverage.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "SNITT / REGISTRERAD DAG", value: thirtyDayAverage.map { String(format: "%.0f", $0) } ?? "—", tint: LumaPalette.violet)
                         Spacer()
-                        activityMetric(title: "HÖGSTA REGISTRERADE DAG", value: thirtyDayMaximum.map { String(format: "%.0f", $0) } ?? "—")
+                        activityMetric(title: "HÖGSTA REGISTRERADE DAG", value: thirtyDayMaximum.map { String(format: "%.0f", $0) } ?? "—", tint: LumaPalette.cyan)
                     }
                     Text("Snittet räknas bara på dagar med giltiga värden. Dagar utan ett summerat värde markeras som saknade; det betyder inte säkert att du varit inaktiv.")
                         .font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.cyan)
             VStack(alignment: .leading, spacing: 12) {
                 sectionEyebrow("DAGLIGT STEGMÅL")
-                HStack { Text("Personligt mål").foregroundStyle(.white); Spacer(); Text("\\(Int(health.dailyStepGoal)) steg").foregroundStyle(LumaPalette.gold).monospacedDigit() }
-                Stepper("Ändra stegmål", value: Binding(get: { health.dailyStepGoal }, set: { health.setDailyStepGoal($0) }), in: 2000...30000, step: 500).tint(LumaPalette.gold)
+                HStack { Text("Personligt mål").foregroundStyle(.white); Spacer(); Text("\(Int(health.dailyStepGoal)) steg").foregroundStyle(LumaPalette.cyan).monospacedDigit() }
+                Stepper("Ändra stegmål", value: Binding(get: { health.dailyStepGoal }, set: { health.setDailyStepGoal($0) }), in: 2000...30000, step: 500).tint(LumaPalette.cyan)
                 Text("Målet sparas på den här enheten och påverkar stegringen direkt.").font(.system(size: 10)).foregroundStyle(LumaPalette.muted)
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.violet)
             VStack(alignment: .leading, spacing: 9) {
                 sectionEyebrow("DISTANS")
                 HStack { Text("Registrerad gångdistans").font(.system(size: 12)).foregroundStyle(LumaPalette.muted); Spacer(); Text(health.walkingDistanceText).font(.system(size: 16, weight: .medium, design: .rounded)).foregroundStyle(.white) }
                 Text("Distansen kommer från Apple Hälsa och uppskattas inte utifrån stegräkningen.").font(.system(size: 10)).foregroundStyle(LumaPalette.muted).fixedSize(horizontal: false, vertical: true)
-            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(17).background(LumaPalette.surface, in: RoundedRectangle(cornerRadius: 20)).organicGlass(radius: 20, tint: LumaPalette.cyan)
         }
     }
 }
@@ -1682,14 +1928,15 @@ struct LumaSettingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                LumaPalette.background.ignoresSafeArea()
+                OrganicFutureAtmosphere()
+                    .ignoresSafeArea()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("DINA DAGLIGA RUTINER")
                                 .font(.system(size: 9, weight: .semibold, design: .rounded))
                                 .tracking(2.0)
-                                .foregroundStyle(LumaPalette.gold)
+                                .foregroundStyle(LumaPalette.cyan)
                             Text("Låt LUMA hitta rätt ögonblick.")
                                 .font(.system(size: 25, weight: .regular, design: .serif))
                                 .foregroundStyle(.white)
@@ -1726,11 +1973,11 @@ struct LumaSettingsView: View {
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(spacing: 8) {
                                 Image(systemName: "heart.text.square")
-                                    .foregroundStyle(LumaPalette.gold)
+                                    .foregroundStyle(LumaPalette.cyan)
                                 Text("APPLE HÄLSA")
                                     .font(.system(size: 9, weight: .semibold, design: .rounded))
                                     .tracking(1.7)
-                                    .foregroundStyle(LumaPalette.gold)
+                                    .foregroundStyle(LumaPalette.cyan)
                             }
                             Text("Anslut Apple Hälsa")
                                 .font(.system(size: 14, weight: .semibold, design: .rounded))
@@ -1772,7 +2019,7 @@ struct LumaSettingsView: View {
                                 .foregroundStyle(.black)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 13)
-                                .background(LumaPalette.gold, in: Capsule())
+                                .background(LinearGradient(colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet], startPoint: .leading, endPoint: .trailing), in: Capsule())
                             }
                             .disabled(isRequestingHealthAccess || !health.isHealthDataAvailable)
 
@@ -1784,7 +2031,7 @@ struct LumaSettingsView: View {
 
                             Text("Behörighetskontroll: \(health.healthAuthorizationRequestStatusText)")
                                 .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(LumaPalette.gold)
+                                .foregroundStyle(LumaPalette.cyan)
                                 .fixedSize(horizontal: false, vertical: true)
 
                             Text("Status: \(health.dataQueryStatusText) · Senaste hämtning: \(health.lastUpdatedText)")
@@ -1795,11 +2042,12 @@ struct LumaSettingsView: View {
                         .padding(15)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(
-                            LinearGradient(colors: [LumaPalette.amber.opacity(0.10), .white.opacity(0.025)],
+                            LinearGradient(colors: [LumaPalette.cyan.opacity(0.08), LumaPalette.violet.opacity(0.035), .white.opacity(0.025)],
                                            startPoint: .topLeading, endPoint: .bottomTrailing),
                             in: RoundedRectangle(cornerRadius: 18)
                         )
-                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.075), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(LumaPalette.cyan.opacity(0.18), lineWidth: 1))
+                        .organicGlass(radius: 18, tint: LumaPalette.cyan)
 
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "info.circle")
@@ -1812,6 +2060,7 @@ struct LumaSettingsView: View {
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
+                        .organicGlass(radius: 16, tint: LumaPalette.violet)
 
                         Button {
                             Task { await saveNotifications() }
@@ -1828,7 +2077,7 @@ struct LumaSettingsView: View {
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .background(LumaPalette.gold, in: Capsule())
+                            .background(LinearGradient(colors: [LumaPalette.teal, LumaPalette.cyan, LumaPalette.violet], startPoint: .leading, endPoint: .trailing), in: Capsule())
                         }
                         .disabled(isSaving)
                     }
@@ -1840,7 +2089,7 @@ struct LumaSettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Klar") { dismiss() }.tint(LumaPalette.gold)
+                    Button("Klar") { dismiss() }.tint(LumaPalette.cyan)
                 }
             }
         }
@@ -1874,12 +2123,16 @@ struct LumaSettingsView: View {
         symbol: String,
         isOn: Binding<Bool>
     ) -> some View {
-        HStack(spacing: 13) {
+        let accent = symbol == "sunrise.fill" ? LumaPalette.amber
+            : symbol == "sun.max.fill" ? LumaPalette.cyan
+            : LumaPalette.violet
+
+        return HStack(spacing: 13) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(LumaPalette.gold)
+                .foregroundStyle(accent)
                 .frame(width: 40, height: 40)
-                .background(LumaPalette.amber.opacity(0.13), in: Circle())
+                .background(accent.opacity(0.13), in: Circle())
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -1895,11 +2148,11 @@ struct LumaSettingsView: View {
                 DatePicker(title, selection: time, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .datePickerStyle(.compact)
-                    .tint(LumaPalette.gold)
+                    .tint(LumaPalette.cyan)
                     .environment(\.locale, Locale(identifier: "sv_SE"))
                 Toggle(title, isOn: isOn)
                     .labelsHidden()
-                    .tint(LumaPalette.amber)
+                    .tint(LumaPalette.violet)
                     .scaleEffect(0.88, anchor: .trailing)
             }
         }
@@ -1910,6 +2163,7 @@ struct LumaSettingsView: View {
             in: RoundedRectangle(cornerRadius: 18)
         )
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.075), lineWidth: 1))
+        .organicGlass(radius: 18, tint: LumaPalette.violet)
     }
 
     @MainActor
